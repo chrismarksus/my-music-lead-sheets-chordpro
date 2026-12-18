@@ -6,14 +6,18 @@
 //   3. index-drift     - a song's {t:}/{st:} directives must match its INDEX.md row
 //   4. cross-ref       - {c:...see also X.chordpro...} comments must point at real filenames
 //   5. duplicate       - no two .chordpro files may have byte-identical content
-//   6. stray-file      - no unrecognized files/directories in the repo root, and no
+//   6. title-duplicate - files whose {t:}/{title:} normalize to the same title must
+//                        mutually {c:...see also X.chordpro} each other, unless each
+//                        names a different real {st:}/{artist:} artist (distinct songs)
+//   7. stray-file      - no unrecognized files/directories in the repo root, and no
 //                        non-.chordpro entries in sheets/
-//   7. encoding        - every .chordpro file must be valid UTF-8 with no BOM
+//   8. encoding        - every .chordpro file must be valid UTF-8 with no BOM
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { isKnownConvention } = require('./check-artist-plausibility');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHEETS_DIR = path.join(ROOT, 'sheets');
@@ -45,6 +49,54 @@ function listSongFiles() {
 function extractDirective(content, name) {
   const match = content.match(new RegExp(`\\{${name}:([^}]*)\\}`));
   return match ? match[1].trim() : '';
+}
+
+function extractDirectiveCI(content, name) {
+  const match = content.match(new RegExp(`\\{${name}:([^}]*)\\}`, 'i'));
+  return match ? match[1].trim() : '';
+}
+
+// Lowercase, drop accents and apostrophes, read "&" as "and", and collapse every
+// other punctuation run (and the whitespace around it) to a single space.
+// "The Heart Of Worship" and "The Heart of Worship" match; "Amazing Grace II"
+// does not match "Amazing Grace" — a trailing numeral or "(EASY)" stays part of
+// the title. See CONTRIBUTING.md.
+function normalizeTitle(value) {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['\u2018\u2019\u02BC]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+// Every `.chordpro` filename named in a `{c:...see also ...}` comment. A comment
+// may name more than one file ("see also a.chordpro and b.chordpro").
+function seeAlsoTargets(content) {
+  const refs = new Set();
+  const re = /\{c:[^}]*see also\s+([^}\n]*)/gi;
+  let match;
+  while ((match = re.exec(content))) {
+    const found = match[1].match(/[A-Za-z0-9_.-]+\.chordpro/gi) || [];
+    found.forEach((name) => refs.add(name));
+  }
+  return refs;
+}
+
+// Artist used to tell two same-titled songs apart. Arrangement notes and
+// scripture references ({st:A Strangely Dominant Version}, {st:Psalm 51:10-12},
+// {st:Traditional}) are not artists — same list as check-artist-plausibility.js.
+// A blank artist does not count either: most duplicate copies only filled {st:}
+// in on one of the files.
+function distinguishingArtist(content) {
+  const raw = extractDirectiveCI(content, 'st')
+    || extractDirectiveCI(content, 'subtitle')
+    || extractDirectiveCI(content, 'artist');
+  if (!raw || isKnownConvention(raw)) return '';
+  return normalizeTitle(raw);
 }
 
 function parseIndex() {
@@ -99,10 +151,11 @@ function checkCrossReferences(files, errors) {
     const content = fs.readFileSync(path.join(SHEETS_DIR, f), 'utf8');
     const lines = content.split(/\r\n|\r|\n/);
     lines.forEach((line, idx) => {
-      const m = line.match(/\{c:[^}]*see also\s+([A-Za-z0-9_.-]+\.chordpro)/i);
-      if (m && !fileSet.has(m[1])) {
-        errors.push(`${f}:${idx + 1}: cross-reference points at ${m[1]}, which does not exist`);
-      }
+      seeAlsoTargets(line).forEach((target) => {
+        if (!fileSet.has(target)) {
+          errors.push(`${f}:${idx + 1}: cross-reference points at ${target}, which does not exist`);
+        }
+      });
     });
   });
 }
@@ -116,6 +169,49 @@ function checkDuplicates(files, errors) {
     } else {
       seen.set(hash, f);
     }
+  });
+}
+
+function formatFileList(names) {
+  if (names.length === 1) return names[0];
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function checkTitleDuplicates(files, errors) {
+  const songs = files.map((f) => {
+    const content = fs.readFileSync(path.join(SHEETS_DIR, f), 'utf8');
+    const title = extractDirectiveCI(content, 't') || extractDirectiveCI(content, 'title');
+    return {
+      f,
+      norm: title ? normalizeTitle(title) : '',
+      artist: distinguishingArtist(content),
+      seeAlso: seeAlsoTargets(content),
+    };
+  }).filter((song) => song.norm);
+
+  const groups = new Map();
+  songs.forEach((song) => {
+    if (!groups.has(song.norm)) groups.set(song.norm, []);
+    groups.get(song.norm).push(song);
+  });
+
+  groups.forEach((group) => {
+    if (group.length < 2) return;
+    group.forEach((song) => {
+      const conflicts = group.filter((other) => {
+        if (other === song) return false;
+        // Genuinely different songs: both name a real artist, and the artists differ.
+        if (song.artist && other.artist && song.artist !== other.artist) return false;
+        const mutual = song.seeAlso.has(other.f) && other.seeAlso.has(song.f);
+        return !mutual;
+      }).map((other) => other.f).sort();
+      if (conflicts.length === 0) return;
+      errors.push(
+        `${song.f}: shares normalized title "${song.norm}" with ${formatFileList(conflicts)}`
+        + ' — add mutual {c:Alternate arrangement — see also …} cross-references,'
+        + ' or set different {st:} artists if these are different songs'
+      );
+    });
   });
 }
 
@@ -162,6 +258,7 @@ function main() {
   checkIndex(files, parseIndex(), errors);
   checkCrossReferences(files, errors);
   checkDuplicates(files, errors);
+  checkTitleDuplicates(files, errors);
   checkStrayFiles(errors);
   checkEncoding(files, errors);
 
@@ -171,7 +268,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`Consistency check passed: ${files.length} files, INDEX.md, and cross-references all match.`);
+  console.log(`Consistency check passed: ${files.length} files, INDEX.md, cross-references, and titles all match.`);
 }
 
 main();

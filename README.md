@@ -19,7 +19,7 @@ themselves are not licensed for redistribution.
 | `sheets/` | One `.chordpro` file per song |
 | `INDEX.md` | Generated table of every song, linking title/artist to its file |
 | `scripts/lint.js` | Per-file lint rules (parse validity, required title, banned long-form directives, etc.) |
-| `scripts/check-consistency.js` | Repo-wide checks (`INDEX.md` accuracy, cross-references, duplicates, stray files, encoding) |
+| `scripts/check-consistency.js` | Repo-wide checks (`INDEX.md` accuracy, cross-references, byte and normalized-title duplicates, stray files, encoding) |
 | `scripts/generate-index.js` | Regenerates `INDEX.md` from every `sheets/*.chordpro` file's `{t:}`/`{st:}` directives; `--check` mode fails if it's out of date (used by CI) |
 | `scripts/convert-raw-sheet.js` | Converts a raw chords-over-lyrics paste into ChordPro (used by `format-sheets.js`) |
 | `scripts/format-sheets.js` | Finds `sheets/*.txt` raw pastes, converts each to `.chordpro`, and regenerates `INDEX.md` |
