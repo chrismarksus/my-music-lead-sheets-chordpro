@@ -1,6 +1,6 @@
 # Song Index
 
-287 songs. Generated from each file's `{t:}`/`{st:}` directives.
+292 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -33,6 +33,7 @@
 | Be Magnified |  | [be_magnified.chordpro](sheets/be_magnified.chordpro) |
 | Be Unto Your Name |  | [be_unto_your_name.chordpro](sheets/be_unto_your_name.chordpro) |
 | Before You |  | [before_you.chordpro](sheets/before_you.chordpro) |
+| Behold Him | Paul Baloche | Mitch Wong | [behold_him.chordpro](sheets/behold_him.chordpro) |
 | Behold The Lamb Of God |  | [behold_the_lamb.chordpro](sheets/behold_the_lamb.chordpro) |
 | Believer |  | [believer.chordpro](sheets/believer.chordpro) |
 | Better Is One Day |  | [better_is_one_day.chordpro](sheets/better_is_one_day.chordpro) |
@@ -79,6 +80,7 @@
 | Free Fallin' | Tom Petty | [free_fallin-tom_petty.chordpro](sheets/free_fallin-tom_petty.chordpro) |
 | Glorify |  | [glorify.chordpro](sheets/glorify.chordpro) |
 | Glory and Honor |  | [glory_and_honor.chordpro](sheets/glory_and_honor.chordpro) |
+| Go Tell It On The Mountain | Traditional African-American Spiritual | [go_tell_it_on_the_mountain.chordpro](sheets/go_tell_it_on_the_mountain.chordpro) |
 | God Is So Good |  | [god_is_so_good.chordpro](sheets/god_is_so_good.chordpro) |
 | God of Wonders | Third Day | [god_of_wonders.chordpro](sheets/god_of_wonders.chordpro) |
 | Good to Me |  | [good_to_me.chordpro](sheets/good_to_me.chordpro) |
@@ -143,6 +145,7 @@
 | Jesus You're Everything |  | [jesus_youre_everything.chordpro](sheets/jesus_youre_everything.chordpro) |
 | Jesus' Blood |  | [jesus_blood.chordpro](sheets/jesus_blood.chordpro) |
 | Joy to the World |  | [to_the_world.chordpro](sheets/to_the_world.chordpro) |
+| Joy to the World | Isaac Watts | [to_the_world_ii.chordpro](sheets/to_the_world_ii.chordpro) |
 | Just As I Am |  | [just_as_i_am.chordpro](sheets/just_as_i_am.chordpro) |
 | King of Saints |  | [king_of_saints.chordpro](sheets/king_of_saints.chordpro) |
 | Lamb of God |  | [fire_of_god.chordpro](sheets/fire_of_god.chordpro) |
@@ -260,10 +263,12 @@
 | We Bow Down |  | [we_bow_down.chordpro](sheets/we_bow_down.chordpro) |
 | We Fall Down | Chris Tomlin | [we_fall_down.chordpro](sheets/we_fall_down.chordpro) |
 | We Shall Assemble |  | [hall_assemble.chordpro](sheets/hall_assemble.chordpro) |
+| We Three Kings Of Orient Are | John Henry Hopkins Jr. | [we_three_kings_of_orient_are.chordpro](sheets/we_three_kings_of_orient_are.chordpro) |
 | We Will Dance |  | [we_will_dance.chordpro](sheets/we_will_dance.chordpro) |
 | We Will Ride |  | [we_will_ride.chordpro](sheets/we_will_ride.chordpro) |
 | We've Come to Praise You |  | [weve_come_to_praise.chordpro](sheets/weve_come_to_praise.chordpro) |
 | What Child Is This? |  | [what_child_is_this.chordpro](sheets/what_child_is_this.chordpro) |
+| What Child Is This? |  | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |
 | What it takes | Aerosmith | [what_it_takes-aerosmith.chordpro](sheets/what_it_takes-aerosmith.chordpro) |
 | Whatever Is True | Phillippians 4:8,9 | [whatever_is_true.chordpro](sheets/whatever_is_true.chordpro) |
 | When I Look into Your Holiness |  | [when_i_look.chordpro](sheets/when_i_look.chordpro) |
