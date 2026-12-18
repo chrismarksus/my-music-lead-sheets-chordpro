@@ -18,6 +18,18 @@ when it fails.
 - **Multiple arrangements cross-reference each other.** If you have
   `amazing_grace.chordpro` and `amazing_grace_ii.chordpro`, each should carry a
   `{c:Alternate arrangement — see also X.chordpro}` comment pointing at the other.
+  When more than two files are arrangements of one song, every file must name each of
+  the others (see `here_i_am_to_worship.chordpro`). CI treats two files as the same song
+  when their `{t:}` titles match after normalization — lowercase, accents folded,
+  punctuation and extra whitespace removed (`Holy, Holy, Holy` and `holy holy holy`
+  match; so do `You're` and `Youre`, and `Rock & Roll` and `Rock and Roll`) — and
+  requires this mutual comment even when the files are not byte-identical. A one-way
+  comment does not pass.
+- **Different songs that share a title** use a different comment, not the
+  alternate-arrangement one: `{c:Distinct song — same title as X.chordpro}` in both
+  files. The title check does not look at `{st:}`. Artist lines are often missing,
+  sometimes an arrangement note (`A Strangely Dominant Version`), and sometimes wrong,
+  so they cannot tell two songs apart.
 - **Never reflow or trim whitespace inside `{sot}`/`{eot}` blocks** — those are ASCII guitar
   tab diagrams; the spacing is the content.
 - **`INDEX.md` is generated, not hand-edited.** Run `npm run generate-index` whenever you
@@ -55,9 +67,11 @@ what the code actually checks.
 
 `npm run check` runs [`scripts/check-consistency.js`](scripts/check-consistency.js), which
 checks repo-wide consistency rather than individual files: `INDEX.md` matches the actual
-files (no missing/stray rows, no title/artist drift), `{c:...see also X.chordpro}`
-cross-references between alternate arrangements point at real filenames, there are no
-byte-identical duplicate `.chordpro` files, no unrecognized stray files/directories in the repo
+files (no missing/stray rows, no title/artist drift), `{c:...see also X.chordpro}` and
+`{c:...same title as X.chordpro}` comments point at real filenames, there are no
+byte-identical duplicate `.chordpro` files, no two files share a normalized `{t:}` title
+unless they mutually cross-reference (alternate arrangements, or different songs that
+happen to share a title — see Conventions), no unrecognized stray files/directories in the repo
 root or in `sheets/`, and every `.chordpro` file is valid UTF-8 with no BOM. As with lint, the
 rule list lives in the script's header comment.
 
@@ -112,8 +126,10 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 | `INDEX.md:N: links to X.chordpro, which does not exist` | Run `npm run generate-index` and commit the result — the file it points at is gone or renamed. |
 | `INDEX.md:N: title/artist "..." doesn't match X.chordpro's {t:.../st:...}` | Run `npm run generate-index` and commit the result. |
 | `INDEX.md is out of date with sheets/*.chordpro` | Run `npm run generate-index` and commit the result. |
-| `cross-reference points at X.chordpro, which does not exist` | Fix the `{c:...see also X.chordpro}` comment — the referenced file was renamed or removed. |
-| `X.chordpro: byte-identical to Y.chordpro` | Likely an accidental duplicate — remove one, or add a `{c:}` cross-reference if they're intentionally meant to be identical starting points. |
+| `cross-reference points at X.chordpro, which does not exist` | Fix the `{c:...see also X.chordpro}` or `{c:...same title as X.chordpro}` comment — the referenced file was renamed or removed. Every filename in the comment is checked, not just the first. |
+| `X.chordpro: byte-identical to Y.chordpro` | These files are the same bytes. Delete one. A `{c:}` comment does not exempt a byte-identical copy. |
+| `shares normalized title "..." with Y.chordpro` | Same song in another key or formatting. Add `{c:Alternate arrangement — see also Y.chordpro}` to **both** files. If they are different songs that only share a title, add `{c:Distinct song — same title as Y.chordpro}` to **both** instead. |
+| `cross-reference is not mutual` | One file names the other, but the other does not name it back, or the two comments use different phrases. Make the `{c:}` comments mutual. |
 | `stray file/directory in repo root` | Remove it, or add it to `KNOWN_ROOT_FILES`/`KNOWN_ROOT_DIRS` in `scripts/check-consistency.js` if it's meant to be there. |
 | `not valid UTF-8` / `has a UTF-8 byte-order mark` | Re-save the file as plain UTF-8 without a BOM. |
 
@@ -128,7 +144,13 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 
 Name it with an `_ii` or trailing number suffix (e.g. `bad_moon_rising2-...chordpro`), and add a
 `{c:Alternate arrangement — see also X.chordpro}` comment in **both** files pointing at each
-other.
+other. With three or more arrangements, every file must name each of the others.
+
+## Adding a different song that reuses a title
+
+Keep both files. Add `{c:Distinct song — same title as X.chordpro}` in **both**, naming the
+other file. Do this even when the `{st:}` artists already differ — the title check does not
+look at artist.
 
 ## Site generation
 
