@@ -3,6 +3,11 @@
 // @tombatossals/chords-db and renders them as inline SVG fretboard diagrams.
 // Chords that don't resolve (exotic alterations, malformed annotations) are
 // skipped by the caller rather than erroring the build - see build-site.js.
+//
+// Sheet chords and the HTML formatter disagree about spelling: the formatter
+// rewrites add9 → (9), maj7 → ma7, sus4 → sus, #9 → (#9). Aliases below accept
+// both the source spelling and that rendered spelling, plus the other shorthand
+// that shows up across sheets/ ({define} fingerings win over the generic database).
 'use strict';
 
 const { Chord } = require('chordsheetjs');
@@ -13,27 +18,134 @@ const KEY_TO_CHORDS_PROP = { 'C#': 'Csharp', 'F#': 'Fsharp' };
 const NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 // chords-db's suffix vocabulary doesn't exactly match chordsheetjs's parsed
-// suffix strings (or common ChordPro shorthand) - map the common variants
-// found across sheets/ to their chords-db equivalent.
+// suffix strings, the HTML formatter's normalized spellings, or common ChordPro
+// shorthand. Map every variant we actually render onto a chords-db suffix.
 const SUFFIX_ALIASES = {
   '': 'major',
   m: 'minor',
   min: 'minor',
+  mi: 'minor',
+  minor: 'minor',
   sus: 'sus4',
+  sus4: 'sus4',
+  sus2: 'sus2',
   '2': 'sus2',
   '4': 'sus4',
   M: 'major',
+  ma: 'major',
+  maj: 'major',
+  Maj: 'major',
+  MAJ: 'major',
+  major: 'major',
   M7: 'maj7',
+  ma7: 'maj7',
+  Ma7: 'maj7',
+  MA7: 'maj7',
+  Maj7: 'maj7',
+  MAJ7: 'maj7',
+  maj7: 'maj7',
+  major7: 'maj7',
   min7: 'm7',
+  mi7: 'm7',
+  minor7: 'm7',
+  m7: 'm7',
   add6: '6',
+  '6': '6',
   dom7: '7',
+  '7': '7',
   '7sus': '7sus4',
+  '7sus4': '7sus4',
   '+': 'aug',
+  aug: 'aug',
+  dim: 'dim',
+  '°': 'dim',
+  dim7: 'dim7',
+  '°7': 'dim7',
+  '9': '9',
+  add9: 'add9',
+  '(9)': 'add9',
+  '(add9)': 'add9',
+  add2: 'add9',
+  '(add2)': 'add9',
+  '(2)': 'sus2',
+  '(4)': 'sus4',
+  ma9: 'maj9',
+  Ma9: 'maj9',
+  MA9: 'maj9',
+  Maj9: 'maj9',
+  MAJ9: 'maj9',
+  maj9: 'maj9',
+  major9: 'maj9',
+  'm(9)': 'madd9',
+  'm(add9)': 'madd9',
+  m2: 'madd9',
+  madd9: 'madd9',
+  min2: 'madd9',
+  'm(add11)': 'm11',
+  'm(11)': 'm11',
+  madd11: 'm11',
+  'm+4': 'm11',
+  'm#4': 'm11',
+  '(11)': '11',
+  add11: '11',
+  '11': '11',
+  '(13)': '13',
+  add13: '13',
+  '13': '13',
+  '7#9': '7#9',
+  '7(#9)': '7#9',
+  '7+9': '7#9',
+  '7add9': '9',
+  '7(add9)': '9',
+  'maj7+9': 'maj9',
+  'maj7#9': 'maj9',
+  'ma7#9': 'maj9',
+  'ma7(#9)': 'maj9',
+  'maj7(#9)': 'maj9',
+  '2sus': 'sus2',
+  '2add6': '69',
+  '2(add6)': '69',
+  '2(6)': '69',
+  '6(9)': '69',
+  '69': '69',
+  '6/9': '69',
+  // "m6+7" is how a few charts write a minor-6 color; the HTML formatter
+  // prints it as m6(ma7). chords-db has m6, not that combined suffix.
+  'm6+7': 'm6',
+  'm6(ma7)': 'm6',
+  'm6(maj7)': 'm6',
+  'm6maj7': 'm6',
+  '#4': '11',
+  '(#4)': '11',
+  '+4': '11',
+  'sus(add9)': '11',
+  '7sus(add9)': '11',
+  '7sus4(add9)': '11',
+  mmaj7: 'mmaj7',
+  'm(ma7)': 'mmaj7',
+  'm(maj7)': 'mmaj7',
 };
+
+const COMPOSED_SUFFIXES = {
+  maj7add9: 'maj9',
+  maj7add2: 'maj9',
+  'maj7#9': 'maj9',
+  '2add6': '69',
+  sus4add9: '11',
+  susadd9: '11',
+  '7sus4add9': '11',
+  '7susadd9': '11',
+  madd11: 'm11',
+  madd9: 'madd9',
+  m6maj7: 'm6',
+};
+
+const NON_CHORDS = new Set(['', '-', '–', '—', 'N.C.', 'NC', 'n.c.', 'nc']);
 
 function noteToSemitone(note) {
   const letter = note[0].toUpperCase();
   let semitone = NOTE_TO_SEMITONE[letter];
+  if (semitone === undefined) return null;
   for (const ch of note.slice(1)) {
     if (ch === '#') semitone += 1;
     else if (ch === 'b') semitone -= 1;
@@ -41,27 +153,319 @@ function noteToSemitone(note) {
   return ((semitone % 12) + 12) % 12;
 }
 
-// Returns the primary (lowest-fret) fingering for a chord name, or null if
-// it can't be resolved against the chord database.
-function resolveChordPosition(chordName) {
-  let chord;
+function noteLabel(note) {
+  if (!note) return '';
+  if (typeof note === 'string') return note;
+  if (typeof note.toString === 'function') {
+    const rendered = note.toString();
+    if (rendered && rendered !== '[object Object]') return rendered;
+  }
+  return note.note || '';
+}
+
+function parenExtension(n) {
+  if (n === '2') return 'sus2';
+  if (n === '4') return 'sus4';
+  if (n === '9') return 'add9';
+  if (n === '6') return '6';
+  return n;
+}
+
+function addExpansion(n) {
+  if (n === '2' || n === '9') return 'add9';
+  if (n === '4' || n === '11') return 'add11';
+  if (n === '6') return 'add6';
+  if (n === '13') return 'add13';
+  return `add${n}`;
+}
+
+// Map a parsed chord suffix onto a chords-db suffix. Unknown leftovers are
+// returned unchanged so the database lookup can still miss cleanly.
+function suffixToDb(raw) {
+  if (raw == null) raw = '';
+  const original = String(raw).trim();
+  if (Object.prototype.hasOwnProperty.call(SUFFIX_ALIASES, original)) {
+    return SUFFIX_ALIASES[original];
+  }
+  let s = original.replace(/\s+/g, '');
+  if (Object.prototype.hasOwnProperty.call(SUFFIX_ALIASES, s)) return SUFFIX_ALIASES[s];
+
+  s = s.replace(/\(([#b]\d+)\)/gi, '$1');
+  s = s.replace(/\(ma(?:j)?7\)/gi, 'maj7');
+  s = s.replace(/\(add(\d+)\)/gi, (_, n) => addExpansion(n));
+  s = s.replace(/\((\d+)\)/g, (_, n) => parenExtension(n));
+  s = s.replace(/\+(\d+)/g, '#$1');
+  // "ma7" / "Maj7" / "maj7", but not the leading "m" of minor qualities ("m7").
+  s = s.replace(/ma(?:j)?7/gi, 'maj7');
+  s = s.replace(/ma(?:j)?9/gi, 'maj9');
+  if (Object.prototype.hasOwnProperty.call(SUFFIX_ALIASES, s)) return SUFFIX_ALIASES[s];
+  if (COMPOSED_SUFFIXES[s]) return COMPOSED_SUFFIXES[s];
+  return s;
+}
+
+// Make a chord token parseable: drop "let ring" stars, parenthetical bass
+// notes, and slash-bass chords written as G/Bm (keep the bass root).
+function prepareChordName(name) {
+  if (name == null) return null;
+  let n = String(name).trim();
+  if (!n || NON_CHORDS.has(n)) return null;
+  n = n.replace(/\*+$/g, '').trim();
+  if (!n || NON_CHORDS.has(n)) return null;
+  n = n.replace(/\s+/g, '');
+  n = n.replace(/^([A-G][#b]?[^()/]*)\(([A-G][#b]?)\)$/i, (_, body, bass) => `${body}/${bass}`);
+  n = n.replace(/\/([A-G][#b]?)(?:m|min|maj|dim|aug|sus|add|ma)[^/]*$/i, '/$1');
+  n = n.replace(/^[a-g]/, (ch) => ch.toUpperCase());
+  return n;
+}
+
+function parseChord(name) {
+  if (!name) return null;
   try {
-    chord = Chord.parse(chordName);
+    const chord = Chord.parse(name);
+    if (!chord || !chord.root) return null;
+    return chord;
   } catch (e) {
     return null;
   }
-  if (!chord || !chord.root) return null;
+}
 
-  const dbKey = SEMITONE_TO_KEY[noteToSemitone(chord.root.note)];
+function chordIdentity(name) {
+  const prepared = prepareChordName(name);
+  if (!prepared) return null;
+  const chord = parseChord(prepared) || parseChord(String(name).trim());
+  if (!chord) return null;
+  const rootLabel = noteLabel(chord.root);
+  const root = noteToSemitone(rootLabel);
+  if (root === null) return null;
+  const suffix = suffixToDb(chord.suffix || '');
+  let bass = null;
+  if (chord.bass) {
+    bass = noteToSemitone(noteLabel(chord.bass));
+    if (bass === null) bass = null;
+  }
+  return {
+    root,
+    suffix,
+    bass,
+    key: `${root}|${suffix}|${bass === null ? '' : bass}`,
+    quality: `${root}|${suffix}`,
+  };
+}
+
+// "D-Dsus" / "Dsus-D-Asus" are two or three chords written in one bracket.
+// A single hyphenated suffix (none of ours start with a note letter) is left alone.
+function chordRunParts(name) {
+  if (!name || !name.includes('-')) return null;
+  const parts = name.split('-');
+  if (parts.length < 2) return null;
+  if (!parts.every((part) => /^[A-G][#b]?[\w()#+]*$/i.test(part))) return null;
+  return parts;
+}
+
+function lookupDatabase(name) {
+  const chord = parseChord(name);
+  if (!chord) return null;
+  const rootLabel = noteLabel(chord.root);
+  const root = noteToSemitone(rootLabel);
+  if (root === null) return null;
+  const dbKey = SEMITONE_TO_KEY[root];
   const chordsProp = KEY_TO_CHORDS_PROP[dbKey] || dbKey;
-  const rawSuffix = chord.suffix || '';
-  const suffix = SUFFIX_ALIASES[rawSuffix] !== undefined ? SUFFIX_ALIASES[rawSuffix] : rawSuffix;
-
+  const suffix = suffixToDb(chord.suffix || '');
   const entries = db.chords[chordsProp];
   if (!entries) return null;
   const entry = entries.find((e) => e.suffix === suffix);
   if (!entry || !entry.positions.length) return null;
   return entry.positions[0];
+}
+
+function indexCustomDefinitions(definitions) {
+  const exact = new Map();
+  const byIdentity = new Map();
+  const byQuality = new Map();
+  (definitions || []).forEach((def) => {
+    if (!def || !def.position) return;
+    exact.set(def.name, def.position);
+    const id = chordIdentity(def.name);
+    if (!id) return;
+    byIdentity.set(id.key, def.position);
+    if (id.bass === null) byQuality.set(id.quality, def.position);
+  });
+  return { exact, byIdentity, byQuality };
+}
+
+// Returns the fingering for a chord name, or null if it can't be resolved.
+// `custom` is an index from indexCustomDefinitions(); {define} fingerings
+// override the generic database, including alias/normalized names.
+function resolveChordPosition(chordName, custom) {
+  if (chordName == null) return null;
+  const raw = String(chordName).trim();
+  if (!raw) return null;
+  const prepared = prepareChordName(raw);
+  if (!prepared) return null;
+
+  if (custom) {
+    if (custom.exact && custom.exact.has(raw)) return custom.exact.get(raw);
+    if (custom.exact && prepared !== raw && custom.exact.has(prepared)) return custom.exact.get(prepared);
+    const id = chordIdentity(prepared);
+    if (id && custom.byIdentity && custom.byIdentity.has(id.key)) return custom.byIdentity.get(id.key);
+    if (id && custom.byQuality && custom.byQuality.has(id.quality)) return custom.byQuality.get(id.quality);
+  }
+
+  const run = chordRunParts(prepared);
+  if (run) {
+    const positions = run.map((part) => resolveChordPosition(part, custom));
+    if (positions.every(Boolean)) return { compound: positions };
+  }
+
+  return lookupDatabase(prepared);
+}
+
+function parseFretToken(token) {
+  if (/^(x|X|n|N|-1|-)$/.test(token)) return -1;
+  if (/^\d+$/.test(token)) return Number(token);
+  return null;
+}
+
+function inferBarres(frets) {
+  const barres = [];
+  const seen = new Set();
+  frets.forEach((fret) => {
+    if (fret <= 0 || seen.has(fret)) return;
+    const idxs = [];
+    frets.forEach((f, i) => {
+      if (f === fret) idxs.push(i);
+    });
+    if (idxs.length < 2) return;
+    const lo = idxs[0];
+    const hi = idxs[idxs.length - 1];
+    for (let s = lo; s <= hi; s += 1) {
+      if (frets[s] < fret) return;
+    }
+    seen.add(fret);
+    barres.push(fret);
+  });
+  return barres;
+}
+
+// absolute frets: -1 muted, 0 open, >0 fret number counting from the nut.
+function positionFromAbsoluteFrets(absolute, fingers = []) {
+  const positives = absolute.filter((f) => f > 0);
+  const maxFret = positives.length ? Math.max(...positives) : 0;
+  const minFret = positives.length ? Math.min(...positives) : 1;
+  const hasOpen = absolute.some((f) => f === 0);
+  let baseFret = 1;
+  let frets = absolute.slice();
+  let fretCount = 4;
+  if (maxFret > 4) {
+    const span = maxFret - minFret;
+    if (!hasOpen && span <= 3) {
+      baseFret = minFret;
+      frets = absolute.map((f) => (f <= 0 ? f : f - minFret + 1));
+      fretCount = 4;
+    } else {
+      baseFret = 1;
+      frets = absolute.slice();
+      fretCount = Math.max(4, maxFret);
+    }
+  }
+  return {
+    frets,
+    fingers: fingers.length >= 6 ? fingers.slice(0, 6) : [],
+    baseFret,
+    barres: inferBarres(frets),
+    fretCount,
+  };
+}
+
+// Accepts the {define} spellings actually used in sheets/:
+//   {define: G base-fret 1 frets 3 2 0 0 3 3}
+//   {define: Em7 1 base-frets 0 2 2 0 3 3}
+//   {define: D 0 0 0 0 2 3 2}          (leading 0 = nut, then 6 strings)
+//   {define: FM7: 0 X 0 0 5 6 0}
+//   {define: Cadd9 base-fret 1 frets - 3 2 0 3 3}
+function parseDefineDirective(line) {
+  let s = String(line).trim();
+  s = s.replace(/^\{define:\s*/i, '').replace(/\}\s*$/, '').trim();
+  const nameMatch = s.match(/^([A-Ga-g][#b♯♭]?[^\s:]*)\s*:?\s+(.+)$/);
+  if (!nameMatch) return null;
+  const name = nameMatch[1].replace(/^[a-g]/, (ch) => ch.toUpperCase());
+  let rest = nameMatch[2].trim();
+  let fretsAreRelative = false;
+  let declaredBase = 1;
+  const keywordSource = nameMatch[2];
+
+  let matched = rest.match(/^base-fret\s+(\d+)\s+frets\s+(.+)$/i);
+  if (matched) {
+    declaredBase = parseInt(matched[1], 10) || 1;
+    fretsAreRelative = true;
+    rest = matched[2];
+  } else {
+    matched = rest.match(/^(?:(\d+)\s+)?base-frets?\s+(.+)$/i);
+    if (matched) {
+      declaredBase = matched[1] ? parseInt(matched[1], 10) : 1;
+      fretsAreRelative = false;
+      rest = matched[2];
+    }
+  }
+
+  const tokens = rest.split(/\s+/);
+  const nums = [];
+  let fingerStart = -1;
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (/^fingers?$/i.test(tokens[i])) {
+      fingerStart = i + 1;
+      break;
+    }
+    const value = parseFretToken(tokens[i]);
+    if (value === null) break;
+    nums.push(value);
+  }
+  const fingers = [];
+  if (fingerStart >= 0) {
+    for (const token of tokens.slice(fingerStart)) {
+      const n = parseInt(token, 10);
+      if (!Number.isFinite(n)) break;
+      fingers.push(n);
+    }
+  }
+
+  let absolute;
+  if (fretsAreRelative) {
+    if (nums.length < 6) return null;
+    absolute = nums.slice(0, 6).map((fret) => (fret <= 0 ? fret : fret + declaredBase - 1));
+  } else if (/base-frets?/i.test(keywordSource)) {
+    if (nums.length < 6) return null;
+    absolute = nums.slice(0, 6);
+  } else if (nums.length >= 7) {
+    const base = nums[0];
+    const frets = nums.slice(1, 7);
+    if (base <= 1) absolute = frets;
+    else if (frets.every((fret) => fret <= 0 || fret <= 5)) {
+      absolute = frets.map((fret) => (fret <= 0 ? fret : fret + base - 1));
+    } else absolute = frets;
+  } else if (nums.length >= 6) {
+    absolute = nums.slice(0, 6);
+  } else return null;
+
+  if (!absolute || absolute.length !== 6) return null;
+  return {
+    name,
+    absoluteFrets: absolute,
+    fingers,
+    position: positionFromAbsoluteFrets(absolute, fingers),
+  };
+}
+
+function parseDefinesFromSheet(content) {
+  const defs = [];
+  const re = /\{define:\s*([^}]*)\}/gi;
+  let match = re.exec(content);
+  while (match) {
+    const parsed = parseDefineDirective(`{define: ${match[1]}}`);
+    if (parsed) defs.push(parsed);
+    match = re.exec(content);
+  }
+  return defs;
 }
 
 const STRING_COUNT = 6;
@@ -70,7 +474,6 @@ const NECK_RIGHT = 80;
 const NECK_TOP = 20;
 const FRET_COUNT = 4;
 const FRET_HEIGHT = 16;
-const NECK_BOTTOM = NECK_TOP + FRET_COUNT * FRET_HEIGHT;
 const DOT_RADIUS = 6;
 
 function stringX(index) {
@@ -87,11 +490,17 @@ function escapeXml(str) {
 }
 
 function renderChordDiagramSvg(position) {
+  if (!position) return '';
+  if (position.compound) {
+    return `<span class="chord-diagram-compound">${position.compound.map((part) => renderChordDiagramSvg(part)).join('')}</span>`;
+  }
   const { frets, fingers = [], baseFret } = position;
+  const fretCount = position.fretCount || FRET_COUNT;
+  const neckBottom = NECK_TOP + fretCount * FRET_HEIGHT;
   const parts = [];
 
   parts.push(
-    `<svg class="chord-diagram" viewBox="0 0 90 ${NECK_BOTTOM + 10}" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">`
+    `<svg class="chord-diagram" viewBox="0 0 90 ${neckBottom + 10}" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true">`
   );
 
   // open/muted markers above the nut
@@ -110,11 +519,11 @@ function renderChordDiagramSvg(position) {
   // strings
   for (let i = 0; i < STRING_COUNT; i += 1) {
     const x = stringX(i);
-    parts.push(`<line class="chord-diagram-string" x1="${x}" y1="${NECK_TOP}" x2="${x}" y2="${NECK_BOTTOM}"/>`);
+    parts.push(`<line class="chord-diagram-string" x1="${x}" y1="${NECK_TOP}" x2="${x}" y2="${neckBottom}"/>`);
   }
 
   // frets (horizontal lines), thick nut when at the first position
-  for (let row = 0; row <= FRET_COUNT; row += 1) {
+  for (let row = 0; row <= fretCount; row += 1) {
     const y = NECK_TOP + row * FRET_HEIGHT;
     const isNut = row === 0 && baseFret === 1;
     parts.push(
@@ -159,11 +568,15 @@ function renderChordDiagramSvg(position) {
 }
 
 // Builds a { [chordName]: svgString } map for the given chord names,
-// silently omitting any that can't be resolved.
-function buildChordDiagrams(chordNames) {
+// silently omitting any that can't be resolved. `definitions` is the array
+// returned by parseDefinesFromSheet() for the current song; those fingerings
+// replace the generic database for matching (including normalized) names.
+function buildChordDiagrams(chordNames, definitions) {
+  const custom = indexCustomDefinitions(definitions || []);
   const diagrams = {};
   chordNames.forEach((name) => {
-    const position = resolveChordPosition(name);
+    if (!name) return;
+    const position = resolveChordPosition(name, custom);
     if (!position) return;
     diagrams[name] = renderChordDiagramSvg(position);
   });
@@ -171,7 +584,15 @@ function buildChordDiagrams(chordNames) {
 }
 
 module.exports = {
-  buildChordDiagrams, resolveChordPosition, renderChordDiagramSvg, escapeXml,
+  buildChordDiagrams,
+  resolveChordPosition,
+  renderChordDiagramSvg,
+  escapeXml,
+  suffixToDb,
+  prepareChordName,
+  parseDefineDirective,
+  parseDefinesFromSheet,
+  positionFromAbsoluteFrets,
   // Exported for scripts/detect-keys.js, which needs the same note-name -> pitch-class
   // mapping to compare chord roots against candidate keys.
   noteToSemitone,
