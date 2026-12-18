@@ -6,4 +6,6 @@ The songs themselves — lyrics, melodies, and chord progressions — are the co
 
 No claim of ownership is made over any song's original lyrics, melody, or chords. If you are a rights holder and want a specific file removed, open an issue or contact the repository owner.
 
-This repository contains no original code and carries no software license.
+The lead sheets under `sheets/` are a personal reference collection. They are not covered by the software license on the tooling.
+
+The tooling in this repository — the scripts, the GitHub Actions workflows, and the site generator — is licensed under the ISC License, as declared by `"license": "ISC"` in `package.json`. That license covers the tooling only, not the lead sheets.

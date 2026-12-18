@@ -1,7 +1,7 @@
 # my-music-lead-sheets-chordpro
 
 A personal collection of lead sheets (lyrics + inline `[Chord]` notation) in
-[ChordPro](https://www.chordpro.org/) format — 286 songs and counting, kept
+[ChordPro](https://www.chordpro.org/) format — 292 songs and counting, kept
 for personal and church/worship-team use.
 
 Every song lives in [`sheets/`](sheets/) as one `.chordpro` file. CI lints
@@ -23,12 +23,16 @@ themselves are not licensed for redistribution.
 | `scripts/generate-index.js` | Regenerates `INDEX.md` from every `sheets/*.chordpro` file's `{t:}`/`{st:}` directives; `--check` mode fails if it's out of date (used by CI) |
 | `scripts/convert-raw-sheet.js` | Converts a raw chords-over-lyrics paste into ChordPro (used by `format-sheets.js`) |
 | `scripts/format-sheets.js` | Finds `sheets/*.txt` raw pastes, converts each to `.chordpro`, and regenerates `INDEX.md` |
+| `scripts/save-sheets.sh` | Regenerates `INDEX.md`, then stages, commits, and pushes new or edited files under `sheets/` (`Add` for new sheets, `Update` for edits) |
 | `scripts/build-site.js` | Renders every song to HTML into `_site/` (gitignored build output) |
+| `scripts/chord-diagrams.js` | Resolves chord names to guitar fingering SVGs that `build-site.js` draws on each song page |
+| `scripts/detect-keys.js` | Infers a likely `{key:}` from each song's chords; writes high-confidence guesses and leaves the rest in a local suggestions file |
 | `scripts/fetch-spotify-links.js` | Looks up a Spotify track match per song into `data/spotify-links.json`, which `build-site.js` uses to add a "Listen on Spotify" link |
 | `scripts/spotify-status-report.js` | Writes a local-only `data/spotify-status.html` maintenance dashboard (coverage, diff vs. the last run, arrangement-pair mismatches) — never published |
 | `.github/workflows/lint.yml` | Runs lint + consistency check + INDEX.md staleness check on every push/PR |
+| `.github/workflows/lint-autofix.yml` | On push, rewrites long-form directives to short form and commits the fix |
 | `.github/workflows/format-sheets.yml` | Auto-converts `sheets/*.txt` raw pastes to `.chordpro` on push to `master`, committing the result back |
-| `.github/workflows/pages.yml` | Builds the site and deploys it to GitHub Pages on push to `master` |
+| `.github/workflows/pages.yml` | Runs lint, consistency, and index checks, then builds the site and deploys it to GitHub Pages on push to `master` |
 
 ## Getting started
 
@@ -91,6 +95,7 @@ and paste:
 ```
 {t:Song Title}
 {st:Artist Name}
+{meta: genre Worship/CCM}
 
 [Verse 1]
 C            G
@@ -99,7 +104,10 @@ Some lyric line with chords above it
 Another line
 ```
 
-- `{t:...}` is required; `{st:...}` is optional. These are preserved as-is.
+- `{t:...}` is required; `{st:...}` is optional. `{meta: genre ...}` must be a genre
+  `npm run lint` accepts (`GENRES` in `scripts/lint.js`). Title, artist, and genre
+  lines are preserved. If the genre line is omitted, conversion fills in `Worship/CCM`
+  so the new sheet passes lint.
 - `[Label]`-only lines (`[Intro]`, `[Verse 1]`, `[Chorus]`, ...) become `{c:Label}` section
   comments.
 - A line of only chords (e.g. `C   G   Am   F`) with no lyric line under it becomes an
