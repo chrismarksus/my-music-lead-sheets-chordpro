@@ -192,9 +192,12 @@ ul.song-list { list-style: none; margin: 0; padding: 0; }
 .song-list .key { color: var(--accent-text); }
 .song-list .artist { color: var(--muted); font-size: 13.5px; text-align: right; flex: none; max-width: 45%; }
 
-h1.title { font-family: var(--font-heading); font-weight: 600; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; margin: 6px 0 0; }
+h1.title { font-family: var(--font-heading); font-weight: 600; font-size: 32px; line-height: 1.2; letter-spacing: -0.01em; margin: 6px 0 0; }
 h2.subtitle { font-family: var(--font-body); font-style: italic; font-weight: 400; font-size: 16px; color: var(--muted); margin: 4px 0 20px; }
-.song-badges { margin: -12px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+/* Top margin must stay positive. A negative value pulled the pills up into the
+   title line box (descenders sat on the chips). With a subtitle, this collapses
+   with the subtitle's bottom margin to the larger of the two. */
+.song-badges { margin: 18px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .genre-badge, .key-badge {
   margin: 0; display: inline-block; font-family: var(--font-body); font-size: 11.5px;
   font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text);
@@ -269,13 +272,14 @@ svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible
   text-decoration-color: var(--divider);
 }
 .chord-sheet .chord-tooltip {
-  display: none; position: fixed; z-index: 30; left: 0; top: 0;
+  display: none; position: fixed; z-index: 30; left: 0; top: 0; pointer-events: none;
   background: var(--surface); border: 1px solid var(--divider); border-radius: 8px; padding: 8px 6px 6px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); white-space: normal;
 }
-.chord-sheet .chord.has-diagram:hover .chord-tooltip,
-.chord-sheet .chord.has-diagram:focus .chord-tooltip,
-.chord-sheet .chord.has-diagram.tooltip-open .chord-tooltip { display: block; }
+/* Visibility is the tooltip-open class only. Hover and focus selectors must not
+   show these: on touch-capable Edge a tap sticks the hover state, and a fixed
+   diagram then stays pinned to the viewport after the pointer has moved on. */
+.chord-sheet .chord.has-diagram.tooltip-open > .chord-tooltip { display: block; }
 .chord-sheet .lyrics { white-space: pre; }
 .chord-sheet .comment { display: block; font-style: italic; color: var(--muted); font-size: 0.85em; margin: 10px 0; padding: 6px 10px; border-left: 2px solid var(--divider); }
 .chord-sheet .comment a.arrangement-link { font-style: normal; font-weight: 600; }
@@ -457,56 +461,151 @@ const SEARCH_SCRIPT = `<script>
 })();
 </script>`;
 
-// :hover/:focus alone cover mouse and keyboard, but touch devices don't hover -
-// tapping a chord toggles its tooltip open, tapping elsewhere closes it.
-const CHORD_TOOLTIP_SCRIPT = `<script>
-(function () {
-  var chords = Array.prototype.slice.call(document.querySelectorAll('.chord.has-diagram'));
+// One diagram at a time. The class is the only thing that shows a tooltip.
+// Inline display and hover or focus selectors are not used, because a
+// touch-capable browser can stick those and leave several fixed popups up.
+function installChordTooltips(doc, win) {
+  var chords = Array.prototype.slice.call(doc.querySelectorAll('.chord.has-diagram'));
   if (!chords.length) return;
-  // Tooltips are position:fixed so a horizontally scrolling lyric row cannot clip them.
+  var active = null;
+  var mode = null;
+  var lastPointerType = 'mouse';
+  var suppressHover = false;
+  var gestureOnActive = false;
+
+  function fineHover() {
+    return !!(win.matchMedia && win.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  }
+
   function place(el) {
     var tip = el.querySelector('.chord-tooltip');
     if (!tip) return;
-    tip.style.display = 'block';
     var rect = el.getBoundingClientRect();
     var tipRect = tip.getBoundingClientRect();
-    var left = rect.left + (rect.width / 2) - (tipRect.width / 2);
-    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+    var width = tipRect.width || 0;
+    var left = rect.left + (rect.width / 2) - (width / 2);
+    var maxLeft = (win.innerWidth || 0) - width - 8;
+    if (left < 8) left = 8;
+    if (width && left > maxLeft) left = maxLeft < 8 ? 8 : maxLeft;
     var top = rect.top - tipRect.height - 8;
     if (top < 8) top = rect.bottom + 8;
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
   }
-  function show(el) {
-    if (document.body.classList.contains('transpose-active')) return;
+
+  function closeAll() {
+    if (!active) return;
+    active.classList.remove('tooltip-open');
+    active = null;
+    mode = null;
+  }
+
+  function open(el, nextMode) {
+    if (!el || doc.body.classList.contains('transpose-active')) return;
+    if (active && active !== el) active.classList.remove('tooltip-open');
+    if (active === el && mode === 'pinned' && nextMode !== 'pinned') {
+      place(el);
+      return;
+    }
+    active = el;
+    mode = nextMode;
+    el.classList.add('tooltip-open');
     place(el);
   }
+
+  function notePointer(e) {
+    if (e && e.pointerType) lastPointerType = e.pointerType;
+  }
+
+  function hoverAllowed(e) {
+    if (suppressHover || !fineHover()) return false;
+    var type = (e && e.pointerType) || lastPointerType;
+    return type !== 'touch';
+  }
+
+  function dismissFromPointerTravel() {
+    suppressHover = true;
+    closeAll();
+  }
+
   chords.forEach(function (el) {
-    el.addEventListener('mouseenter', function () { show(el); });
-    el.addEventListener('focus', function () { show(el); });
+    el.addEventListener('pointerenter', function (e) {
+      notePointer(e);
+      if (!hoverAllowed(e)) return;
+      open(el, 'hover');
+    });
+    el.addEventListener('mouseenter', function () {
+      if (!hoverAllowed({ pointerType: lastPointerType })) return;
+      open(el, 'hover');
+    });
+    function leaveIfHover() {
+      if (active === el && mode === 'hover') closeAll();
+    }
+    el.addEventListener('pointerleave', leaveIfHover);
+    el.addEventListener('mouseleave', leaveIfHover);
+    el.addEventListener('focus', function () {
+      if (active === el) return;
+      open(el, 'focus');
+    });
+    el.addEventListener('blur', function () {
+      if (active === el && mode === 'focus') closeAll();
+    });
     el.addEventListener('click', function (e) {
-      var wasOpen = el.classList.contains('tooltip-open');
-      chords.forEach(function (c) { c.classList.remove('tooltip-open'); });
-      if (!wasOpen) {
-        el.classList.add('tooltip-open');
-        show(el);
-      }
-      e.stopPropagation();
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (doc.body.classList.contains('transpose-active')) return;
+      if (active === el && mode === 'pinned') closeAll();
+      else open(el, 'pinned');
     });
   });
-  document.addEventListener('click', function () {
-    chords.forEach(function (c) { c.classList.remove('tooltip-open'); });
+
+  function outside(e) {
+    if (!active) return;
+    var target = e && e.target;
+    if (target && active.contains && active.contains(target)) return;
+    closeAll();
+  }
+  doc.addEventListener('pointerdown', function (e) {
+    notePointer(e);
+    outside(e);
+  }, true);
+  doc.addEventListener('click', outside);
+  doc.addEventListener('touchstart', function (e) {
+    var target = e && e.target;
+    gestureOnActive = !!(active && target && active.contains && active.contains(target));
+  }, { capture: true, passive: true });
+
+  win.addEventListener('scroll', dismissFromPointerTravel, { capture: true, passive: true });
+  doc.addEventListener('scroll', dismissFromPointerTravel, { capture: true, passive: true });
+  win.addEventListener('wheel', dismissFromPointerTravel, { capture: true, passive: true });
+  win.addEventListener('touchmove', function () {
+    if (gestureOnActive) return;
+    dismissFromPointerTravel();
+  }, { capture: true, passive: true });
+  win.addEventListener('blur', closeAll);
+  win.addEventListener('resize', closeAll);
+  doc.addEventListener('visibilitychange', function () {
+    if (doc.hidden || doc.visibilityState === 'hidden') closeAll();
   });
-  window.addEventListener('scroll', function () {
-    chords.forEach(function (el) {
-      if (el.matches(':hover') || el.classList.contains('tooltip-open') || el === document.activeElement) show(el);
-    });
+  doc.addEventListener('keydown', function (e) {
+    if (!e || (e.key !== 'Escape' && e.key !== 'Esc')) return;
+    var el = active;
+    closeAll();
+    if (el && el.blur) el.blur();
+  });
+  // A scroll that slides lyrics under a still pointer must not immediately
+  // re-open a diagram. The next real pointer movement (non-zero movement)
+  // arms hover again. movementX/Y are absent on some synthetic events; those
+  // still count as a deliberate move.
+  win.addEventListener('pointermove', function (e) {
+    if (!e || e.pointerType === 'touch') return;
+    if (e.movementX === 0 && e.movementY === 0) return;
+    suppressHover = false;
   }, { passive: true });
-  var sheet = document.querySelector('.chord-sheet');
-  if (sheet) sheet.addEventListener('scroll', function () {
-    chords.forEach(function (c) { c.classList.remove('tooltip-open'); });
-  }, { passive: true });
-})();
+}
+
+const CHORD_TOOLTIP_SCRIPT = `<script>
+${installChordTooltips.toString()}
+installChordTooltips(document, window);
 </script>`;
 
 // The Spotify player iframe isn't inserted until the button is clicked, so
@@ -1431,4 +1530,7 @@ module.exports = {
   separateSectionDirectives,
   clampFontScale,
   sortKeys,
+  installChordTooltips,
+  CHROME_CSS,
+  CHORD_TOOLTIP_SCRIPT,
 };

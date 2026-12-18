@@ -19,6 +19,9 @@ const {
   linkChordproReferences,
   separateSectionDirectives,
   clampFontScale,
+  installChordTooltips,
+  CHROME_CSS,
+  CHORD_TOOLTIP_SCRIPT,
 } = require('./build-site');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -130,12 +133,346 @@ function testFontClamp() {
   assert.strictEqual(clampFontScale('nope'), 1);
 }
 
+function ruleBlocks(css, selector) {
+  const blocks = [];
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const re = /([^{}]+)\{([^{}]*)\}/g;
+  let match;
+  while ((match = re.exec(stripped))) {
+    const selectors = match[1].split(',').map((part) => part.trim().replace(/\s+/g, ' '));
+    if (selectors.includes(selector)) blocks.push(match[2]);
+  }
+  return blocks;
+}
+
+function parseMargin(value) {
+  const parts = value.trim().split(/\s+/).map((part) => {
+    assert.match(part, /^-?\d+(\.\d+)?(px)?$/);
+    if (part !== '0' && part !== '0px' && !part.endsWith('px')) {
+      assert.fail(`margin length must use px, got ${part}`);
+    }
+    return parseFloat(part);
+  });
+  if (parts.length === 1) return { top: parts[0], bottom: parts[0] };
+  if (parts.length === 2) return { top: parts[0], bottom: parts[0] };
+  if (parts.length === 3) return { top: parts[0], bottom: parts[2] };
+  assert.strictEqual(parts.length, 4);
+  return { top: parts[0], bottom: parts[2] };
+}
+
+// CSS margin collapse: two positive margins keep the larger one, two negative
+// margins keep the more negative one, and mixed margins add.
+function collapsed(a, b) {
+  if (a >= 0 && b >= 0) return Math.max(a, b);
+  if (a < 0 && b < 0) return Math.min(a, b);
+  return a + b;
+}
+
+function marginOf(css, selector) {
+  const blocks = ruleBlocks(css, selector).filter((block) => /margin\s*:/.test(block));
+  assert.strictEqual(blocks.length, 1, `${selector} should declare margin once`);
+  const match = blocks[0].match(/margin\s*:\s*([^;]+)/);
+  assert.ok(match, selector);
+  return parseMargin(match[1]);
+}
+
+function testSongHeaderSpacing() {
+  const title = marginOf(CHROME_CSS, 'h1.title');
+  const subtitle = marginOf(CHROME_CSS, 'h2.subtitle');
+  const badges = marginOf(CHROME_CSS, '.song-badges');
+  const titleToBadges = collapsed(title.bottom, badges.top);
+  const subtitleToBadges = collapsed(subtitle.bottom, badges.top);
+  // The old -12px top margin overlapped the title. Both stacks need real air,
+  // including when an artist subtitle sits between the title and the pills.
+  assert.ok(badges.top >= 14, `badge margin-top ${badges.top}px overlaps the heading`);
+  assert.ok(titleToBadges >= 14, `title-to-pills gap is ${titleToBadges}px`);
+  assert.ok(subtitleToBadges >= 14, `subtitle-to-pills gap is ${subtitleToBadges}px`);
+  assert.ok(title.bottom >= 0 && subtitle.top >= 0, 'title and artist stay a tight pair');
+  const badgeBlock = ruleBlocks(CHROME_CSS, '.song-badges').join('\n');
+  assert.match(badgeBlock, /flex-wrap:\s*wrap/);
+  assert.match(badgeBlock, /gap:\s*8px/);
+  assert.ok(!/margin[^;]*-\d/.test(badgeBlock), 'song-badges must not use a negative margin');
+  // Wrapped tag / played-date chips share this row, so a narrow viewport
+  // cannot zero the gap in the mobile override.
+  const mobile = CHROME_CSS.match(/@media \(max-width: 420px\) \{([\s\S]*?)\n\}/);
+  assert.ok(mobile);
+  assert.ok(!/\.song-badges/.test(mobile[1]));
+}
+
+function testChordTooltipCss() {
+  assert.ok(
+    !/:hover[^{}]*\.chord-tooltip/.test(CHROME_CSS),
+    'hover must not show a chord tooltip',
+  );
+  assert.ok(
+    !/:focus[^{}]*\.chord-tooltip/.test(CHROME_CSS),
+    'focus must not show a chord tooltip',
+  );
+  assert.match(CHROME_CSS, /\.tooltip-open > \.chord-tooltip \{\s*display:\s*block/);
+  assert.match(CHROME_CSS, /pointer-events:\s*none/);
+  const src = installChordTooltips.toString();
+  assert.ok(CHORD_TOOLTIP_SCRIPT.includes(src));
+  assert.ok(CHORD_TOOLTIP_SCRIPT.includes('installChordTooltips(document, window)'));
+  ['scroll', 'wheel', 'touchmove', 'pointerleave', 'mouseleave', 'pointerdown', 'blur', 'visibilitychange', 'resize', 'Escape'].forEach((name) => {
+    assert.ok(src.includes(name), `tooltip controller should handle ${name}`);
+  });
+  assert.ok(src.includes("addEventListener('scroll'") || src.includes('addEventListener("scroll"'));
+  assert.ok(src.includes('capture: true'));
+  assert.ok(src.includes('passive: true'));
+  assert.ok(src.includes('(hover: hover) and (pointer: fine)'));
+  assert.ok(!/style\.display\s*=/.test(src), 'inline display sticks after hover and piles popups up');
+  assert.ok(!src.includes(":hover"), 'stuck :hover must not keep a popup open');
+}
+
+class FakeClassList {
+  constructor() { this.values = new Set(); }
+  add(...names) { names.forEach((name) => this.values.add(name)); }
+  remove(name) { this.values.delete(name); }
+  contains(name) { return this.values.has(name); }
+}
+
+class FakeNode {
+  constructor(name) {
+    this.nodeName = name;
+    this.children = [];
+    this.parentNode = null;
+    this.classList = new FakeClassList();
+    this.style = {};
+    this.listeners = [];
+    this.rect = { left: 16, top: 120, width: 28, height: 18, right: 44, bottom: 138 };
+  }
+
+  append(child) {
+    child.parentNode = this;
+    this.children.push(child);
+    return child;
+  }
+
+  addEventListener(type, fn, options) {
+    const capture = options === true || !!(options && options.capture);
+    this.listeners.push({ type, fn, capture });
+  }
+
+  getBoundingClientRect() { return this.rect; }
+
+  querySelector(sel) {
+    return this.querySelectorAll(sel)[0] || null;
+  }
+
+  querySelectorAll(sel) {
+    const out = [];
+    const walk = (node) => {
+      node.children.forEach((child) => {
+        if (selectorMatches(child, sel)) out.push(child);
+        walk(child);
+      });
+    };
+    walk(this);
+    return out;
+  }
+
+  contains(node) {
+    let current = node;
+    while (current) {
+      if (current === this) return true;
+      current = current.parentNode;
+    }
+    return false;
+  }
+
+  blur() { emit(this, 'blur'); }
+}
+
+function selectorMatches(node, sel) {
+  if (sel === '.chord-tooltip') return node.classList.contains('chord-tooltip');
+  if (sel === '.chord.has-diagram') {
+    return node.classList.contains('chord') && node.classList.contains('has-diagram');
+  }
+  return false;
+}
+
+function emit(target, type, init) {
+  const event = {
+    type,
+    target,
+    pointerType: init && init.pointerType,
+    key: init && init.key,
+    movementX: init && Object.prototype.hasOwnProperty.call(init, 'movementX') ? init.movementX : undefined,
+    movementY: init && Object.prototype.hasOwnProperty.call(init, 'movementY') ? init.movementY : undefined,
+    stopPropagation() { this.stopped = true; },
+    preventDefault() {},
+  };
+  const path = [];
+  let node = target;
+  while (node) {
+    path.push(node);
+    node = node.parentNode;
+  }
+  for (let i = path.length - 1; i >= 0 && !event.stopped; i -= 1) invoke(path[i], type, event, true);
+  for (let i = 0; i < path.length && !event.stopped; i += 1) invoke(path[i], type, event, false);
+  return event;
+}
+
+function invoke(node, type, event, capture) {
+  (node.listeners || []).forEach((listener) => {
+    if (!event.stopped && listener.type === type && listener.capture === capture) listener.fn(event);
+  });
+}
+
+function tooltipHarness() {
+  const win = new FakeNode('#window');
+  win.innerWidth = 1280;
+  win.fineHover = true;
+  win.matchMedia = (query) => ({
+    matches: query === '(hover: hover) and (pointer: fine)' ? win.fineHover !== false : false,
+  });
+  const doc = new FakeNode('#document');
+  doc.hidden = false;
+  doc.visibilityState = 'visible';
+  win.append(doc);
+  const body = new FakeNode('body');
+  doc.body = body;
+  doc.append(body);
+  const sheet = new FakeNode('div');
+  sheet.classList.add('chord-sheet');
+  body.append(sheet);
+  const chords = ['Em', 'D', 'Bm7'].map((name) => {
+    const el = new FakeNode('div');
+    el.classList.add('chord', 'has-diagram');
+    el.name = name;
+    const tip = new FakeNode('span');
+    tip.classList.add('chord-tooltip');
+    tip.rect = { left: 0, top: 0, width: 80, height: 96, right: 80, bottom: 96 };
+    el.append(tip);
+    el.tip = tip;
+    sheet.append(el);
+    return el;
+  });
+  installChordTooltips(doc, win);
+  return { win, doc, body, sheet, chords };
+}
+
+function openNames(chords) {
+  return chords.filter((el) => el.classList.contains('tooltip-open')).map((el) => el.name);
+}
+
+function testChordTooltipBehavior() {
+  const { win, doc, body, sheet, chords } = tooltipHarness();
+  const [em, d, bm] = chords;
+
+  emit(em, 'pointerenter', { pointerType: 'mouse' });
+  emit(d, 'pointerenter', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), ['D']);
+  emit(d, 'pointerleave', { pointerType: 'mouse' });
+  emit(d, 'mouseleave');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'mouseenter');
+  emit(bm, 'mouseenter');
+  assert.deepStrictEqual(openNames(chords), ['Bm7'], 'hovering a new chord closes the previous popup');
+  emit(bm, 'mouseleave');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'pointerenter', { pointerType: 'mouse' });
+  emit(win, 'scroll');
+  assert.deepStrictEqual(openNames(chords), [], 'window scroll dismisses the hover popup');
+  emit(em, 'pointerenter', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), [], 'a scroll must not re-open while the pointer is still');
+  emit(win, 'pointermove', { pointerType: 'mouse', movementX: 4, movementY: 2 });
+  emit(em, 'pointerenter', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), ['Em']);
+
+  emit(win, 'wheel');
+  assert.deepStrictEqual(openNames(chords), []);
+  emit(win, 'pointermove', { pointerType: 'mouse', movementX: 1, movementY: 0 });
+  emit(em, 'click');
+  assert.deepStrictEqual(openNames(chords), ['Em']);
+  emit(sheet, 'scroll');
+  assert.deepStrictEqual(openNames(chords), [], 'scrolling a lyric row dismisses the popup');
+
+  emit(em, 'click');
+  emit(body, 'touchstart');
+  emit(win, 'touchmove');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'click');
+  emit(em, 'touchstart');
+  emit(win, 'touchmove');
+  assert.deepStrictEqual(openNames(chords), ['Em'], 'a wobble on the open chord is not a scroll');
+  emit(em, 'pointerleave', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), ['Em'], 'a click-opened popup stays after pointerleave');
+
+  emit(d, 'click');
+  assert.deepStrictEqual(openNames(chords), ['D'], 'clicking another chord leaves only that popup');
+  emit(body, 'pointerdown', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), []);
+  emit(d, 'click');
+  emit(body, 'click');
+  assert.deepStrictEqual(openNames(chords), [], 'a click outside dismisses the popup');
+
+  emit(bm, 'pointerdown', { pointerType: 'mouse' });
+  emit(bm, 'focus');
+  emit(bm, 'click');
+  assert.deepStrictEqual(openNames(chords), ['Bm7'], 'a tap opens one popup instead of toggling it shut');
+  emit(bm, 'pointerdown', { pointerType: 'mouse' });
+  emit(bm, 'focus');
+  emit(bm, 'click');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'focus');
+  assert.deepStrictEqual(openNames(chords), ['Em']);
+  emit(d, 'focus');
+  assert.deepStrictEqual(openNames(chords), ['D']);
+  emit(d, 'blur');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'click');
+  emit(doc, 'keydown', { key: 'Escape' });
+  assert.deepStrictEqual(openNames(chords), []);
+  emit(em, 'click');
+  doc.hidden = true;
+  doc.visibilityState = 'hidden';
+  emit(doc, 'visibilitychange');
+  assert.deepStrictEqual(openNames(chords), []);
+  doc.hidden = false;
+  doc.visibilityState = 'visible';
+  emit(em, 'click');
+  emit(win, 'blur');
+  assert.deepStrictEqual(openNames(chords), []);
+  emit(em, 'click');
+  emit(win, 'resize');
+  assert.deepStrictEqual(openNames(chords), []);
+
+  emit(em, 'pointerenter', { pointerType: 'touch' });
+  emit(em, 'mouseenter');
+  assert.deepStrictEqual(openNames(chords), [], 'a touch tap must not stick a hover popup');
+  emit(em, 'click');
+  assert.deepStrictEqual(openNames(chords), ['Em']);
+  chords.forEach((el) => assert.ok(!el.tip.style.display, 'tooltip visibility stays in CSS, not inline style'));
+
+  win.fineHover = false;
+  emit(win, 'pointermove', { pointerType: 'mouse', movementX: 3, movementY: 1 });
+  emit(d, 'pointerenter', { pointerType: 'mouse' });
+  emit(d, 'mouseenter');
+  assert.deepStrictEqual(openNames(chords), ['Em'], 'coarse pointers do not hover-open a second popup');
+  emit(d, 'click');
+  assert.deepStrictEqual(openNames(chords), ['D']);
+
+  body.classList.add('transpose-active');
+  emit(bm, 'click');
+  emit(bm, 'pointerenter', { pointerType: 'mouse' });
+  assert.deepStrictEqual(openNames(chords), ['D']);
+}
+
 function main() {
   testCapo();
   testSuffixAliases();
   testDefines();
   testLinksAndBridge();
   testFontClamp();
+  testSongHeaderSpacing();
+  testChordTooltipCss();
+  testChordTooltipBehavior();
   console.log('test-site-ux: ok');
 }
 
