@@ -7,7 +7,7 @@
 //  - style.css below is the full stylesheet — see handoff/style.css for the same
 //    content with commentary. Keep the two in sync if you tune tokens.
 //  - Index groups songs under A–Z letter headers with a jump strip, per request.
-//  - Search still matches title + artist only; behavior unchanged, markup restyled.
+//  - Search matches title, artist, tags, play-date years, and exact played dates.
 //  - Light/dark toggle kept, restyled to the new palette.
 //  - Tab blocks ({sot}...{eot}) are pulled out before chordsheetjs parses and
 //    re-injected as a monospace plate after formatting, so ASCII string
@@ -19,6 +19,7 @@ const fs = require('fs');
 const path = require('path');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
 const { buildChordDiagrams, parseDefinesFromSheet } = require('./chord-diagrams');
+const { readSheetMeta } = require('./lint');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHEETS_DIR = path.join(ROOT, 'sheets');
@@ -127,17 +128,17 @@ h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 3
 .az-jump a:hover { background: rgba(182, 130, 53, 0.14); color: var(--accent-text); }
 .az-jump span { color: var(--muted); opacity: 0.4; }
 
-.genre-filter, .key-filter, .setlist-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
-.genre-filter button, .key-filter button, .setlist-bar button {
+.genre-filter, .tag-filter, .key-filter, .setlist-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+.genre-filter button, .tag-filter button, .key-filter button, .setlist-bar button {
   font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
   background: var(--surface); border: 1px solid var(--divider); border-radius: 999px;
   padding: 5px 12px; cursor: pointer;
 }
-.genre-filter button:hover, .key-filter button:hover, .setlist-bar button:hover { border-color: var(--accent); color: var(--accent-text); }
-.genre-filter button[aria-pressed="true"], .key-filter button[aria-pressed="true"], .setlist-bar button[aria-pressed="true"] {
+.genre-filter button:hover, .tag-filter button:hover, .key-filter button:hover, .setlist-bar button:hover { border-color: var(--accent); color: var(--accent-text); }
+.genre-filter button[aria-pressed="true"], .tag-filter button[aria-pressed="true"], .key-filter button[aria-pressed="true"], .setlist-bar button[aria-pressed="true"] {
   background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
 }
-.genre-filter button .n, .key-filter button .n, .setlist-bar button .n { opacity: 0.7; font-weight: 400; }
+.genre-filter button .n, .tag-filter button .n, .key-filter button .n, .setlist-bar button .n { opacity: 0.7; font-weight: 400; }
 .key-filter { margin-bottom: 18px; }
 .setlist-panel {
   margin: 0 0 22px; padding: 12px 14px 8px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface);
@@ -189,18 +190,21 @@ ul.song-list { list-style: none; margin: 0; padding: 0; }
 .song-list .title { font-family: var(--font-heading); font-weight: 600; font-size: 18px; }
 .song-list .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
 .song-list .genre, .song-list .key { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
-.song-list .key { color: var(--accent-text); }
+.song-list .key, .song-list .tag { color: var(--accent-text); }
+.song-list .tag, .song-list .played { font-size: 11.5px; letter-spacing: 0.04em; }
+.song-list .played { color: var(--muted); letter-spacing: 0.02em; white-space: nowrap; }
 .song-list .artist { color: var(--muted); font-size: 13.5px; text-align: right; flex: none; max-width: 45%; }
 
 h1.title { font-family: var(--font-heading); font-weight: 600; font-size: 32px; line-height: 1.15; letter-spacing: -0.01em; margin: 6px 0 0; }
 h2.subtitle { font-family: var(--font-body); font-style: italic; font-weight: 400; font-size: 16px; color: var(--muted); margin: 4px 0 20px; }
 .song-badges { margin: -12px 0 20px; display: flex; flex-wrap: wrap; gap: 8px; }
-.genre-badge, .key-badge {
+.genre-badge, .key-badge, .tag-badge, .played-badge {
   margin: 0; display: inline-block; font-family: var(--font-body); font-size: 11.5px;
   font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text);
   background: rgba(182, 130, 53, 0.14); border-radius: 999px; padding: 4px 12px;
 }
-.key-badge { background: transparent; border: 1px solid var(--divider); }
+.tag-badge, .played-badge { text-transform: none; letter-spacing: 0.03em; }
+.key-badge, .played-badge { background: transparent; border: 1px solid var(--divider); }
 .spotify-link { margin: -10px 0 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .spotify-link a {
   display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-heading);
@@ -351,14 +355,14 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
 }
 
 @media print {
-  .site-header, .search-wrap, .az-jump, .genre-filter, .key-filter, .setlist-bar, .setlist-panel, .setlist-star, .song-nav, .spotify-link, .song-control-bars { display: none !important; }
+  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .setlist-bar, .setlist-panel, .setlist-star, .song-nav, .spotify-link, .song-control-bars { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
   a { color: #000; text-decoration: none; }
   main { max-width: 100%; margin: 0; padding: 0; }
   h1.title { font-size: 22pt; }
   h2.subtitle { color: #333; }
-  .genre-badge { display: none; }
+  .genre-badge, .tag-badge, .played-badge { display: none; }
   .song-divider { background: #999; }
   .chord-sheet .chord { color: #000; }
   .chord-sheet .comment { border-left-color: #999; color: #333; }
@@ -407,20 +411,30 @@ const SEARCH_SCRIPT = `<script>
   var items = Array.prototype.slice.call(document.querySelectorAll('#song-list li'));
   var groups = Array.prototype.slice.call(document.querySelectorAll('.letter-group'));
   var genreButtons = Array.prototype.slice.call(document.querySelectorAll('.genre-filter button'));
+  var tagButtons = Array.prototype.slice.call(document.querySelectorAll('.tag-filter button'));
   var keyButtons = Array.prototype.slice.call(document.querySelectorAll('.key-filter button'));
   var countEl = document.getElementById('song-count');
   var noResultsEl = document.getElementById('no-results');
   var total = items.length;
   var activeGenre = null;
+  var activeTag = null;
   var activeKey = null;
+  function hasTag(attr, tag) {
+    if (!tag) return true;
+    if (!attr) return false;
+    return attr.split(',').indexOf(tag) !== -1;
+  }
   function filter() {
     var q = input.value.trim().toLowerCase();
     var visible = 0;
     items.forEach(function (li) {
-      var matchesText = !q || li.dataset.title.indexOf(q) !== -1 || li.dataset.artist.indexOf(q) !== -1;
+      var tags = (li.dataset.tags || '').toLowerCase();
+      var played = (li.dataset.played || '').toLowerCase();
+      var matchesText = !q || li.dataset.title.indexOf(q) !== -1 || li.dataset.artist.indexOf(q) !== -1 || tags.indexOf(q) !== -1 || played.indexOf(q) !== -1;
       var matchesGenre = !activeGenre || li.dataset.genre === activeGenre;
+      var matchesTag = hasTag(li.dataset.tags, activeTag);
       var matchesKey = !activeKey || li.dataset.key === activeKey;
-      var match = matchesText && matchesGenre && matchesKey;
+      var match = matchesText && matchesGenre && matchesTag && matchesKey;
       li.classList.toggle('hidden', !match);
       if (match) visible++;
     });
@@ -428,7 +442,7 @@ const SEARCH_SCRIPT = `<script>
       var anyVisible = g.querySelector('li:not(.hidden)');
       g.style.display = anyVisible ? '' : 'none';
     });
-    var filtering = !!(q || activeGenre || activeKey);
+    var filtering = !!(q || activeGenre || activeTag || activeKey);
     countEl.textContent = filtering ? (visible + ' of ' + total + ' songs.') : (total + ' songs.');
     if (visible === 0) {
       noResultsEl.textContent = 'No songs match your search.';
@@ -443,6 +457,14 @@ const SEARCH_SCRIPT = `<script>
       var g = btn.dataset.genre;
       activeGenre = activeGenre === g ? null : g;
       genreButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.genre === activeGenre)); });
+      filter();
+    });
+  });
+  tagButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var t = btn.dataset.tag;
+      activeTag = activeTag === t ? null : t;
+      tagButtons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.tag === activeTag)); });
       filter();
     });
   });
@@ -1232,6 +1254,31 @@ function letterFor(title) {
   return /[A-Z]/.test(ch) ? ch : '#';
 }
 
+function songBadgeHtml(genre, key, tags, played) {
+  const tagList = tags || [];
+  const playedList = played || [];
+  const badges = [
+    genre ? `<span class="genre-badge">${escapeHtml(genre)}</span>` : '',
+    key ? `<span class="key-badge">Key of ${escapeHtml(key)}</span>` : '',
+    ...tagList.map((tag) => `<span class="tag-badge">${escapeHtml(tag)}</span>`),
+    playedList.length ? `<span class="played-badge">Played ${escapeHtml(playedList.join(', '))}</span>` : '',
+  ].filter(Boolean).join('');
+  return badges ? `<p class="song-badges">${badges}</p>` : '';
+}
+
+function buildTagFilterHtml(entries) {
+  const counts = new Map();
+  entries.forEach((entry) => {
+    (entry.tags || []).forEach((tag) => counts.set(tag, (counts.get(tag) || 0) + 1));
+  });
+  const tags = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+  if (tags.length === 0) return '';
+  const buttons = tags
+    .map((tag) => `<button type="button" data-tag="${escapeHtml(tag)}" aria-pressed="false">${escapeHtml(tag)} <span class="n">${counts.get(tag)}</span></button>`)
+    .join('\n');
+  return `<div class="tag-filter" role="group" aria-label="Filter by tag">${buttons}</div>\n`;
+}
+
 function buildIndexPage(entries) {
   // group alphabetically by title's first letter; non-letters bucket under "#"
   const byLetter = new Map();
@@ -1250,12 +1297,16 @@ function buildIndexPage(entries) {
   const groupsHtml = present
     .map((letter) => {
       const rows = byLetter.get(letter)
-        .map(({ title, artist, genre, key, slug }) => {
+        .map(({ title, artist, genre, key, slug, tags, played }) => {
+          const tagList = tags || [];
+          const playedList = played || [];
           const meta = [
             genre ? `<span class="genre">${escapeHtml(genre)}</span>` : '',
             key ? `<span class="key">Key ${escapeHtml(key)}</span>` : '',
+            ...tagList.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`),
+            playedList.length ? `<span class="played">${escapeHtml(`Played ${playedList.join(', ')}`)}</span>` : '',
           ].filter(Boolean).join('');
-          return `<li data-title="${escapeHtml(title.toLowerCase())}" data-artist="${escapeHtml(artist.toLowerCase())}" data-genre="${escapeHtml(genre)}" data-key="${escapeHtml(key || '')}" data-slug="${escapeHtml(slug)}"><button type="button" class="setlist-star" data-slug="${escapeHtml(slug)}" data-label="${escapeHtml(title)}" aria-pressed="false" aria-label="Add ${escapeHtml(title)} to the setlist">&#9734;</button><a href="songs/${slug}.html"><span class="title-wrap"><span class="title">${escapeHtml(title)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}</span>${artist ? `<span class="artist">${escapeHtml(artist)}</span>` : ''}</a></li>`;
+          return `<li data-title="${escapeHtml(title.toLowerCase())}" data-artist="${escapeHtml(artist.toLowerCase())}" data-genre="${escapeHtml(genre)}" data-key="${escapeHtml(key || '')}" data-tags="${escapeHtml(tagList.join(','))}" data-played="${escapeHtml(playedList.join(','))}" data-slug="${escapeHtml(slug)}"><button type="button" class="setlist-star" data-slug="${escapeHtml(slug)}" data-label="${escapeHtml(title)}" aria-pressed="false" aria-label="Add ${escapeHtml(title)} to the setlist">&#9734;</button><a href="songs/${slug}.html"><span class="title-wrap"><span class="title">${escapeHtml(title)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}</span>${artist ? `<span class="artist">${escapeHtml(artist)}</span>` : ''}</a></li>`;
         })
         .join('\n');
       const anchorId = letter === '#' ? 'num' : letter;
@@ -1290,11 +1341,11 @@ ${rows}
 
   const bodyHtml = `<h1 class="page-title">Song Index</h1>
 <div class="search-wrap">
-<input type="search" id="song-search" placeholder="Search by title or artist&hellip;" aria-label="Search songs by title or artist">
+<input type="search" id="song-search" placeholder="Search by title, artist, tag, or date&hellip;" aria-label="Search songs by title, artist, tag, or date">
 <p id="song-count">${entries.length} songs.</p>
 </div>
 <div class="genre-filter" role="group" aria-label="Filter by genre">${genreFilterHtml}</div>
-<div class="key-filter" role="group" aria-label="Filter by key">${keyFilterHtml}</div>
+${buildTagFilterHtml(entries)}<div class="key-filter" role="group" aria-label="Filter by key">${keyFilterHtml}</div>
 <div class="setlist-bar">
 <button type="button" id="setlist-filter" aria-pressed="false" aria-controls="setlist-panel">Setlist <span class="n" id="setlist-count">0</span></button>
 </div>
@@ -1310,7 +1361,7 @@ ${groupsHtml}`;
     title: 'Song Index',
     bodyHtml,
     isSongPage: false,
-    description: `${entries.length} personal chord/lyric lead sheets, searchable by title or artist and filterable by genre and key.`,
+    description: `${entries.length} personal chord/lyric lead sheets, searchable by title, artist, tag, or play date and filterable by genre, tag, and key.`,
   });
 }
 
@@ -1348,6 +1399,7 @@ function main() {
     const artist = song.subtitle || '';
     const genre = song.metadata.getSingle('genre') || '';
     const key = songKey(song);
+    const { tags, played } = readSheetMeta(rawContent);
     // HtmlDivFormatter's own output already includes <h1 class="title"> (and
     // <h2 class="subtitle"> when present) ahead of the chord sheet, so we
     // only need to splice in the divider rather than render our own heading
@@ -1375,16 +1427,12 @@ function main() {
     const spotifyLinkHtml = (spotifyContentHtml || capoFretHtml)
       ? `<p class="spotify-link">${spotifyContentHtml}${capoFretHtml}</p>${spotify ? '<div class="spotify-embed" hidden></div>' : ''}`
       : '';
-    const badges = [
-      genre ? `<span class="genre-badge">${escapeHtml(genre)}</span>` : '',
-      key ? `<span class="key-badge">Key of ${escapeHtml(key)}</span>` : '',
-    ].filter(Boolean).join('');
-    const badgeHtml = badges ? `<p class="song-badges">${badges}</p>` : '';
+    const badgeHtml = songBadgeHtml(genre, key, tags, played);
     const bodyHtml = chordSheetHtml.replace(
       '<div class="chord-sheet">',
       `${badgeHtml}<hr class="song-divider">\n${spotifyLinkHtml}\n${diagramsStrip}\n<div class="chord-sheet">`
     );
-    entries.push({ title, artist, genre, key, slug, bodyHtml, hasChords });
+    entries.push({ title, artist, genre, key, slug, tags, played, bodyHtml, hasChords });
   });
 
   entries.sort((a, b) => a.title.localeCompare(b.title));
@@ -1431,4 +1479,7 @@ module.exports = {
   separateSectionDirectives,
   clampFontScale,
   sortKeys,
+  songBadgeHtml,
+  buildIndexPage,
+  buildTagFilterHtml,
 };
