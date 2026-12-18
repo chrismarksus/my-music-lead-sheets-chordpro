@@ -270,7 +270,7 @@
 | What Child Is This? |  | [what_child_is_this.chordpro](sheets/what_child_is_this.chordpro) |
 | What Child Is This? |  | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |
 | What it takes | Aerosmith | [what_it_takes-aerosmith.chordpro](sheets/what_it_takes-aerosmith.chordpro) |
-| Whatever Is True | Phillippians 4:8,9 | [whatever_is_true.chordpro](sheets/whatever_is_true.chordpro) |
+| Whatever Is True | Philippians 4:8,9 | [whatever_is_true.chordpro](sheets/whatever_is_true.chordpro) |
 | When I Look into Your Holiness |  | [when_i_look.chordpro](sheets/when_i_look.chordpro) |
 | When I Survey the Wondrous Cross |  | [when_i_survey.chordpro](sheets/when_i_survey.chordpro) |
 | Who Is Like Our God? |  | [who_is_like_our_god.chordpro](sheets/who_is_like_our_god.chordpro) |
