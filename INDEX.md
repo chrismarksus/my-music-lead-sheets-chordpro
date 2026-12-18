@@ -105,7 +105,7 @@
 | Holy Unto You | Kadosh L'cha | [holy_unto_you.chordpro](sheets/holy_unto_you.chordpro) |
 | Holy, Holy, Holy |  | [holy_holy_holy.chordpro](sheets/holy_holy_holy.chordpro) |
 | Holy, Holy, Holy | Traditional | [holy_holy_holy_hymn.chordpro](sheets/holy_holy_holy_hymn.chordpro) |
-| Hosanna |  | [hosanna.chordpro](sheets/hosanna.chordpro) |
+| Hosanna | Carl Tuttle | [hosanna.chordpro](sheets/hosanna.chordpro) |
 | Hosanna | Hillsong UNITED, Brooke Ligertwood | [hosanna_holy_holy_holy.chordpro](sheets/hosanna_holy_holy_holy.chordpro) |
 | House at Pooh Corner/Return to Pooh Corner | Kenny Loggins | [house_at_pooh_corner-kenny_loggins.chordpro](sheets/house_at_pooh_corner-kenny_loggins.chordpro) |
 | House of the Rising Sun | Animals | [house_of_the_rising_sun-animals.chordpro](sheets/house_of_the_rising_sun-animals.chordpro) |
