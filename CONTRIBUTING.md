@@ -10,6 +10,13 @@ when it fails.
   `{define:}` `{sot}`/`{eot}` — never the long forms (`{title:}`, `{subtitle:}`,
   `{comment:}`, `{start_of_chorus}`, etc.).
 - **Every file needs a `{t:}` title.** Add `{st:}` for artist/subtitle when useful.
+- **`{meta: tags ...}` and `{meta: played ...}` are optional.** Put them on their own
+  lines right after `{meta: genre ...}`. `tags` is a comma-separated list of labels
+  (`{meta: tags LBC}` or `{meta: tags LBC, Christmas}`). Use the same spelling and
+  casing everywhere — `LBC` and `lbc` are one tag, and lint rejects the split so the
+  site's filter pills stay together. `played` is a comma-separated list of real
+  calendar dates in `YYYY-MM-DD` form (`{meta: played 2026-12-20}` or
+  `{meta: played 2026-12-20, 2027-04-18}`). Sheets that omit either directive are fine.
 - **Directives must open and close on the same line.** A `{gc:...}` or `{c:...}` comment
   can't have a line break in the middle of it — the ChordPro parser reads directives
   line-by-line.
@@ -67,7 +74,8 @@ npm run check-index
 `npm run lint` runs [`scripts/lint.js`](scripts/lint.js), which checks every `.chordpro` file in
 `sheets/` against the rules listed in that file's header comment (parse validity,
 required title, banned long-form directives, balanced `{soc}`/`{eoc}` and `{sot}`/`{eot}`
-blocks, balanced chord brackets, snake_case filename). The rule list lives in one place —
+blocks, balanced chord brackets, snake_case filename, and — only when present —
+`{meta: tags}` / `{meta: played}` values). The rule list lives in one place —
 `scripts/lint.js` — rather than being duplicated here, so it can't drift out of sync with
 what the code actually checks.
 
@@ -128,6 +136,8 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 | `unbalanced {soc}/{eoc}` or `{sot}/{eot}` blocks | You opened a block without closing it (or vice versa) — add the missing tag. |
 | `unbalanced [ ] chord brackets on this line` | A `[Chord]` is missing its `[` or `]` on that line. |
 | `filename must be snake_case` | Rename the file to lowercase, underscore-separated words (hyphen-joined segments are OK for `song-artist` disambiguation). |
+| `{meta: tags ...}` empty, duplicate, or inconsistent casing | List each tag once, non-empty after trimming. Use the casing the message names (for example `LBC`, not `lbc`) so every sheet shares one filter pill. |
+| `invalid played date` or empty `{meta: played ...}` | Use real calendar dates as comma-separated `YYYY-MM-DD` values, such as `2026-12-20` or `2026-12-20, 2027-04-18`. `2026-02-30` is rejected. |
 | `INDEX.md: missing a row linking to X.chordpro` | Run `npm run generate-index` and commit the result. |
 | `INDEX.md:N: links to X.chordpro, which does not exist` | Run `npm run generate-index` and commit the result — the file it points at is gone or renamed. |
 | `INDEX.md:N: title/artist "..." doesn't match X.chordpro's {t:.../st:...}` | Run `npm run generate-index` and commit the result. |
@@ -160,10 +170,13 @@ must name the others.
 `index.html` song list. `_site/` is gitignored — it's a build artifact, never committed.
 
 `index.html` has a live search box (vanilla JS, no dependencies) that filters the song list
-by title/artist substring match as you type. It relies on `data-title`/`data-artist`
+by title, artist, tag, play-date year (`2026`), or exact played date (`2026-12-20`) as you
+type. Tag pills under the genre pills filter to songs carrying that `{meta: tags}` label.
+Search and the tag pills rely on `data-title`/`data-artist`/`data-tags`/`data-played`
 attributes written on each `<li>` at build time — if you add a new metadata field to search
 on, extend both the `entries` extraction in `main()` and the `data-*` attributes in
-`buildIndexPage()`.
+`buildIndexPage()`. Tags and played dates also show on the song page next to the genre
+and key.
 
 ### Chord diagrams
 
