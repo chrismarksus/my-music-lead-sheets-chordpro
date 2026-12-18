@@ -22,6 +22,10 @@ jobs:
         with:
           node-version: '20'
       - run: npm ci
+      # Same checks as .github/workflows/lint.yml. A broken master must not deploy.
+      - run: npm run lint
+      - run: npm run check
+      - run: npm run check-index
       - run: npm run build-site
       - uses: actions/upload-pages-artifact@v3
         with:

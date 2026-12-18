@@ -9,6 +9,8 @@
 //   6. filename        - filename must be snake_case segments, optionally hyphen-joined
 //                        (e.g. song_title-artist_name.txt)
 //   7. genre           - must contain a {meta: genre ...} directive with a value from GENRES
+//   8. bridge-blocks   - {sob}/{eob} must be balanced and properly nested, and must not
+//                        cross an open {soc}/{eoc} or {sot}/{eot} block
 //
 // Run with --fix to auto-rewrite long-form directives (rule 3) to short-form in place before
 // linting. It's the only rule that's a pure mechanical rewrite; every other failure still
@@ -71,6 +73,54 @@ function fixFile(filename) {
   return false;
 }
 
+// Count matching is not enough: `{eob}` before `{sob}`, or a bridge that crosses a
+// chorus or tab, still has equal totals once the missing tag is guessed back in.
+// Walk the environment tags in order. Chorus and tab tags are on the stack only so
+// a bridge cannot cross them; a mismatch that never involves {sob}/{eob} is left to
+// the count checks above.
+function checkBridgeBlocks(filename, lines, errors) {
+  const OPEN_TO_CLOSE = { soc: 'eoc', sot: 'eot', sob: 'eob' };
+  const CLOSE_TO_OPEN = { eoc: 'soc', eot: 'sot', eob: 'sob' };
+  const stack = [];
+
+  lines.forEach((line, idx) => {
+    const tags = line.match(/\{(soc|eoc|sot|eot|sob|eob)\}/g) || [];
+    tags.forEach((raw) => {
+      const tag = raw.slice(1, -1);
+      const lineNo = idx + 1;
+      if (OPEN_TO_CLOSE[tag]) {
+        stack.push({ tag, line: lineNo });
+        return;
+      }
+
+      const want = CLOSE_TO_OPEN[tag];
+      const top = stack[stack.length - 1];
+      if (top && top.tag === want) {
+        stack.pop();
+        return;
+      }
+
+      const bridgeInvolved = tag === 'eob' || stack.some((frame) => frame.tag === 'sob');
+      if (bridgeInvolved) {
+        if (!stack.some((frame) => frame.tag === 'sob')) {
+          errors.push(`${filename}:${lineNo}: {eob} without a matching {sob}`);
+        } else {
+          const opened = top ? `{${top.tag}} opened on line ${top.line}` : 'no open block';
+          errors.push(`${filename}:${lineNo}: {${tag}} crosses ${opened}; {sob}/{eob} blocks must be balanced and nested`);
+        }
+      }
+      // Leave the stack in place so a later, properly ordered close can still pair.
+      // An unclosed {sob} is reported after the file is scanned.
+    });
+  });
+
+  stack.forEach((frame) => {
+    if (frame.tag === 'sob') {
+      errors.push(`${filename}:${frame.line}: unclosed {sob} (missing {eob})`);
+    }
+  });
+}
+
 function lintFile(filename) {
   const errors = [];
   const content = fs.readFileSync(path.join(SHEETS_DIR, filename), 'utf8');
@@ -107,6 +157,8 @@ function lintFile(filename) {
       errors.push(`${filename}: unbalanced {${openTag}}/{${closeTag}} blocks (${opens} open, ${closes} close)`);
     }
   }
+
+  checkBridgeBlocks(filename, lines, errors);
 
   let inTab = false;
   lines.forEach((line, idx) => {
@@ -156,4 +208,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { lintFile, listSongFiles, FILENAME_RE };
+module.exports = { lintFile, listSongFiles, FILENAME_RE, GENRES, checkBridgeBlocks };

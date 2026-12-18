@@ -99,15 +99,40 @@ function distinguishingArtist(content) {
   return normalizeTitle(raw);
 }
 
+// Split one INDEX.md table row into cells. `\|` is a literal pipe inside a cell
+// (generate-index.js escapes them); any other `|` is a column delimiter. The
+// returned cells are the chordpro text, with that escape undone.
+function splitIndexRow(line) {
+  if (!line.startsWith('|') || !line.endsWith('|')) return null;
+  const cells = [];
+  let current = '';
+  for (let i = 1; i < line.length - 1; i++) {
+    if (line[i] === '\\' && line[i + 1] === '|') {
+      current += '|';
+      i += 1;
+      continue;
+    }
+    if (line[i] === '|') {
+      cells.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += line[i];
+  }
+  cells.push(current.trim());
+  return cells;
+}
+
 function parseIndex() {
   const content = fs.readFileSync(path.join(ROOT, 'INDEX.md'), 'utf8');
-  const rowRe = /^\|\s*(.*?)\s*\|\s*(.*?)\s*\|\s*\[.*?\]\((.*?)\)\s*\|$/;
+  const linkRe = /^\[.*?\]\((.*?)\)$/;
   const rows = [];
   content.split(/\r\n|\r|\n/).forEach((line, idx) => {
-    const m = line.match(rowRe);
-    if (m && m[3] !== 'File') {
-      rows.push({ title: m[1], artist: m[2], file: m[3], line: idx + 1 });
-    }
+    const cells = splitIndexRow(line);
+    if (!cells || cells.length !== 3) return;
+    const link = cells[2].match(linkRe);
+    if (!link || link[1] === 'File') return;
+    rows.push({ title: cells[0], artist: cells[1], file: link[1], line: idx + 1 });
   });
   return rows;
 }

@@ -9,6 +9,12 @@
 // Root A-G, optional accidental, optional quality/extension, optional /bass note.
 const CHORD_RE = /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add)?\d{0,2}(?:\/[A-G][#b]?)?$/i;
 
+// Most sheets in this collection are worship. Used only when the paste has no
+// `{meta: genre ...}` line. An explicit genre is kept as written (and must be one
+// of GENRES in scripts/lint.js) so an invalid value still fails lint instead of
+// being silently replaced.
+const DEFAULT_GENRE = 'Worship/CCM';
+
 function isChordToken(token) {
   return CHORD_RE.test(token);
 }
@@ -83,26 +89,41 @@ function convertRawSheet(content) {
   const lines = content.split(/\r\n|\r|\n/);
   let title = null;
   let artist = null;
+  let genre = null;
   const bodyLines = [];
 
   for (const line of lines) {
     const trimmed = line.trim();
     const tMatch = /^\{t:([^}]*)\}$/i.exec(trimmed);
     const stMatch = /^\{st:([^}]*)\}$/i.exec(trimmed);
+    const genreMatch = /^\{meta:\s*genre\s+([^}]+)\}$/i.exec(trimmed);
     if (tMatch) { title = tMatch[1].trim(); continue; }
     if (stMatch) { artist = stMatch[1].trim(); continue; }
+    if (genreMatch) {
+      if (genre === null) genre = genreMatch[1].trim();
+      continue;
+    }
     bodyLines.push(line);
   }
 
   if (!title) return null;
+  if (genre === null) genre = DEFAULT_GENRE;
 
   while (bodyLines.length && bodyLines[0].trim() === '') bodyLines.shift();
   while (bodyLines.length && bodyLines[bodyLines.length - 1].trim() === '') bodyLines.pop();
 
   const header = [`{t:${title}}`];
   if (artist) header.push(`{st:${artist}}`);
+  header.push(`{meta: genre ${genre}}`);
 
   return `${header.join('\n')}\n\n${convertBody(bodyLines)}\n`;
 }
 
-module.exports = { convertRawSheet, isChordToken, isChordLine, sectionHeaderLabel, mergeChordLine };
+module.exports = {
+  convertRawSheet,
+  isChordToken,
+  isChordLine,
+  sectionHeaderLabel,
+  mergeChordLine,
+  DEFAULT_GENRE,
+};

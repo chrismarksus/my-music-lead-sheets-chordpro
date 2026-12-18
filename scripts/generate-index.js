@@ -5,6 +5,9 @@
 // with parseIndex() in scripts/check-consistency.js.
 // `--check` (used by `npm run check-index` in CI) compares the generated output against
 // the committed INDEX.md instead of writing, and exits 1 if they differ.
+// Literal `|` in a cell (for example `{st:Paul Baloche | Mitch Wong}`) is written as
+// `\|` so the row stays three columns. parseIndex() in scripts/check-consistency.js
+// undoes that escape when it compares the table to the chord files.
 'use strict';
 
 const fs = require('fs');
@@ -18,6 +21,12 @@ const INDEX_PATH = path.join(ROOT, 'INDEX.md');
 function extractDirective(content, name) {
   const match = content.match(new RegExp(`\\{${name}:([^}]*)\\}`));
   return match ? match[1].trim() : '';
+}
+
+// Markdown tables split on `|`. A literal pipe in a title or artist has to be
+// escaped so it stays inside its cell (`Paul Baloche | Mitch Wong`).
+function escapeTableCell(value) {
+  return value.replace(/\|/g, '\\|');
 }
 
 function generateIndex() {
@@ -44,7 +53,7 @@ function generateIndex() {
     '',
     '| Title | Artist / Notes | File |',
     '|---|---|---|',
-    ...rows.map((r) => `| ${r.title} | ${r.artist} | [${r.file}](sheets/${r.file}) |`),
+    ...rows.map((r) => `| ${escapeTableCell(r.title)} | ${escapeTableCell(r.artist)} | [${r.file}](sheets/${r.file}) |`),
   ];
 
   return lines.join('\n') + '\n';
@@ -74,4 +83,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { generateIndex };
+module.exports = { generateIndex, escapeTableCell };

@@ -33,7 +33,7 @@
 | Be Magnified |  | [be_magnified.chordpro](sheets/be_magnified.chordpro) |
 | Be Unto Your Name |  | [be_unto_your_name.chordpro](sheets/be_unto_your_name.chordpro) |
 | Before You |  | [before_you.chordpro](sheets/before_you.chordpro) |
-| Behold Him | Paul Baloche | Mitch Wong | [behold_him.chordpro](sheets/behold_him.chordpro) |
+| Behold Him | Paul Baloche \| Mitch Wong | [behold_him.chordpro](sheets/behold_him.chordpro) |
 | Behold The Lamb Of God |  | [behold_the_lamb.chordpro](sheets/behold_the_lamb.chordpro) |
 | Believer |  | [believer.chordpro](sheets/believer.chordpro) |
 | Better Is One Day |  | [better_is_one_day.chordpro](sheets/better_is_one_day.chordpro) |
