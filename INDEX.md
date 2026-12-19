@@ -1,6 +1,6 @@
 # Song Index
 
-292 songs. Generated from each file's `{t:}`/`{st:}` directives.
+293 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -135,6 +135,7 @@
 | If Youre Gone | Matchbox Twenty | [if_youre_gone-matchbox_20.chordpro](sheets/if_youre_gone-matchbox_20.chordpro) |
 | In Christ Alone |  | [christ_alone.chordpro](sheets/christ_alone.chordpro) |
 | In the Secret |  | [in_the_secret.chordpro](sheets/in_the_secret.chordpro) |
+| In the Sweet By and By | Sanford Fillmore Bennett \| Joseph Philbrick Webster | [in_the_sweet_by_and_by.chordpro](sheets/in_the_sweet_by_and_by.chordpro) |
 | Invitacion Fountain |  | [invitacion_fountain.chordpro](sheets/invitacion_fountain.chordpro) |
 | Isaiah 58 |  | [isaiah_58.chordpro](sheets/isaiah_58.chordpro) |
 | It Came upon the Midnight Clear |  | [midnight_clear.chordpro](sheets/midnight_clear.chordpro) |
