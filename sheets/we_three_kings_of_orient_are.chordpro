@@ -5,7 +5,7 @@
 {meta: played 2026-12-20}
 {key:Em}
 {c:Played in Em (verses) with the chorus in G — medley with What Child Is This?}
-{c:Order: V1, V2, Chorus, V3, V4, Chorus, V5, Chorus}
+{c:Order: V1, V2, Chorus, V3, V4, Chorus, V5, Chorus (repeat last 2 lines 2x on final chorus)}
 
 {c:VERSE 1}
 [Em]We three kings of [B7]Orient [Em]are
@@ -23,7 +23,7 @@
 [D]O [D7][G]Star of wonder, [C]star of [G]night
 [G]Star with royal [C]beauty [G]bright
 [Em]Westward [D]leading, [C]still pro[D]ceeding
-[G]Guide us to [C]Thy perfect [G]light
+[G]Guide us [G/B]to [C]Thy perfect [G]light
 {eoc}
 
 {c:VERSE 3}
@@ -42,7 +42,7 @@
 [D]O [D7][G]Star of wonder, [C]star of [G]night
 [G]Star with royal [C]beauty [G]bright
 [Em]Westward [D]leading, [C]still pro[D]ceeding
-[G]Guide us to [C]Thy perfect [G]light
+[G]Guide us [G/B]to [C]Thy perfect [G]light
 {eoc}
 
 {c:VERSE 5}
@@ -54,8 +54,9 @@
 {soc}
 [D]O [D7][G]Star of wonder, [C]star of [G]night
 [G]Star with royal [C]beauty [G]bright
+{c:Repeat last two lines 2x}
 [Em]Westward [D]leading, [C]still pro[D]ceeding
-[G]Guide us to [C]Thy perfect [G]light
+[G]Guide us [G/B]to [C]Thy perfect [G]light
 {eoc}
 
 {c:CCLI Song # 38002}
