@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
-// parsing, alternate-arrangement links, bridge paragraph classes, and
-// alphabetical chord-diagram card order.
+// parsing, alternate-arrangement links, bridge paragraph classes,
+// alphabetical chord-diagram card order, and wrapping of long {c:} notes.
 'use strict';
 
 const assert = require('assert');
 const fs = require('fs');
+const http = require('http');
+const os = require('os');
 const path = require('path');
+const { spawn, spawnSync } = require('child_process');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
 const {
   resolveChordPosition,
@@ -621,7 +624,274 @@ function testChordDiagramOrder() {
   assert.ok(TRANSPOSE_SCRIPT.includes("document.body.classList.toggle('transpose-active', offset !== 0)"));
 }
 
-function main() {
+function chromeBinary() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/usr/local/bin/google-chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
+}
+
+function httpGetJson(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      let data = '';
+      res.on('data', (chunk) => { data += chunk; });
+      res.on('end', () => {
+        try { resolve(JSON.parse(data)); } catch (err) { reject(err); }
+      });
+    }).on('error', reject);
+  });
+}
+
+async function waitForDebugger(port) {
+  for (let i = 0; i < 50; i += 1) {
+    try {
+      return await httpGetJson(`http://127.0.0.1:${port}/json/version`);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+  throw new Error('Chrome DevTools did not start');
+}
+
+class CdpSession {
+  constructor(ws) {
+    this.ws = ws;
+    this.nextId = 1;
+    this.pending = new Map();
+    ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+        else resolve(msg.result);
+      }
+    });
+  }
+
+  send(method, params = {}, sessionId) {
+    const id = this.nextId;
+    this.nextId += 1;
+    const payload = { id, method, params };
+    if (sessionId) payload.sessionId = sessionId;
+    this.ws.send(JSON.stringify(payload));
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+    });
+  }
+}
+
+function unusedPort() {
+  return 9200 + Math.floor(Math.random() * 500);
+}
+
+async function withChrome(run) {
+  const binary = chromeBinary();
+  assert.ok(binary, 'Chrome is required to measure rendered comment wrapping');
+  const port = unusedPort();
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'site-ux-chrome-'));
+  const chrome = spawn(binary, [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    `--remote-debugging-port=${port}`,
+    `--user-data-dir=${userData}`,
+    'about:blank',
+  ], { stdio: 'ignore', detached: true });
+  try {
+    const version = await waitForDebugger(port);
+    const ws = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve);
+      ws.addEventListener('error', reject);
+    });
+    const cdp = new CdpSession(ws);
+    try {
+      await run(cdp);
+    } finally {
+      ws.close();
+    }
+  } finally {
+    try { process.kill(-chrome.pid, 'SIGKILL'); } catch { chrome.kill('SIGKILL'); }
+    await new Promise((resolve) => {
+      if (chrome.exitCode !== null) resolve();
+      else chrome.once('exit', resolve);
+      setTimeout(resolve, 1000);
+    });
+    try {
+      fs.rmSync(userData, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+    } catch {
+      // Chrome can keep the profile directory busy for a moment after exit.
+    }
+  }
+}
+
+async function openSongPage(cdp, fileUrl, viewport, media) {
+  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+  await cdp.send('Page.enable', {}, sessionId);
+  await cdp.send('Runtime.enable', {}, sessionId);
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width: viewport.width,
+    height: viewport.height,
+    deviceScaleFactor: 1,
+    mobile: viewport.width <= 420,
+  }, sessionId);
+  if (media) await cdp.send('Emulation.setEmulatedMedia', { media }, sessionId);
+  await cdp.send('Page.navigate', { url: fileUrl }, sessionId);
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  return { sessionId, targetId };
+}
+
+async function evaluate(cdp, sessionId, expression) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  }, sessionId);
+  if (result.exceptionDetails) {
+    throw new Error(result.exceptionDetails.text || 'page evaluation failed');
+  }
+  return result.result.value;
+}
+
+const COMMENT_LAYOUT_JS = `(() => {
+  const sheet = document.querySelector('.chord-sheet');
+  const main = document.querySelector('main');
+  const sheetRect = sheet.getBoundingClientRect();
+  const mainRect = main.getBoundingClientRect();
+  const comments = [...document.querySelectorAll('.chord-sheet .comment')].map((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    const row = el.closest('.row');
+    const rowStyle = row ? getComputedStyle(row) : null;
+    return {
+      text: el.textContent.trim(),
+      whiteSpace: style.whiteSpace,
+      overflowX: style.overflowX,
+      overflowWrap: style.overflowWrap,
+      fontStyle: style.fontStyle,
+      borderLeftWidth: style.borderLeftWidth,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      height: rect.height,
+      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6,
+      right: rect.right,
+      left: rect.left,
+      rowFlexWrap: rowStyle && rowStyle.flexWrap,
+      rowMaxWidth: rowStyle && rowStyle.maxWidth,
+    };
+  });
+  const lyrics = document.querySelector('.chord-sheet .lyrics');
+  const tab = document.querySelector('.chord-sheet .tab-block');
+  const lyricRow = document.querySelector('.chord-sheet .row:not(:has(.comment))');
+  return {
+    sheetRight: sheetRect.right,
+    sheetLeft: sheetRect.left,
+    mainRight: mainRect.right,
+    sheetClientWidth: sheet.clientWidth,
+    comments,
+    lyricsWhiteSpace: lyrics ? getComputedStyle(lyrics).whiteSpace : null,
+    tabWhiteSpace: tab ? getComputedStyle(tab).whiteSpace : null,
+    lyricRowFlexWrap: lyricRow ? getComputedStyle(lyricRow).flexWrap : null,
+    lyricRowWidth: lyricRow ? getComputedStyle(lyricRow).width : null,
+  };
+})()`;
+
+function assertCommentWraps(layout, label) {
+  assert.ok(layout.comments.length > 0, `${label} should render {c:} comments`);
+  layout.comments.forEach((comment) => {
+    assert.strictEqual(comment.whiteSpace, 'normal', `${label} comment white-space`);
+    assert.notStrictEqual(comment.overflowX, 'hidden', `${label} comment overflow-x`);
+    assert.strictEqual(comment.fontStyle, 'italic', `${label} comment stays italic`);
+    assert.ok(parseFloat(comment.borderLeftWidth) >= 2, `${label} comment keeps the left accent border`);
+    assert.ok(
+      comment.scrollWidth <= comment.clientWidth + 1,
+      `${label} comment overflowed: scrollWidth ${comment.scrollWidth} > clientWidth ${comment.clientWidth} (${comment.text.slice(0, 48)})`,
+    );
+    assert.ok(
+      comment.right <= layout.sheetRight + 1 && comment.right <= layout.mainRight + 1,
+      `${label} comment clipped past the page: right ${comment.right} sheet ${layout.sheetRight} main ${layout.mainRight}`,
+    );
+  });
+  const wrapping = layout.comments.filter((comment) => comment.text.length >= 140);
+  assert.ok(wrapping.length > 0, `${label} should render a long {c:} comment/quote`);
+  wrapping.forEach((comment) => {
+    assert.ok(
+      comment.height > comment.lineHeight * 1.6,
+      `${label} long comment should wrap onto multiple lines, height ${comment.height} (${comment.text.slice(0, 48)})`,
+    );
+  });
+}
+
+async function testCommentQuoteWrapping() {
+  const commentCss = ruleBlocks(CHROME_CSS, '.chord-sheet .comment').join('\n');
+  assert.match(commentCss, /white-space:\s*normal/);
+  assert.match(commentCss, /overflow-wrap:\s*anywhere/);
+  assert.match(commentCss, /font-style:\s*italic/);
+  assert.match(commentCss, /border-left:\s*2px solid/);
+  const commentRowCss = ruleBlocks(CHROME_CSS, '.chord-sheet .row:has(.comment)').join('\n');
+  assert.match(commentRowCss, /max-width:\s*100%/);
+  assert.match(commentRowCss, /flex-wrap:\s*wrap/);
+  const lyricRowCss = ruleBlocks(CHROME_CSS, '.chord-sheet .row').join('\n');
+  assert.match(lyricRowCss, /flex-wrap:\s*nowrap/);
+  assert.match(lyricRowCss, /width:\s*max-content/);
+  assert.match(ruleBlocks(CHROME_CSS, '.chord-sheet .lyrics').join('\n'), /white-space:\s*pre/);
+  assert.match(ruleBlocks(CHROME_CSS, '.chord-sheet .tab-block').join('\n'), /white-space:\s*pre/);
+
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const pages = [
+    { slug: 'desperado-eagles', file: path.join(ROOT, '_site', 'songs', 'desperado-eagles.html') },
+    { slug: 'how_insensitive', file: path.join(ROOT, '_site', 'songs', 'how_insensitive.html') },
+    { slug: 'california_dreamin', file: path.join(ROOT, '_site', 'songs', 'california_dreamin.html') },
+    { slug: 'wonderwall-oasis', file: path.join(ROOT, '_site', 'songs', 'wonderwall-oasis.html') },
+  ];
+  pages.forEach((page) => assert.ok(fs.existsSync(page.file), `${page.slug} page missing`));
+
+  await withChrome(async (cdp) => {
+    const viewports = [
+      { name: 'desktop', width: 1280, height: 900, media: 'screen' },
+      { name: 'mobile', width: 390, height: 844, media: 'screen' },
+      { name: 'print', width: 800, height: 1100, media: 'print' },
+    ];
+    for (const page of pages) {
+      const fileUrl = `file://${page.file}`;
+      for (const viewport of viewports) {
+        if (page.slug === 'wonderwall-oasis' && viewport.name !== 'desktop') continue;
+        const { sessionId, targetId } = await openSongPage(cdp, fileUrl, viewport, viewport.media);
+        const layout = await evaluate(cdp, sessionId, COMMENT_LAYOUT_JS);
+        const label = `${page.slug} ${viewport.name}`;
+        if (page.slug !== 'wonderwall-oasis') assertCommentWraps(layout, label);
+        if (layout.lyricsWhiteSpace) {
+          assert.strictEqual(layout.lyricsWhiteSpace, 'pre', `${label} lyrics must keep white-space:pre`);
+        }
+        if (layout.lyricRowFlexWrap) {
+          assert.strictEqual(layout.lyricRowFlexWrap, 'nowrap', `${label} lyric rows must stay nowrap`);
+        }
+        if (page.slug === 'wonderwall-oasis') {
+          assert.strictEqual(layout.tabWhiteSpace, 'pre', 'tab blocks must keep white-space:pre');
+          const source = layout.comments.find((comment) => /NOTE: use the above strumming/.test(comment.text));
+          assert.ok(source, 'wonderwall note comment');
+          assert.ok(source.scrollWidth <= source.clientWidth + 1, 'wonderwall note should wrap');
+        }
+        await cdp.send('Target.closeTarget', { targetId });
+      }
+    }
+  });
+}
+
+async function main() {
   testCapo();
   testSuffixAliases();
   testDefines();
@@ -632,7 +902,11 @@ function main() {
   testChordTooltipCss();
   testChordTooltipBehavior();
   testChordDiagramOrder();
+  await testCommentQuoteWrapping();
   console.log('test-site-ux: ok');
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

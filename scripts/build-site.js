@@ -269,6 +269,13 @@ svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible
   background: rgba(182, 130, 53, 0.1); border-radius: 0 8px 8px 0;
 }
 .chord-sheet .row { display: flex; flex-wrap: nowrap; width: max-content; min-width: 100%; }
+/* {c:} notes sit in .row, and lyric rows stay max-content so chords line up
+   over the words. That same sizing keeps a long comment on one line and
+   pushes it past the sheet, where body overflow-x:hidden clips the rest.
+   Comment rows stay inside the sheet and wrap; lyric-only rows are unchanged. */
+.chord-sheet .row:has(.comment) {
+  width: 100%; max-width: 100%; min-width: 0; flex-wrap: wrap;
+}
 .chord-sheet .column { display: flex; flex-direction: column; padding-right: 0.35em; }
 .chord-sheet .chord { font-family: var(--font-heading); font-weight: 600; font-size: 0.88em; color: var(--accent-text); min-height: 1.3em; }
 .chord-sheet .chord.has-diagram {
@@ -285,7 +292,12 @@ svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible
    diagram then stays pinned to the viewport after the pointer has moved on. */
 .chord-sheet .chord.has-diagram.tooltip-open > .chord-tooltip { display: block; }
 .chord-sheet .lyrics { white-space: pre; }
-.chord-sheet .comment { display: block; font-style: italic; color: var(--muted); font-size: 0.85em; margin: 10px 0; padding: 6px 10px; border-left: 2px solid var(--divider); }
+.chord-sheet .comment {
+  display: block; font-style: italic; color: var(--muted); font-size: 0.85em; margin: 10px 0; padding: 6px 10px;
+  border-left: 2px solid var(--divider); white-space: normal; overflow-wrap: anywhere; word-wrap: break-word;
+  max-width: 100%; min-width: 0; flex: 1 1 auto; overflow: visible;
+}
+.chord-sheet .row:has(> .column) > .comment { flex: 1 1 100%; }
 .chord-sheet .comment a.arrangement-link { font-style: normal; font-weight: 600; }
 
 .chord-sheet .tab { display: block; margin: 4px 0 22px; }
@@ -369,7 +381,7 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
   .genre-badge, .tag-badge, .played-badge { display: none; }
   .song-divider { background: #999; }
   .chord-sheet .chord { color: #000; }
-  .chord-sheet .comment { border-left-color: #999; color: #333; }
+  .chord-sheet .comment { border-left-color: #999; color: #333; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
   .chord-sheet .tab-block { border-color: #999; background: #fff; -webkit-print-color-adjust: exact; }
   .chord-sheet .chord-tooltip { display: none !important; }
   @page { margin: 1.2cm; }
