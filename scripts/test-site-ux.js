@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
-// alphabetical chord-diagram card order, and wrapping of long {c:} notes.
+// alphabetical chord-diagram card order, wrapping of long {c:} notes,
+// and responsive song-page / tab layout.
 'use strict';
 
 const assert = require('assert');
@@ -790,7 +791,7 @@ const COMMENT_LAYOUT_JS = `(() => {
   });
   const lyrics = document.querySelector('.chord-sheet .lyrics');
   const tab = document.querySelector('.chord-sheet .tab-block');
-  const lyricRow = document.querySelector('.chord-sheet .row:not(:has(.comment))');
+  const lyricRow = document.querySelector('.chord-sheet .row:has(.lyrics)');
   return {
     sheetRight: sheetRect.right,
     sheetLeft: sheetRect.left,
@@ -891,6 +892,239 @@ async function testCommentQuoteWrapping() {
   });
 }
 
+function tabSystemsFromSheet(content) {
+  const systems = [];
+  const blocks = content.match(/\{sot\}[\s\S]*?\{eot\}/gi) || [];
+  blocks.forEach((block) => {
+    let current = [];
+    block.split(/\r?\n/).forEach((line) => {
+      if (/^[eEbBgGdDaA]\|/.test(line)) {
+        current.push(line);
+        return;
+      }
+      if (current.length) {
+        systems.push(current);
+        current = [];
+      }
+    });
+    if (current.length) systems.push(current);
+  });
+  return systems;
+}
+
+function testBlackbirdSixStringTab() {
+  const sheet = fs.readFileSync(path.join(SHEETS, 'blackbird-beatles.chordpro'), 'utf8');
+  assert.match(sheet, /all six strings in standard order/);
+  const systems = tabSystemsFromSheet(sheet);
+  assert.ok(systems.length >= 12, `expected Blackbird tab systems, found ${systems.length}`);
+  systems.forEach((system, index) => {
+    const labels = system.map((line) => line[0]);
+    assert.deepStrictEqual(labels, ['e', 'B', 'G', 'D', 'A', 'E'], `Blackbird system ${index + 1} strings`);
+    const widths = new Set(system.map((line) => line.length));
+    assert.strictEqual(widths.size, 1, `Blackbird system ${index + 1} lines must share one width`);
+    const closing = new Set(system.map((line) => line.lastIndexOf('|')));
+    assert.strictEqual(closing.size, 1, `Blackbird system ${index + 1} closing bars must align`);
+    system.forEach((line) => {
+      assert.ok(line.includes('|'), `Blackbird system ${index + 1} line needs bar lines`);
+    });
+  });
+  [
+    'B|--0-----1-----3----12----12----12----12---|',
+    'A|---------0-----2-----0-----0-----0-----0--|',
+    'E|-(3)--------------------------------------|',
+    'B|--(5)--------(3)---------7--------(5)-----|',
+    'A|---3----------4----------5---------6------|',
+    'E|----------------------------(3)----(3)--|',
+  ].forEach((fragment) => {
+    assert.ok(sheet.includes(fragment), `Blackbird should keep original notes: ${fragment}`);
+  });
+}
+
+const RESPONSIVE_LAYOUT_JS = `(() => {
+  const doc = document.documentElement;
+  const main = document.querySelector('main');
+  const sheet = document.querySelector('.chord-sheet');
+  const mainRect = main.getBoundingClientRect();
+  const sheetRect = sheet.getBoundingClientRect();
+  const comments = [...document.querySelectorAll('.chord-sheet .comment')].map((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return {
+      text: el.textContent.trim(),
+      whiteSpace: style.whiteSpace,
+      overflowWrap: style.overflowWrap,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      height: rect.height,
+      lineHeight: parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.6,
+      right: rect.right,
+    };
+  });
+  const lyrics = document.querySelector('.chord-sheet .lyrics');
+  const lyricRow = document.querySelector('.chord-sheet .row:has(.lyrics)');
+  const tabs = [...document.querySelectorAll('.chord-sheet .tab-block')].map((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return {
+      overflowX: style.overflowX,
+      whiteSpace: style.whiteSpace,
+      boxSizing: style.boxSizing,
+      maxWidth: style.maxWidth,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      left: rect.left,
+      right: rect.right,
+      text: el.textContent,
+    };
+  });
+  return {
+    pageScrollWidth: doc.scrollWidth,
+    pageClientWidth: doc.clientWidth,
+    viewportWidth: window.innerWidth,
+    mainWidth: mainRect.width,
+    mainRight: mainRect.right,
+    sheetRight: sheetRect.right,
+    comments,
+    lyricsWhiteSpace: lyrics ? getComputedStyle(lyrics).whiteSpace : null,
+    lyricRowFlexWrap: lyricRow ? getComputedStyle(lyricRow).flexWrap : null,
+    tabs,
+  };
+})()`;
+
+async function testResponsiveSongAndTabLayout() {
+  const songMainCss = [
+    ...ruleBlocks(CHROME_CSS, 'body[data-slug] main'),
+  ].join('\n');
+  assert.match(songMainCss, /min\(100%/);
+  const tabRowCss = ruleBlocks(CHROME_CSS, '.chord-sheet .row:has(.tab)').join('\n');
+  assert.match(tabRowCss, /max-width:\s*100%/);
+  assert.match(tabRowCss, /min-width:\s*0/);
+  const tabCss = ruleBlocks(CHROME_CSS, '.chord-sheet .tab-block').join('\n');
+  assert.match(tabCss, /overflow-x:\s*auto/);
+  assert.match(tabCss, /-webkit-overflow-scrolling:\s*touch/);
+  assert.match(tabCss, /max-width:\s*100%/);
+  assert.match(tabCss, /box-sizing:\s*border-box/);
+  assert.match(tabCss, /white-space:\s*pre/);
+  assert.match(ruleBlocks(CHROME_CSS, '.chord-sheet .lyrics').join('\n'), /white-space:\s*pre/);
+  assert.match(ruleBlocks(CHROME_CSS, '.chord-sheet .comment').join('\n'), /white-space:\s*normal/);
+
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const pages = [
+    { slug: 'blackbird-beatles', tabs: true, comments: true },
+    { slug: 'wonderwall-oasis', tabs: true, comments: true },
+    { slug: 'its_good_to_be_king-tom_petty', tabs: true, comments: false },
+    { slug: 'desperado-eagles', tabs: false, comments: true },
+  ];
+  pages.forEach((page) => {
+    page.file = path.join(ROOT, '_site', 'songs', `${page.slug}.html`);
+    assert.ok(fs.existsSync(page.file), `${page.slug} page missing`);
+  });
+
+  await withChrome(async (cdp) => {
+    const viewports = [
+      { name: 'mobile', width: 375, height: 812 },
+      { name: 'tablet', width: 768, height: 1024 },
+      { name: 'desktop', width: 1280, height: 900 },
+      { name: 'wide', width: 1440, height: 900 },
+    ];
+    const songWidths = {};
+    for (const page of pages) {
+      const fileUrl = `file://${page.file}`;
+      for (const viewport of viewports) {
+        const { sessionId, targetId } = await openSongPage(cdp, fileUrl, viewport, 'screen');
+        const layout = await evaluate(cdp, sessionId, RESPONSIVE_LAYOUT_JS);
+        const label = `${page.slug} ${viewport.name} ${viewport.width}px`;
+        assert.ok(
+          layout.pageScrollWidth <= layout.pageClientWidth,
+          `${label} page overflow: scrollWidth ${layout.pageScrollWidth} > clientWidth ${layout.pageClientWidth}`,
+        );
+        assert.ok(layout.mainWidth <= viewport.width + 1, `${label} main wider than viewport`);
+        songWidths[`${page.slug}:${viewport.name}`] = layout.mainWidth;
+        if (viewport.width >= 1280) {
+          assert.ok(
+            layout.mainWidth > 800,
+            `${label} song page should use the wide viewport, main width ${layout.mainWidth}`,
+          );
+        }
+        if (layout.lyricsWhiteSpace) {
+          assert.strictEqual(layout.lyricsWhiteSpace, 'pre', `${label} lyrics must keep white-space:pre`);
+        }
+        if (layout.lyricRowFlexWrap) {
+          assert.strictEqual(layout.lyricRowFlexWrap, 'nowrap', `${label} lyric rows must stay nowrap`);
+        }
+        if (page.comments) {
+          assert.ok(layout.comments.length > 0, `${label} should render comments`);
+          layout.comments.forEach((comment) => {
+            assert.strictEqual(comment.whiteSpace, 'normal', `${label} comment white-space`);
+            assert.ok(
+              comment.scrollWidth <= comment.clientWidth + 1,
+              `${label} comment overflowed (${comment.text.slice(0, 48)})`,
+            );
+            assert.ok(comment.right <= layout.sheetRight + 1, `${label} comment clipped past the sheet`);
+          });
+        }
+        if (page.tabs) {
+          assert.ok(layout.tabs.length > 0, `${label} should render tab blocks`);
+          layout.tabs.forEach((tab, tabIndex) => {
+            assert.strictEqual(tab.whiteSpace, 'pre', `${label} tab ${tabIndex} white-space`);
+            assert.ok(
+              tab.overflowX === 'auto' || tab.overflowX === 'scroll',
+              `${label} tab ${tabIndex} must scroll horizontally, got ${tab.overflowX}`,
+            );
+            assert.strictEqual(tab.boxSizing, 'border-box', `${label} tab ${tabIndex} box-sizing`);
+            assert.ok(tab.left >= -1, `${label} tab ${tabIndex} clipped on the left`);
+            assert.ok(
+              tab.right <= layout.pageClientWidth + 1,
+              `${label} tab ${tabIndex} clipped on the right: ${tab.right} > ${layout.pageClientWidth}`,
+            );
+            if (tab.scrollWidth > tab.clientWidth + 1) {
+              assert.ok(
+                tab.overflowX === 'auto' || tab.overflowX === 'scroll',
+                `${label} tab ${tabIndex} content is wider than the box and must scroll inside it`,
+              );
+            }
+          });
+        }
+        if (page.slug === 'blackbird-beatles') {
+          layout.tabs.forEach((tab, tabIndex) => {
+            ['e|', 'B|', 'G|', 'D|', 'A|', 'E|'].forEach((token) => {
+              assert.ok(tab.text.includes(token), `${label} tab ${tabIndex} missing ${token}`);
+            });
+          });
+          if (viewport.width >= 1280) {
+            layout.tabs.forEach((tab, tabIndex) => {
+              assert.ok(
+                tab.scrollWidth <= tab.clientWidth + 1,
+                `${label} Blackbird tab ${tabIndex} should fit without scrolling on a wide screen`,
+              );
+            });
+          }
+        }
+        if (page.slug === 'wonderwall-oasis' && viewport.width >= 1280) {
+          layout.tabs.forEach((tab, tabIndex) => {
+            assert.ok(
+              tab.scrollWidth <= tab.clientWidth + 1,
+              `${label} Wonderwall tab ${tabIndex} should fit without scrolling on a wide screen`,
+            );
+          });
+        }
+        await cdp.send('Target.closeTarget', { targetId });
+      }
+    }
+    pages.forEach((page) => {
+      assert.ok(
+        songWidths[`${page.slug}:desktop`] > songWidths[`${page.slug}:mobile`] + 200,
+        `${page.slug} song page should grow from mobile to desktop`,
+      );
+    });
+  });
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -902,7 +1136,9 @@ async function main() {
   testChordTooltipCss();
   testChordTooltipBehavior();
   testChordDiagramOrder();
+  testBlackbirdSixStringTab();
   await testCommentQuoteWrapping();
+  await testResponsiveSongAndTabLayout();
   console.log('test-site-ux: ok');
 }
 
