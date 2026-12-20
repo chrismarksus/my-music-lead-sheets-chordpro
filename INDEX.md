@@ -269,7 +269,7 @@
 | We Will Ride |  | [we_will_ride.chordpro](sheets/we_will_ride.chordpro) |
 | We've Come to Praise You |  | [weve_come_to_praise.chordpro](sheets/weve_come_to_praise.chordpro) |
 | What Child Is This? |  | [what_child_is_this.chordpro](sheets/what_child_is_this.chordpro) |
-| What Child Is This? |  | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |
+| What Child Is This? | William Chatterton Dix \| Trad. English Folk Melody "Greensleeves" | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |
 | What it takes | Aerosmith | [what_it_takes-aerosmith.chordpro](sheets/what_it_takes-aerosmith.chordpro) |
 | Whatever Is True | Philippians 4:8,9 | [whatever_is_true.chordpro](sheets/whatever_is_true.chordpro) |
 | When I Look into Your Holiness |  | [when_i_look.chordpro](sheets/when_i_look.chordpro) |
