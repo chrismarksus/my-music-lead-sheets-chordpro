@@ -1,0 +1,117 @@
+{t:Something}
+{st:The Beatles}
+{meta: genre Rock}
+{meta: tags Lessons}
+{key:C}
+
+{c:Source: lesson_scans_01.pdf page 25 (printout "Something (complete)" with guitar tab, chords/lyrics, and handwritten bass-line and chord notes). Key: C.}
+
+{c:Riff 1:}
+{c:Chords above riff: F Eb G C}
+{sot}
+|--10--b(13)12--10--11--12--13--|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+{eot}
+
+[C]                            [Cmaj7]
+Something in the way she moves
+[C7]                  [F]        [F/E]
+Attracts me like no other lover
+[D]         [D/C]      [G]   [Am]   [G/B]  [G]
+Something in the way she woos me
+[Am]                       [Am/maj7]      [G]
+I don't want to leave her now
+[Am7]                   [D]   [F] [Eb] [G] [C]
+You know I believe in how (riff 1)
+
+[C]                                [Cmaj7]
+Somewhere in her smile she knows
+[C7]                  [F]
+That I don't need no other lover
+[D]         [D/C]      [G]   [Am]   [G/B]  [G]
+Something in her style that shows me
+{c:(Riff 2:) printed at the right of this line.}
+[Am]                       [Am/maj7]
+I don't want to leave her now
+[Am7]                   [D]   [F] [Eb] [G] [A]
+You know I believe in how (riff 2)
+
+{c:Riff 2 tab (printed beside the last lines): chords Eb G A above}
+{sot}
+|--10--b(13)12--10--11--12--14--|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+|------------------------------|
+{eot}
+
+[A]       [C#m/G#]           [F#m]   [F#m/E]
+You're asking me will my love grow
+     [D]    [G]    [A]   (Bass line: G# G F# F E)
+I don't know  I don't know
+[A]       [C#m/G#]           [F#m]  [F#m/E]
+You stick around and it may show
+     [D]    [G]    [C]   (Bass line: B A G E D)
+I don't know  I don't know
+{c:Handwritten chord names in the margin: "F#/E" beside the printed F/E (verse 1), "G#aug" beside the printed Am/maj7 (verse 1), and above the hand-drawn diagram beside the bridge: "G#aug" and "Am/maj7".}
+{c:Hand-drawn chord diagram (right margin, beside the bridge): thick nut line at the top, fret numbers written down the right side (1, 2, 3, then 4 beside the upper pair of dots and 5 beside the next dot). Dots as drawn: two dots at fret 4 (on the 3rd and 4th vertical lines of the grid, counting from the left), one dot at fret 5 on the 2nd string from the left, and one dot at fret 6 on the leftmost string. Read left to right this is 6-5-4-4-x-x, which matches neither G#aug nor Am/maj7 exactly, so the diagram may be meant to be read from the other side or some marks are missing — check against the paper copy.}
+
+{c:(Solo: see below)}
+[C] [Cmaj7] [C7] [F] [D] [G]
+[Am] [G#dim7] [Am7] [D/F#]
+[F] [Eb] [G]
+
+[C]                            [Cmaj7]
+Something in the way she knows
+[C7]                  [F]
+And all I have to do is think of her
+[D]         [D/C]      [G]   [Am]   [G/B]  [G]
+Something in the things she shows me
+[Am]                       [Am/maj7]
+I don't want to leave her now
+[Am7]                   [D]   [F] [Eb] [G] [A] [F] [Eb] [G] [C]
+You know I believe in how (riff 3)
+
+{c:Right column — tab (solo)}
+{c:Chords above first tab line: Eb G A ... F Eb G C}
+{sot}
+|--10--b(13)12--10--11--12--14--14----16-15-14----10--b(13)12--10--11--12--13--|
+|------------------------------------------------------------------------------|
+|------------------------------------------------------------------------------|
+|------------------------------------------------------------------------------|
+|------------------------------------------------------------------------------|
+|------------------------------------------------------------------------------|
+
+(solo:)
+C            Cmaj7                               C7
+|-------8-------------8b(10)--b(10)8----------------8--10--8---8/--8---|
+|---7/9------9--7/9----------------------9-----7/9-------------------|
+|---------------------------------------------------------------------|
+|---------------------------------------------------------------------|
+|---------------------------------------------------------------------|
+|---------------------------------------------------------------------|
+
+|--8--10--b(12)10--8-----------------8--8---------------|
+|------------------------10------/10----------8--8------|
+|--------------------------------------------/9--------(2--4\2)--|
+|-------------------------------------------------------|
+|-------------------------------------------------------|
+|-------------------------------------------------------|
+{c:Chords above: D (at the right).}
+
+|--------------7--7--b(11)10--10b(11)10 10b(11)10--8---8------------------9-8-7--/12-11-10-|
+|----2/7------------------------------------------------------------------------------------|
+{c:Chord above: G.}
+
+Am                  G#dim7                      Am7
+|--b(9)7--b(9)7--5-----b(9)7-b(9)7-b(9)7--5---b(9)7--b(9)7--5--|
+
+|------------10/12--10--8--10--8------------------------|
+|--8---------------------------10--b(13)12--10--11--12--13--|
+{c:Chords above last tab line: D F Eb G C. The printout is titled "Something (complete)": the lyrics run through all three verses and the bridge, and the solo tab ends on the riff resolving to C, so nothing appears to be missing after page 25.}
+{eot}

@@ -1,0 +1,41 @@
+{t:How Insensitive — Chord Shapes}
+{st:Guitar lesson chord diagram sheet (lesson_scans_01.pdf page 1)}
+{meta: genre Jazz/Standards}
+{meta: tags Lessons}
+
+{c:Source: handwritten chord diagram sheet titled "HOW IN SENSITIVE". Fret positions below are as drawn (low E to high e). Squiggles above the nut = muted strings as drawn.}
+
+{c:Row 1}
+{define: Dm7 base-fret 5 frets x 5 7 5 6 5}
+{c:Dm7 — "5" with arrow to first fret shown; squiggles over top (muted strings); dots: 6th string fret 1 of grid, 5th fret 3, 4th fret 3, 3rd fret 2, 1st string fret 1 of grid}
+{define: Dbdim7 base-fret 1 frets x x 1 2 1 2}
+{c:Db dim7 — dots: 4th string fret 1, 3rd string fret 2, 2nd string fret 1, 1st string fret 2}
+{define: Cm6 base-fret 3 frets x 3 1 2 1 3}
+{c:Cm6 — "3" with arrow; dots: 5th string fret 1 of grid, 4th string fret 3, 3rd string fret 2, 2nd string fret 1, 1st string fret 3}
+{define: BbM7 base-fret 6 frets x 6 8 7 7 x}
+{c:Bb M7 — "6th" label; squiggles over top; dots: 5th string at top of grid, 4th and 3rd strings one fret lower area, 2nd string at top}
+{define: EbM7 base-fret 6 frets x 6 8 7 8 6}
+{c:Eb M7 — "6th" with "2" and arrow; squiggles over top; barre across top fret; dots on 4th and 2nd strings lower, 3rd string middle}
+
+{c:Row 2}
+{define: Em7b5 base-fret 1 frets 0 2 2 0 3 0}
+{c:Em7b5 — dots: 6th string open area top, 5th string fret 1?, 4th string fret 2, 2nd string fret 2 (reading uncertain — check scan)}
+{define: A7b5 base-fret 5 frets x 5 6 5 6 5}
+{c:A7b5 — circled; "5" with arrow; squiggles over top; barre at first fret shown; dots on 4th and 2nd strings one fret down}
+{define: Db7 base-fret 1 frets x x 1 2 1 2}
+{c:Db7 — dots: 4th string fret 2, 3rd string fret 1, 2nd string fret 2 (reading uncertain — check scan)}
+{define: Cm7 base-fret 3 frets x 3 5 3 4 3}
+{c:Cm7 — "3" with arrow; barre across first fret shown; dot on 5th string lower fret; dot on 3rd string lower fret}
+{c:Bdim7 — dots: 4th string fret 1, 3rd string fret 1, 2nd string fret 2 (lighter), 1st string fret 2 (lighter)}
+
+{c:Row 3}
+{c:F7 — dots: 6th string fret 1, 5th string fret 2, 4th string fret 1, 3rd string fret 1 area; bar marks across top}
+{define: Bm7 base-fret 2 frets x 2 4 2 3 2}
+{c:Bm7 — "2" with arrow; barre line across first fret shown; dots: 4th string fret 3, 3rd string fret 2}
+{c:E7b9 — dots: 3rd string fret 1, 2nd string fret 1 (top fret); other strings not marked}
+{c:Gm6 — barre line across lower-middle fret; dots: 6th string bottom, 5th string on barre, 4th string on barre, 3rd string bottom, 1st string on barre}
+{c:Dm6 — squiggles over top; curved line across middle; dots: 5th string bottom, 3rd string lower-middle, 1st string bottom}
+
+{c:Row 4}
+{c:Empty unlabeled chord grid (no dots, no name) at left}
+{c:Ab7b9 — circled; small marks above nut (open/muted marks); dots: one on fret 2, one on fret 3 middle string, one on fret 2 right string}
