@@ -1,6 +1,6 @@
 # Song Index
 
-310 songs. Generated from each file's `{t:}`/`{st:}` directives.
+309 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -293,7 +293,6 @@
 | Whom Have I But You |  | [whom_have_i_but_you.chordpro](sheets/whom_have_i_but_you.chordpro) |
 | Will You Worship |  | [will_you_worship.chordpro](sheets/will_you_worship.chordpro) |
 | Wonderful Tonight | Eric Clapton | [wonderful_tonight-eric_clapton.chordpro](sheets/wonderful_tonight-eric_clapton.chordpro) |
-| Wonderful Tonight | Eric Clapton | [wonderful_tonight_ii-eric_clapton.chordpro](sheets/wonderful_tonight_ii-eric_clapton.chordpro) |
 | Wonderwall | Oasis | [wonderwall-oasis.chordpro](sheets/wonderwall-oasis.chordpro) |
 | Yahweh |  | [yahweh.chordpro](sheets/yahweh.chordpro) |
 | You |  | [you.chordpro](sheets/you.chordpro) |
