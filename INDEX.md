@@ -1,6 +1,6 @@
 # Song Index
 
-293 songs. Generated from each file's `{t:}`/`{st:}` directives.
+310 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -14,6 +14,7 @@
 | American Girl | Tom Petty & The Heartbreakers | [american_girl-tom_petty.chordpro](sheets/american_girl-tom_petty.chordpro) |
 | American Pie | Don McLean | [american_pie-don_mclean.chordpro](sheets/american_pie-don_mclean.chordpro) |
 | Ancient of Days | CalledOut Music | [ancient_of_days.chordpro](sheets/ancient_of_days.chordpro) |
+| And I Love Her | John Lennon and Paul McCartney | [and_i_love_her-beatles.chordpro](sheets/and_i_love_her-beatles.chordpro) |
 | Angels Dancing |  | [angels_dancing.chordpro](sheets/angels_dancing.chordpro) |
 | Angels From the Realms of Glory |  | [angels_from_realms.chordpro](sheets/angels_from_realms.chordpro) |
 | Annie's Song | John Denver | [annies_song-john_denver.chordpro](sheets/annies_song-john_denver.chordpro) |
@@ -36,14 +37,17 @@
 | Behold Him | Paul Baloche \| Mitch Wong | [behold_him.chordpro](sheets/behold_him.chordpro) |
 | Behold The Lamb Of God |  | [behold_the_lamb.chordpro](sheets/behold_the_lamb.chordpro) |
 | Believer |  | [believer.chordpro](sheets/believer.chordpro) |
+| Besame Mucho (Kiss Me Much) | Carlos Velazquez | [besame_mucho.chordpro](sheets/besame_mucho.chordpro) |
 | Better Is One Day |  | [better_is_one_day.chordpro](sheets/better_is_one_day.chordpro) |
 | Better Than |  | [better_than.chordpro](sheets/better_than.chordpro) |
+| Blackbird | The Beatles | [blackbird-beatles.chordpro](sheets/blackbird-beatles.chordpro) |
 | Blessed Be the Name | Matt Redman | [blessed_be_the_name2.chordpro](sheets/blessed_be_the_name2.chordpro) |
 | Blessed Be the Name of the Lord |  | [blessed_be_the_name_of_the_lord.chordpro](sheets/blessed_be_the_name_of_the_lord.chordpro) |
 | Blessed Be Your Name | Matt Redman | [blessed_be_your_name.chordpro](sheets/blessed_be_your_name.chordpro) |
 | Blessed Is the King | Christian Erickson | [blessed_is_the_king.chordpro](sheets/blessed_is_the_king.chordpro) |
 | Break Dividing Walls |  | [break_dividing_walls.chordpro](sheets/break_dividing_walls.chordpro) |
 | Breathe |  | [breathe.chordpro](sheets/breathe.chordpro) |
+| California Dreamin' | John Phillips | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
 | Cares Chorus |  | [cares_chorus.chordpro](sheets/cares_chorus.chordpro) |
 | Cecilia | Paul Simon | [cecilia-paul_simon.chordpro](sheets/cecilia-paul_simon.chordpro) |
 | Come and Fill Me Up |  | [come_and_fill_me_up.chordpro](sheets/come_and_fill_me_up.chordpro) |
@@ -62,6 +66,7 @@
 | Danny's Song | Kenny Loggins | [dannys_song-kenny-loggins.chordpro](sheets/dannys_song-kenny-loggins.chordpro) |
 | Day Tripper | Beatles | [day_tripper-beatles.chordpro](sheets/day_tripper-beatles.chordpro) |
 | Days of my Youth |  | [days_of_my_youth.chordpro](sheets/days_of_my_youth.chordpro) |
+| Desperado | Don Henley and Glenn Frey | [desperado-eagles.chordpro](sheets/desperado-eagles.chordpro) |
 | Did You Feel the Mountains |  | [did_you_feel_the_mts.chordpro](sheets/did_you_feel_the_mts.chordpro) |
 | Do They Know Its Christmas | Barenaked Ladies | [do_they_know_its_christmas-barenaked_ladies.chordpro](sheets/do_they_know_its_christmas-barenaked_ladies.chordpro) |
 | Down On The Corner | Creedence Clearwater Revival | [down_on_the_corner-creedence_clearwater_revival.chordpro](sheets/down_on_the_corner-creedence_clearwater_revival.chordpro) |
@@ -78,6 +83,7 @@
 | Faithful One |  | [faithful_one.chordpro](sheets/faithful_one.chordpro) |
 | Father of Lights |  | [father_of_lights.chordpro](sheets/father_of_lights.chordpro) |
 | Free Fallin' | Tom Petty | [free_fallin-tom_petty.chordpro](sheets/free_fallin-tom_petty.chordpro) |
+| Gives You Hell | All-American Rejects | [gives_you_hell-all_american_rejects.chordpro](sheets/gives_you_hell-all_american_rejects.chordpro) |
 | Glorify |  | [glorify.chordpro](sheets/glorify.chordpro) |
 | Glory and Honor |  | [glory_and_honor.chordpro](sheets/glory_and_honor.chordpro) |
 | Go Tell It On The Mountain | Traditional African-American Spiritual | [go_tell_it_on_the_mountain.chordpro](sheets/go_tell_it_on_the_mountain.chordpro) |
@@ -97,6 +103,7 @@
 | Here I Am to Worship | Chris Tomlin | [here_i_am_to_worship.chordpro](sheets/here_i_am_to_worship.chordpro) |
 | Here I Am to Worship |  | [here_i_am_to_worship2.chordpro](sheets/here_i_am_to_worship2.chordpro) |
 | Here I Am to Worship | Tim Hughes | [here_i_am_to_worship3.chordpro](sheets/here_i_am_to_worship3.chordpro) |
+| Hey Soul Sister | Train | [hey_soul_sister-train.chordpro](sheets/hey_soul_sister-train.chordpro) |
 | His Banner Over Me | Song of Songs 2:4 | [his_banner_over_me.chordpro](sheets/his_banner_over_me.chordpro) |
 | His Love |  | [his_love.chordpro](sheets/his_love.chordpro) |
 | Hold On |  | [hold_on.chordpro](sheets/hold_on.chordpro) |
@@ -111,10 +118,13 @@
 | Hosanna | Hillsong UNITED, Brooke Ligertwood | [hosanna_holy_holy_holy.chordpro](sheets/hosanna_holy_holy_holy.chordpro) |
 | House at Pooh Corner/Return to Pooh Corner | Kenny Loggins | [house_at_pooh_corner-kenny_loggins.chordpro](sheets/house_at_pooh_corner-kenny_loggins.chordpro) |
 | House of the Rising Sun | Animals | [house_of_the_rising_sun-animals.chordpro](sheets/house_of_the_rising_sun-animals.chordpro) |
+| How Insensitive | Antonio Carlos Jobim \| English words by Norman Gimbel | [how_insensitive.chordpro](sheets/how_insensitive.chordpro) |
+| How Insensitive — Chord Shapes | Guitar lesson chord diagram sheet (lesson_scans_01.pdf page 1) | [how_insensitive_chord_shapes.chordpro](sheets/how_insensitive_chord_shapes.chordpro) |
 | How Majestic Are Your Ways |  | [how_majestic.chordpro](sheets/how_majestic.chordpro) |
 | How Priceless |  | [how_priceless.chordpro](sheets/how_priceless.chordpro) |
 | Hungry | Kathryn Scott | [hungry.chordpro](sheets/hungry.chordpro) |
 | I Believe in Jesus |  | [i_believe_in_jesus.chordpro](sheets/i_believe_in_jesus.chordpro) |
+| I Can't Get Started | Vernon Duke \| Ira Gershwin | [i_cant_get_started.chordpro](sheets/i_cant_get_started.chordpro) |
 | I Could Sing of Your Love Forever |  | [i_could_sing_of_your.chordpro](sheets/i_could_sing_of_your.chordpro) |
 | I Give Thanks | Psalm 30 | [i_give_thanks.chordpro](sheets/i_give_thanks.chordpro) |
 | I Give You My Heart |  | [i_give_you_my_heart.chordpro](sheets/i_give_you_my_heart.chordpro) |
@@ -171,6 +181,7 @@
 | Lord You Have My Heart |  | [lord_you_have_my_heart.chordpro](sheets/lord_you_have_my_heart.chordpro) |
 | Lord, Reign in Me |  | [lord_reign_in_me.chordpro](sheets/lord_reign_in_me.chordpro) |
 | Lord, Your Name is Holy |  | [lord_your_name_is_holy.chordpro](sheets/lord_your_name_is_holy.chordpro) |
+| Love Is All Around | The Troggs | [love_is_all_around-the_troggs.chordpro](sheets/love_is_all_around-the_troggs.chordpro) |
 | Lover of My Soul |  | [lover_of_my_soul.chordpro](sheets/lover_of_my_soul.chordpro) |
 | Majesty |  | [majesty.chordpro](sheets/majesty.chordpro) |
 | Make Us a Prayer |  | [make_us_a_prayer.chordpro](sheets/make_us_a_prayer.chordpro) |
@@ -178,6 +189,7 @@
 | Mercy |  | [mercy.chordpro](sheets/mercy.chordpro) |
 | Mercy Is Falling |  | [mercy_is_falling.chordpro](sheets/mercy_is_falling.chordpro) |
 | Mercy Mercy |  | [mercy_mercy.chordpro](sheets/mercy_mercy.chordpro) |
+| Moon Dance | Van Morrison | [moon_dance-van_morrison.chordpro](sheets/moon_dance-van_morrison.chordpro) |
 | More Like You |  | [more_like_you.chordpro](sheets/more_like_you.chordpro) |
 | More Love, More Power |  | [more_love_more_power.chordpro](sheets/more_love_more_power.chordpro) |
 | More Precious |  | [more_precious.chordpro](sheets/more_precious.chordpro) |
@@ -202,6 +214,7 @@
 | One Voice |  | [one_voice.chordpro](sheets/one_voice.chordpro) |
 | Only the Blood |  | [only_the_blood.chordpro](sheets/only_the_blood.chordpro) |
 | Open The Eyes of My Heart Lord |  | [open_the_eyes_of_my_heart.chordpro](sheets/open_the_eyes_of_my_heart.chordpro) |
+| Operator (That's Not the Way It Feels) | Jim Croce | [operator-jim_croce.chordpro](sheets/operator-jim_croce.chordpro) |
 | Our God Reigns |  | [our_god_reigns.chordpro](sheets/our_god_reigns.chordpro) |
 | Peace |  | [peace.chordpro](sheets/peace.chordpro) |
 | Pour Out My Heart |  | [pour_out_my_heart.chordpro](sheets/pour_out_my_heart.chordpro) |
@@ -226,6 +239,7 @@
 | Shout to the North |  | [shout_to_the_north.chordpro](sheets/shout_to_the_north.chordpro) |
 | Show Your Power |  | [show_your_power.chordpro](sheets/show_your_power.chordpro) |
 | Silent Night |  | [silent_night.chordpro](sheets/silent_night.chordpro) |
+| Something | The Beatles | [something-beatles.chordpro](sheets/something-beatles.chordpro) |
 | Spirit of the Sovereign Lord |  | [spirit_of_sovereign.chordpro](sheets/spirit_of_sovereign.chordpro) |
 | Stay |  | [stay.chordpro](sheets/stay.chordpro) |
 | Step by Step |  | [step_by_step.chordpro](sheets/step_by_step.chordpro) |
@@ -249,6 +263,7 @@
 | There Is a Redeemer |  | [there_is_a_redeemer.chordpro](sheets/there_is_a_redeemer.chordpro) |
 | There Is No One Like You | The Violet Burning | [violets_strength_1e.chordpro](sheets/violets_strength_1e.chordpro) |
 | There Must Be More |  | [there_must_be_more.chordpro](sheets/there_must_be_more.chordpro) |
+| There She Goes | Sixpence None the Richer | [there_she_goes-sixpence_none_the_richer.chordpro](sheets/there_she_goes-sixpence_none_the_richer.chordpro) |
 | Therefore We Lift Our Hearts In Praise |  | [therefore_we_lift.chordpro](sheets/therefore_we_lift.chordpro) |
 | Theyll Know We Are Christians | Jars Of Clay | [theyll_know_we_are_christians-jars_of_clay.chordpro](sheets/theyll_know_we_are_christians-jars_of_clay.chordpro) |
 | Throne of Grace |  | [throne_of_grace.chordpro](sheets/throne_of_grace.chordpro) |
@@ -278,6 +293,7 @@
 | Whom Have I But You |  | [whom_have_i_but_you.chordpro](sheets/whom_have_i_but_you.chordpro) |
 | Will You Worship |  | [will_you_worship.chordpro](sheets/will_you_worship.chordpro) |
 | Wonderful Tonight | Eric Clapton | [wonderful_tonight-eric_clapton.chordpro](sheets/wonderful_tonight-eric_clapton.chordpro) |
+| Wonderful Tonight | Eric Clapton | [wonderful_tonight_ii-eric_clapton.chordpro](sheets/wonderful_tonight_ii-eric_clapton.chordpro) |
 | Wonderwall | Oasis | [wonderwall-oasis.chordpro](sheets/wonderwall-oasis.chordpro) |
 | Yahweh |  | [yahweh.chordpro](sheets/yahweh.chordpro) |
 | You |  | [you.chordpro](sheets/you.chordpro) |
@@ -291,6 +307,7 @@
 | You Are So Good To Me |  | [you_are_so_good.chordpro](sheets/you_are_so_good.chordpro) |
 | You Are the One I Love |  | [you_are_the_one_i_love.chordpro](sheets/you_are_the_one_i_love.chordpro) |
 | You Are Worthy of My Praise | Sonicflood | [youre_worthy_of_my.chordpro](sheets/youre_worthy_of_my.chordpro) |
+| You Got It | Roy Orbison | [you_got_it-roy_orbison.chordpro](sheets/you_got_it-roy_orbison.chordpro) |
 | You Shelter Me |  | [you_shelter_me.chordpro](sheets/you_shelter_me.chordpro) |
 | Your Everlasting Love |  | [your_everlasting_love.chordpro](sheets/your_everlasting_love.chordpro) |
 | Your Love Is Extravagant |  | [your_love_is_extravagant.chordpro](sheets/your_love_is_extravagant.chordpro) |
