@@ -106,6 +106,28 @@ a:hover { color: var(--accent); }
 #scroll-top svg { width: 18px; height: 18px; }
 
 main { max-width: 680px; margin: 0 auto; padding: 24px 20px 64px; }
+/* Song pages grow with the viewport so chord rows and tab plates can use a
+   wide screen, while the index stays a compact reading column. */
+body[data-slug] main {
+  width: min(100%, 42rem);
+  max-width: min(100%, 42rem);
+}
+@media (min-width: 768px) {
+  body[data-slug] main {
+    width: min(100%, 58rem);
+    max-width: min(100%, 58rem);
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+}
+@media (min-width: 1100px) {
+  body[data-slug] main {
+    width: min(100%, 76rem);
+    max-width: min(100%, 76rem);
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
 
 h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 34px; letter-spacing: -0.01em; margin: 4px 0 16px; }
 
@@ -276,6 +298,13 @@ svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible
 .chord-sheet .row:has(.comment) {
   width: 100%; max-width: 100%; min-width: 0; flex-wrap: wrap;
 }
+/* Tab plates replace {c:} placeholders, so they sit in a .row that would
+   otherwise size to max-content and push the ASCII staff past the sheet. */
+.chord-sheet .row:has(.tab) {
+  width: 100%; max-width: 100%; min-width: 0; flex-wrap: wrap;
+}
+.chord-sheet .row:has(.tab) > .comment,
+.chord-sheet .row:has(.tab) > .tab { flex: 1 1 100%; max-width: 100%; min-width: 0; }
 .chord-sheet .column { display: flex; flex-direction: column; padding-right: 0.35em; }
 .chord-sheet .chord { font-family: var(--font-heading); font-weight: 600; font-size: 0.88em; color: var(--accent-text); min-height: 1.3em; }
 .chord-sheet .chord.has-diagram {
@@ -295,18 +324,22 @@ svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible
 .chord-sheet .comment {
   display: block; font-style: italic; color: var(--muted); font-size: 0.85em; margin: 10px 0; padding: 6px 10px;
   border-left: 2px solid var(--divider); white-space: normal; overflow-wrap: anywhere; word-wrap: break-word;
-  max-width: 100%; min-width: 0; flex: 1 1 auto; overflow: visible;
+  max-width: min(100%, 42rem); min-width: 0; flex: 1 1 auto; overflow: visible;
 }
 .chord-sheet .row:has(> .column) > .comment { flex: 1 1 100%; }
 .chord-sheet .comment a.arrangement-link { font-style: normal; font-weight: 600; }
 
-.chord-sheet .tab { display: block; margin: 4px 0 22px; }
+.chord-sheet .tab { display: block; margin: 4px 0 22px; width: 100%; max-width: 100%; min-width: 0; }
 .chord-sheet .tab-label { display: block; font-family: var(--font-heading); font-weight: 600; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 6px; }
 .chord-sheet .tab-block {
-  display: block; margin: 0; overflow-x: auto; padding: 14px 16px;
+  display: block; margin: 0; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  max-width: 100%; width: 100%; box-sizing: border-box; padding: 14px 16px;
   border: 1px solid var(--divider); border-radius: 4px; background: var(--surface); color: var(--text);
   font-family: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
   font-size: 13.5px; line-height: 1.6; white-space: pre; -webkit-font-smoothing: auto;
+}
+@media (max-width: 768px) {
+  .chord-sheet .tab-block { font-size: 12px; line-height: 1.55; }
 }
 
 .song-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--divider); }
@@ -361,6 +394,7 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
 
 @media (max-width: 420px) {
   main { padding: 18px 14px 56px; }
+  body[data-slug] main { padding: 18px 14px 56px; }
   h1.page-title { font-size: 28px; }
   h1.title { font-size: 27px; }
   .song-list .artist { max-width: 38%; }
@@ -368,6 +402,7 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
   .song-control-bar { padding: 6px 12px 6px 6px; gap: 8px; }
   .autoscroll-bar, .transpose-bar, .font-size-bar { gap: 8px; }
   #autoscroll-speed-range { width: 68px; }
+  .chord-sheet .tab-block { font-size: 11px; padding: 10px 12px; }
 }
 
 @media print {
@@ -375,14 +410,17 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
   a { color: #000; text-decoration: none; }
-  main { max-width: 100%; margin: 0; padding: 0; }
+  main, body[data-slug] main { max-width: 100%; width: 100%; margin: 0; padding: 0; }
   h1.title { font-size: 22pt; }
   h2.subtitle { color: #333; }
   .genre-badge, .tag-badge, .played-badge { display: none; }
   .song-divider { background: #999; }
   .chord-sheet .chord { color: #000; }
   .chord-sheet .comment { border-left-color: #999; color: #333; white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
-  .chord-sheet .tab-block { border-color: #999; background: #fff; -webkit-print-color-adjust: exact; }
+  .chord-sheet .tab-block {
+    border-color: #999; background: #fff; -webkit-print-color-adjust: exact;
+    max-width: 100%; overflow-x: auto; font-size: 9pt;
+  }
   .chord-sheet .chord-tooltip { display: none !important; }
   @page { margin: 1.2cm; }
 }
@@ -1211,11 +1249,38 @@ function extractTabs(content) {
   return { replaced, tabs };
 }
 
+function renderTabPlate(body) {
+  return `<div class="tab"><span class="tab-label">Tab</span><pre class="tab-block">${escapeHtml(body)}</pre></div>`;
+}
+
+// {c:} notes that sit inside {sot}/{eot} are transcription remarks, not tab
+// columns. Lift them out of the monospace plate so they wrap like other
+// comments and the staff lines can use the responsive tab width.
+function renderTabBlock(body) {
+  const parts = [];
+  let tabLines = [];
+  const flushTab = () => {
+    const text = tabLines.join('\n').replace(/^\n+|\n+$/g, '');
+    tabLines = [];
+    if (text) parts.push(renderTabPlate(text));
+  };
+  body.split('\n').forEach((line) => {
+    const comment = line.match(/^\{c:(.*)\}$/);
+    if (comment) {
+      flushTab();
+      parts.push(`<div class="comment">${escapeHtml(comment[1].trim())}</div>`);
+      return;
+    }
+    tabLines.push(line);
+  });
+  flushTab();
+  return parts.join('');
+}
+
 function injectTabs(html, tabs) {
   if (!tabs.length) return html;
   return html.replace(/<div class="comment">__TAB_BLOCK_(\d+)__<\/div>/g, (match, idx) => {
-    const body = tabs[Number(idx)];
-    return `<div class="tab"><span class="tab-label">Tab</span><pre class="tab-block">${escapeHtml(body)}</pre></div>`;
+    return renderTabBlock(tabs[Number(idx)]);
   });
 }
 
