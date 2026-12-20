@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
-// parsing, alternate-arrangement links, and bridge paragraph classes.
+// parsing, alternate-arrangement links, bridge paragraph classes, and
+// alphabetical chord-diagram card order.
 'use strict';
 
 const assert = require('assert');
@@ -24,6 +25,10 @@ const {
   CHORD_TOOLTIP_SCRIPT,
   songBadgeHtml,
   buildIndexPage,
+  compareChordDiagramNames,
+  sortedDiagramChordNames,
+  buildChordDiagramsStrip,
+  TRANSPOSE_SCRIPT,
 } = require('./build-site');
 const {
   readSheetMeta,
@@ -556,6 +561,66 @@ function testChordTooltipBehavior() {
   assert.deepStrictEqual(openNames(chords), ['D']);
 }
 
+function diagramCardNames(html) {
+  return [...html.matchAll(/<span class="chord-diagram-name">([^<]*)<\/span>/g)].map((match) => match[1]);
+}
+
+function assertAlphabetical(names, label) {
+  const sorted = names.slice().sort(compareChordDiagramNames);
+  assert.deepStrictEqual(names, sorted, `${label} diagram cards must be alphabetical, got ${names.join(', ')}`);
+}
+
+function testChordDiagramOrder() {
+  assert.ok(compareChordDiagramNames('G', 'G/B') < 0, 'G before G/B');
+  assert.ok(compareChordDiagramNames('G', 'G7') < 0, 'G before G7');
+  assert.ok(compareChordDiagramNames('G', 'Gsus4') < 0, 'G before Gsus4');
+  assert.ok(compareChordDiagramNames('G/B', 'G7') < 0, 'G/B before G7');
+  assert.ok(compareChordDiagramNames('G7', 'G13') < 0, 'G7 before G13');
+  assert.ok(compareChordDiagramNames('G7', 'Gsus4') < 0, 'G7 before Gsus4');
+  assert.ok(compareChordDiagramNames('Am', 'Am7') < 0, 'Am before Am7');
+  assert.ok(compareChordDiagramNames('A', 'Am') < 0, 'A before Am');
+  assert.ok(compareChordDiagramNames('C', 'C#') < 0, 'C before C#');
+
+  const unsorted = ['G7', 'Am', 'G', 'C', 'Am7', 'G/B', 'Gsus4', 'G', 'G13'];
+  const diagrams = Object.fromEntries([...new Set(unsorted)].map((name) => [name, `<svg data-chord="${name}"></svg>`]));
+  const expected = ['Am', 'Am7', 'C', 'G', 'G/B', 'G7', 'G13', 'Gsus4'];
+  assert.deepStrictEqual(sortedDiagramChordNames(unsorted, diagrams), expected);
+  const strip = buildChordDiagramsStrip(unsorted, diagrams);
+  assert.deepStrictEqual(diagramCardNames(strip), expected);
+  assertAlphabetical(diagramCardNames(strip), 'synthetic strip');
+
+  // song.getChords() is unique and in order of first appearance; the strip
+  // must still come out alphabetical after the same pipeline build-site uses.
+  const appearanceOrders = [];
+  listSongFiles().forEach((filename) => {
+    const rawContent = fs.readFileSync(path.join(SHEETS, filename), 'utf8');
+    const song = new ChordProParser().parse(separateSectionDirectives(rawContent));
+    const originalChords = song.getChords();
+    if (!originalChords.length) return;
+    const definitions = parseDefinesFromSheet(rawContent);
+    const songDiagrams = buildChordDiagrams(originalChords, definitions);
+    const names = diagramCardNames(buildChordDiagramsStrip(originalChords, songDiagrams));
+    assertAlphabetical(names, filename);
+    const appearance = [...new Set(originalChords)].filter((name) => songDiagrams[name]);
+    if (appearance.join('\0') !== names.join('\0')) appearanceOrders.push(filename);
+  });
+  assert.ok(
+    appearanceOrders.length > 0,
+    'expected at least one song whose appearance order differs from alphabetical order',
+  );
+
+  // Client-side transpose rewrites lyric-sheet chord text only. Diagram cards
+  // stay in the original key, so their alphabetical order is unchanged after
+  // transpose / capo. If a later change re-renders the strip, it must keep
+  // using sortedDiagramChordNames / compareChordDiagramNames.
+  assert.ok(TRANSPOSE_SCRIPT.includes('.chord[data-chord]'));
+  assert.ok(
+    !TRANSPOSE_SCRIPT.includes('.chord-diagrams') && !TRANSPOSE_SCRIPT.includes('chord-diagram-card'),
+    'transpose must not rebuild diagram cards without the shared alphabetical sort',
+  );
+  assert.ok(TRANSPOSE_SCRIPT.includes("document.body.classList.toggle('transpose-active', offset !== 0)"));
+}
+
 function main() {
   testCapo();
   testSuffixAliases();
@@ -566,6 +631,7 @@ function main() {
   testSongHeaderSpacing();
   testChordTooltipCss();
   testChordTooltipBehavior();
+  testChordDiagramOrder();
   console.log('test-site-ux: ok');
 }
 

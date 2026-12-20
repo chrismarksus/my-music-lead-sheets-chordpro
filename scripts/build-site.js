@@ -1211,9 +1211,26 @@ function slugFor(filename) {
   return filename.replace(/\.chordpro$/, '');
 }
 
-function buildChordDiagramsStrip(chordNames, diagrams) {
-  const cards = chordNames
+// Natural alphabetical order for chord symbols: G before G/B, G7, and Gsus4;
+// Am before Am7; G7 before G13. `numeric` keeps digit runs in numeric order
+// (plain lexicographic order would put G13 ahead of G7). `sensitivity: 'base'`
+// ignores case, with a default compare as a stable tie-break.
+function compareChordDiagramNames(a, b) {
+  const byName = a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+  return byName !== 0 ? byName : a.localeCompare(b);
+}
+
+// Unique chord names that have a resolved diagram, sorted for the song-page
+// strip. Transpose only rewrites lyric-sheet chord text (diagrams stay in the
+// original key), so this is the single render path for the card grid.
+function sortedDiagramChordNames(chordNames, diagrams) {
+  return [...new Set(chordNames)]
     .filter((name) => diagrams[name])
+    .sort(compareChordDiagramNames);
+}
+
+function buildChordDiagramsStrip(chordNames, diagrams) {
+  const cards = sortedDiagramChordNames(chordNames, diagrams)
     .map(
       (name) =>
         `<div class="chord-diagram-card"><span class="chord-diagram-name">${escapeHtml(name)}</span>${diagrams[name]}</div>`
@@ -1584,4 +1601,8 @@ module.exports = {
   songBadgeHtml,
   buildIndexPage,
   buildTagFilterHtml,
+  compareChordDiagramNames,
+  sortedDiagramChordNames,
+  buildChordDiagramsStrip,
+  TRANSPOSE_SCRIPT,
 };

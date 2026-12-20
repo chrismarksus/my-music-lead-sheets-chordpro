@@ -185,7 +185,7 @@ uses (via `song.getChords()`) to a guitar fingering from
 [`@tombatossals/chords-db`](https://www.npmjs.com/package/@tombatossals/chords-db) and
 renders it as an inline SVG. `build-site.js` uses this to add, per song page:
 
-- a "chords in this song" strip near the top of the page (one diagram per unique chord)
+- a "chords in this song" strip near the top of the page (one diagram per unique chord, sorted alphabetically)
 - a hover/focus/tap tooltip on every chord occurrence in the lyrics, showing that chord's
   diagram
 
