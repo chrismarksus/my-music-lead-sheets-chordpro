@@ -1,40 +1,56 @@
 {t:Wonderful Tonight}
 {st:Eric Clapton}
 {meta: genre Rock}
-{c:Alternate arrangement — see also wonderful_tonight_ii-eric_clapton.chordpro}
+{meta: tags Lessons}
+{key:G}
+
+{c:Merged original lead sheet with teacher's handwritten chart (lesson_scans_01.pdf pages 11-12, book pages 139-140).}
+{c:Lesson voicing note: can play simpler C or C/G in place of C/E, and plain D in place of D7.}
 
 {c:Intro:}
-[G]          [D/F#]                [C/E]                [D]
+[G] [D/F#] [C/E] [D] | [G] [D/F#] [C/E] [D]
 
 {c:Verse 1}
-[G]It's late in the [D/F#]evening,[C/E] she's wondering what [D]clothes to
-wear.
-[G]She puts on her [D/F#]make-up,[C/E] and brushes her [D]long blonde hair.
-[C]And then she [D]asks me,[G] do I [D/F#]look all [Em]right,
-And I say [C]yes, you look [D7]wonderful to[G]night
+[G]It's late in the [D/F#]evening, [C/E]she's wondering what [D]clothes to wear
+[G]She puts on her [D/F#]make-up, [C/E]and brushes her [D]long blonde hair
+[C]And then she [D]asks me, [G]do I [D/F#]look all [Em]right?
+And I say, [C]"Yes, you look [D7]wonderful to[G]night"
 
-{c:repeat Into}
+{c:Repeat Intro}
+[G] [D/F#] [C/E] [D] | [G] [D/F#] [C/E] [D]
 
 {c:Verse 2}
-We go to a party and everyone turns to see
-This beautiful lady that's walking along with me
-And then she asked me: "Do you feel alright?"
-And I said: "Yes, I feel wonderful tonight"
+[G]We go to a [D/F#]party, [C/E]and everyone [D]turns to see
+[G]This beautiful [D/F#]lady [C/E]that's walking a[D]round with me
+[C]And then she [D]asks me, [G]"Do you [D/F#]feel all [Em]right?"
+And I say, [C]"Yes, I feel [D7]wonderful to[G]night"
 
-{c:Chorus}
+{c:Bridge}
 {soc}
-And [Am]I     [Bm]feel [C]wonderful, be[D7]cause I see the [G]love-light
-[D/F#]in your [Em]eyes
-then the [C]wonder of it [D7]all is that you [C]just don't rea[D7]lise how much
-I [G]love you.
+And [Am]I [Bm]feel [C]wonderful, be[D7]cause I see the [G]love light [D/F#]in your [Em]eyes
+Then the [C]wonder of it [D7]all is that you [C]just don't rea[D7]lize how much I [G]love you
 {eoc}
 
-{c:repeat Intro}
+{c:Repeat Intro}
+[G] [D/F#] [C/E] [D] | [G] [D/F#] [C/E] [D]
 
 {c:Verse 3}
-It's time to go home now, but I've got an aching head
-So I give her the car keys and she helps me to bed
-And then I tell her, as I turn out the light
-I say: "Darling, you are wonderful tonight"
-Oh my darling, you are wonderful tonight
-I'll say, "My [C]darlin', you were w[D]onderful to[Gsus]night[G]"
+[G]It's time to go [D/F#]home now, [C/E]and I've got an [D]aching head
+[G]So I give her the [D/F#]car keys, [C/E]and she helps me [D]to bed
+[C]And then I [D]tell her, [G]as I [D/F#]turn out the [Em]light
+I say, "My [C]darling, you are [D7]wonderful to[G]night"
+
+{c:Ending}
+{c:Teacher note: Em in the ending is crossed out on the lesson sheet; fade on G - D/F# - C - D.}
+Oh my [C]darling, you are [D]wonderful to[G]night
+I'll say, "My [C]darlin', you were [D]wonderful to[Gsus]night"[G]
+[G] [D/F#] [C] [D] | [G] [D/F#] [C] [D]
+
+{c:Lesson Sheet Intro Diagram (book page 140)}
+{c:Hand-drawn grid marked "DOWN STRUM" with four chord columns (G, D, C/G, G) and a 2-4-5 run ending on G.}
+{sot}
+   G            D            C/G                    G
+   o            o  2  o      o  2  o               ( o )
+      2  o         o  o         o  o   2--4--5   3
+      o  o                                   o
+{eot}
