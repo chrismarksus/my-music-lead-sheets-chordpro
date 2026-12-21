@@ -91,7 +91,7 @@ required title, banned long-form directives, balanced `{soc}`/`{eoc}` and `{sot}
 blocks, balanced chord brackets, snake_case filename, labeled `{sot}` tab systems
 that are missing any of the six standard strings, and — only when present —
 `{meta: tags}` / `{meta: played}` values). Un-inlined stacked chord-over-lyric
-lines are reported as warnings so the four remaining legacy sheets do not fail CI.
+lines are reported as warnings so the three remaining legacy sheets do not fail CI.
 The rule list lives in one place —
 `scripts/lint.js` — rather than being duplicated here, so it can't drift out of sync with
 what the code actually checks.
@@ -158,7 +158,7 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 | `{meta: tags ...}` empty, duplicate, or inconsistent casing | List each tag once, non-empty after trimming. Use the casing the message names (for example `LBC`, not `lbc`) so every sheet shares one filter pill. |
 | `invalid played date` or empty `{meta: played ...}` | Use real calendar dates as comma-separated `YYYY-MM-DD` values, such as `2026-12-20` or `2026-12-20, 2027-04-18`. `2026-02-30` is rejected. |
 | `{sot} tab system is missing string(s)` | Rewrite the labeled tab as a full 6-string staff (`e|`, `B|`, `G|`, `D|`, `A|`, `E|`). Unused strings stay as dashed lines. Legend lines and chord-label headers inside the block are fine. |
-| `stacked chord-over-lyric lines` (warning) | Inline the chords as `[Chord]` in the lyric line. This currently warns on four legacy sheets and does not fail CI. |
+| `stacked chord-over-lyric lines` (warning) | Inline the chords as `[Chord]` in the lyric line. This currently warns on three legacy sheets and does not fail CI. |
 | `INDEX.md: missing a row linking to X.chordpro` | Run `npm run generate-index` and commit the result. |
 | `INDEX.md:N: links to X.chordpro, which does not exist` | Run `npm run generate-index` and commit the result — the file it points at is gone or renamed. |
 | `INDEX.md:N: title/artist "..." doesn't match X.chordpro's {t:.../st:...}` | Run `npm run generate-index` and commit the result. |

@@ -1,8 +1,21 @@
 {t:Everything}
 {st:Michael Buble}
+{key:D}
 {meta: genre Jazz/Standards}
+{meta: tags Lessons}
 
-{c:Intro}
+{define: E7sus4 base-fret 1 frets 0 2 0 2 0 0}
+{define: A7sus4 base-fret 1 frets x 0 2 0 3 0}
+{define: D9 base-fret 1 frets x x 0 2 1 0}
+{define: Bm7 base-fret 2 frets x 1 3 1 2 1}
+{define: Amaj7 base-fret 1 frets x 0 2 1 2 0}
+{define: B base-fret 2 frets x 1 3 3 3 1}
+{define: C#m7 base-fret 4 frets x 1 3 1 2 1}
+
+{c:Merged candidate: combines lesson scan (pp. 12-13) rich inline chords & handwritten voicings with existing repo Intro/Solo/Outro tab.}
+{c:Note: D79 on lesson sheet is voiced as D9 (x x 0 2 1 0); teacher penciled "m" under G/A in the Interlude (Gm/A).}
+
+{c:Intro (from existing repo chart)}
 {sot}
 e|-------------------------------------------------------------------------|
 B|--7-------7---5----------7-------7---5-----------7------7--5-----7--5----|
@@ -12,59 +25,50 @@ A|-------------------------------------------------------------------------|
 E|-------------------------------------------------------------------------|
 {eot}
 
-{c:VERSE 1}
-           D                       E
-You're a falling star, You're the get away car.
-           G           A           D
-You're the line in the sand when I go too far.
-           D                    E
-You're the swimming pool, on an August day.
-               G       A        D
-And You're the perfect thing to say.
+{c:Verse 1}
+You're a [D]falling [Bm7]star, you're the [E7]getaway car.
+You're the [G]line in the [G/A]sand when I [D]go too [A7sus4]far.
+You're the [D]swimming [Bm7]pool, on an [E7]August day.
+And you're the [G]perfect [G/A]thing to [D]say.[A7sus4]
 
-{c:VERSE 2}
-  D                    E
-And you play it coy, but it's kinda cute.
-             G               A            D
-Ah, When you smile at me you know exactly what you do.
-     D                             E
-Baby don't pretend, that you don't know it's true.
-      G              A              D
-Cause you can see it when I look at you.
+{c:Verse 2}
+And you [D]play it [Bm7]coy, but it's [E7sus4]kinda [E7]cute.
+Ah, when you [Gm7]smile at me you [Gm7/A]know exactly [D]what you [A7sus4]do.
+Baby [D]don't pre[Bm7]tend, that you [E7]don't know it's true.
+Cause you can [Gm7]see it when I [Gm7/A]look at [D]you.
 
-{c:CHORUS}
+{c:Chorus}
 {soc}
-            G  A  D                       G   A D
-And in this crazy life, and through these crazy times
-                E    G   A       D
-It's you, it's you, You make me sing.
-             E                  G            A    D
-You're every line, you're every word, you're everything.
+And in this [G]crazy [A] [D]life, [Bm7]and through these [G]crazy [A] [D]times
+It's [D9]you, it's [G]you, you [F#7]make me [Bm]sing.
+You're [Bm7/A]every [E7]line, you're every [Gm]word, you're [Gm7/A]every[D]thing.
 {eoc}
 
-{c:VERSE 3}
-  D                          E
-You're a carousel, you're a wishing well,
-        G            A        D
-And you light me up, when you ring my bell.
-  D                    E
-You're a mystery, you're from outer space,
-             G            A    D
-You're every minute of my everyday.
+{c:Partial Intro}
 
-{c:VERSE 4}
-      D                      E
-And I can't believe, uh that I'm your man,
-      G               A           D
-And I get to kiss you baby just because I can.
-  D                       E
-Whatever comes our way, ah we'll see it through,
-        G                    A        D
-And you know that's what our love can do.
+{c:Verse 3}
+You're a [D]carou[Bm7]sel, you're a [E7]wishing well,
+And you [G]light me [G/A]up, when you [D]ring my [A7sus4]bell.
+You're a [D]myster[Bm7]y, you're from [E7]outer space,
+You're every [Gm]minute of my [Gm7/A]every[D]day.[A7sus4]
 
-{c:REPEAT CHORUS}
+{c:Verse 4}
+And I [D]can't be[Bm7]lieve, uh that [E7]I'm your man,
+And I [Gm]get to [Gm/A]kiss you baby just be[D]cause I [A7sus4]can.
+What[D]ever [Bm7]comes our way, ah we'll [E7]see it through,
+And you [Gm]know that's [Gm/A]what our love can [D]do.
 
-Solo:
+{c:Chorus}
+{soc}
+And in this [G]crazy [A] [D]life, [Bm7]and through these [G]crazy [A] [D]times
+It's [D9]you, it's [G]you, you [F#7]make me [Bm]sing.
+You're [Bm7/A]every [E7]line, you're every [Gm]word, you're [Gm7/A]every[D]thing.
+{eoc}
+
+{c:Interlude / Guitar Break (2x)}
+[D] [Bm7] [E] [G] [A] [D]
+
+{c:Solo (from existing repo chart)}
 {sot}
 e|---------------------------------------------------------------------------|
 B|---------------------------------------------------------------------------|
@@ -81,24 +85,18 @@ A|---------------------------------------------------------------------------|
 E|---------------------------------------------------------------------------|
 {eot}
 
-    D       E       G   A   D
-So, La, La, La, La, La, La, La
-    D       E       G   A   D
-So, La, La, La, La, La, La, La
+So [D]La [Bm7]La [E]La La [Gm]La [Gm/A]La [D]La
+So [D]La [Bm7]La [E]La La [Gm]La [Gm/A]La [D]La
 
-{c:CHORUS}
+{c:Chorus (Key Change to E)}
 {soc}
-            A  B  E                       A   B E
-And in this crazy life, and through these crazy times
-   E  F#   E  C#     A   B       C#
-It's you, it's you, You make me sing.
-             F#                  A              A   C#  E
-You're every line, you're every word, you're everything.
-         A                B                          E
-You’re every song. And I sing Along, cause you’re my everything.
+And in this [Amaj7]crazy [B6] [E]life, [C#m7]and through these [Amaj7]crazy [B6] [E]times
+It's [E7]you, it's [A]you, [G#7]you make me [C#m]sing.
+You're every [F#7]line, you're every [Am7]word, you're [C#m]every[C#m7]thing.
+You're every [F#7]song, and I sing [Am]along, 'cause [Am/B]you're my everything[E]
 {eoc}
 
-{c:OUTRO}
+{c:Outro (tab from existing repo chart)}
 {sot}
 e|-------------------------------------------------------------------------|
 B|--9-------9---7----------9-------9---7-----------9------9--7-----9--7----|
@@ -107,7 +105,5 @@ D|9----9-8-------------8s9----9-8-------------8s9----9-8--------8-7--------|
 A|-------------------------------------------------------------------------|
 E|-------------------------------------------------------------------------|
 {eot}
-    E       F#       A   B   E
-So, La, La, La, La, La, La, La
-    E       F#       A   B   E
-So, La, La, La, La, La, La, La
+So [E]La [C#m7]La [F#7]La La [Am]La [B7]La [E]La
+So [E]La [C#m7]La [F#7]La La [Am]La [E]La
