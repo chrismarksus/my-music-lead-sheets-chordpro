@@ -14,6 +14,13 @@
 //   9. tags            - optional {meta: tags ...}: non-empty trimmed comma-separated
 //                        entries, no duplicates within a file, one casing repo-wide
 //  10. played          - optional {meta: played ...}: comma-separated real YYYY-MM-DD dates
+//  11. partial-tab     - a labeled guitar-tab system inside {sot}/{eot} (lines like
+//                        e|, B|, G|, D|, A|, E|, or E--) must include all six standard
+//                        strings. Legend lines, chord-label headers, and unlabeled
+//                        |---| staves are ignored. This rule is an error.
+//  12. stacked-chords  - a plain chord-only line above a lyric line with no [Chord]
+//                        brackets, outside {sot}/{eot}. Legacy sheets still written
+//                        that way emit a warning and do not fail CI.
 //
 // Run with --fix to auto-rewrite long-form directives (rule 3) to short-form in place before
 // linting. It's the only rule that's a pure mechanical rewrite; every other failure still
@@ -260,6 +267,154 @@ function tagCasingErrors(filename, content, canonByKey) {
   return errors;
 }
 
+// Labeled tab staff: optional indent, then a string name, then either a bar
+// pipe (`e|`, `B|`) or one or more dashes (`E--3`, `e-----5`). Chord names
+// (`Em`, `D2`, `A7`) and lyric/legend lines do not match.
+const TAB_STRING_LINE_RE = /^\s*([eEbBgGdDaAE])(?:\||-+)/;
+const STANDARD_TAB_STRINGS = ['e', 'B', 'G', 'D', 'A', 'E'];
+
+function tabStringLabel(line) {
+  const match = TAB_STRING_LINE_RE.exec(line);
+  return match ? match[1] : null;
+}
+
+// High e is written `e`; low E is written `E`. Some sheets label every string
+// in lowercase (`e b g d a e`), so two `e` lines in one system count as both
+// the high e and the low E.
+function stringsPresentInTabSystem(labels) {
+  const present = new Set();
+  let lowerECount = 0;
+  labels.forEach((label) => {
+    if (label === 'e') {
+      lowerECount += 1;
+      return;
+    }
+    if (label === 'E') {
+      present.add('E');
+      return;
+    }
+    present.add(label.toUpperCase());
+  });
+  if (lowerECount >= 1) present.add('e');
+  if (lowerECount >= 2) present.add('E');
+  return present;
+}
+
+function checkPartialTabBlocks(filename, content, errors) {
+  const lines = String(content).split(/\r\n|\r|\n/);
+  let inTab = false;
+  let system = [];
+
+  const flush = () => {
+    if (!system.length) return;
+    const labels = system.map((entry) => entry.label);
+    const present = stringsPresentInTabSystem(labels);
+    const missing = STANDARD_TAB_STRINGS.filter((name) => !present.has(name));
+    if (missing.length) {
+      errors.push(
+        `${filename}:${system[0].line}: {sot} tab system is missing string(s) ${missing.join(', ')}; labeled guitar tab must include all six strings e, B, G, D, A, E`,
+      );
+    }
+    system = [];
+  };
+
+  lines.forEach((line, idx) => {
+    if (/\{sot\}/.test(line)) {
+      flush();
+      inTab = true;
+      return;
+    }
+    if (/\{eot\}/.test(line)) {
+      flush();
+      inTab = false;
+      return;
+    }
+    if (!inTab) return;
+    const label = tabStringLabel(line);
+    if (label) {
+      system.push({ label, line: idx + 1 });
+      return;
+    }
+    flush();
+  });
+  flush();
+}
+
+// Roots A-G, optional accidental, optional quality/extension, optional /bass.
+// Broader than convert-raw-sheet's CHORD_RE so Asus, Dsus, C2, F#, Cma7, and
+// D/F# still count as chord tokens, while lyric words such as "And" or "Go"
+// do not.
+const STACKED_CHORD_TOKEN_RE = /^[A-G](?:#|b)?(?:maj|min|dim|aug|sus|add|ma|m)?\d{0,2}(?:sus[24]?)?(?:add\d{1,2})?(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?$/;
+
+function cleanStackedToken(token) {
+  let cleaned = String(token).replace(/^[^A-Za-z0-9#]+/, '').replace(/[^A-Za-z0-9#)]+$/g, '');
+  // Keep quality parentheses such as Bm(11), but drop a stray closing paren
+  // from lyric/instruction tokens like "A)".
+  if (cleaned.endsWith(')') && !cleaned.includes('(')) cleaned = cleaned.slice(0, -1);
+  return cleaned;
+}
+
+function isStackedChordToken(token) {
+  const cleaned = cleanStackedToken(token);
+  if (!cleaned) return false;
+  if (cleaned === '-' || /^N\.?C\.?$/i.test(cleaned)) return true;
+  return STACKED_CHORD_TOKEN_RE.test(cleaned);
+}
+
+function isStackedChordLine(line) {
+  const trimmed = String(line).trim();
+  if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('#')) return false;
+  if (trimmed.includes('[') || trimmed.includes(']')) return false;
+  const tokens = trimmed.split(/\s+/);
+  return tokens.length > 0 && tokens.every(isStackedChordToken);
+}
+
+function isStackedLyricLine(line) {
+  const trimmed = String(line).trim();
+  if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('#')) return false;
+  if (trimmed.includes('[') || trimmed.includes(']')) return false;
+  if (isStackedChordLine(trimmed)) return false;
+  const tokens = trimmed.split(/\s+/);
+  if (!tokens.length) return false;
+  const chordCount = tokens.filter(isStackedChordToken).length;
+  // Playing-instruction lines such as "C    D    F  C (walk down bass to A)"
+  // start with a chord and stay chord-heavy even with a parenthetical note.
+  if (isStackedChordToken(tokens[0]) && /\(/.test(trimmed)) return false;
+  if (isStackedChordToken(tokens[0]) && chordCount >= Math.ceil(tokens.length / 2)) {
+    return false;
+  }
+  return tokens.some((token) => /[A-Za-z]/.test(token) && !isStackedChordToken(token));
+}
+
+function checkStackedChordLines(filename, content, warnings) {
+  const lines = String(content).split(/\r\n|\r|\n/);
+  let inTab = false;
+  lines.forEach((line, idx) => {
+    if (/\{sot\}/.test(line)) {
+      inTab = true;
+      return;
+    }
+    if (/\{eot\}/.test(line)) {
+      inTab = false;
+      return;
+    }
+    if (inTab) return;
+    if (!isStackedChordLine(line)) return;
+    const next = lines[idx + 1];
+    if (next === undefined || !isStackedLyricLine(next)) return;
+    warnings.push(
+      `${filename}:${idx + 1}: stacked chord-over-lyric lines; inline the chords as [Chord] in the lyric line`,
+    );
+  });
+}
+
+function lintFileWarnings(filename) {
+  const warnings = [];
+  const content = fs.readFileSync(path.join(SHEETS_DIR, filename), 'utf8');
+  checkStackedChordLines(filename, content, warnings);
+  return warnings;
+}
+
 function lintFile(filename) {
   const errors = [];
   const content = fs.readFileSync(path.join(SHEETS_DIR, filename), 'utf8');
@@ -300,6 +455,7 @@ function lintFile(filename) {
   }
 
   checkBridgeBlocks(filename, lines, errors);
+  checkPartialTabBlocks(filename, content, errors);
 
   let inTab = false;
   lines.forEach((line, idx) => {
@@ -339,11 +495,25 @@ function main() {
     const content = fs.readFileSync(path.join(SHEETS_DIR, filename), 'utf8');
     return lintFile(filename).concat(tagCasingErrors(filename, content, canon));
   });
+  const allWarnings = files.flatMap((filename) => lintFileWarnings(filename));
+
+  if (allWarnings.length > 0) {
+    const warningFiles = [...new Set(allWarnings.map((warning) => warning.split(':')[0]))];
+    console.warn(`Lint warnings: ${allWarnings.length} stacked chord-over-lyric line(s) in ${warningFiles.length} legacy sheet(s) (not failing CI):`);
+    warningFiles.forEach((filename) => console.warn(`  ${filename}`));
+    allWarnings.forEach((warning) => console.warn(`  ${warning}`));
+    console.warn('');
+  }
 
   if (allErrors.length > 0) {
     console.error(`Lint failed: ${allErrors.length} issue(s) found across ${files.length} files\n`);
     allErrors.forEach((e) => console.error(`  ${e}`));
     process.exit(1);
+  }
+
+  if (allWarnings.length > 0) {
+    console.log(`Lint passed: ${files.length} files checked, no errors found (${allWarnings.length} warning(s)).`);
+    return;
   }
 
   console.log(`Lint passed: ${files.length} files checked, no issues found.`);
@@ -355,10 +525,13 @@ if (require.main === module) {
 
 module.exports = {
   lintFile,
+  lintFileWarnings,
   listSongFiles,
   FILENAME_RE,
   GENRES,
   checkBridgeBlocks,
+  checkPartialTabBlocks,
+  checkStackedChordLines,
   readSheetMeta,
   isRealCalendarDate,
   checkOptionalMeta,

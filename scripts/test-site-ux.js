@@ -2,7 +2,8 @@
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
 // alphabetical chord-diagram card order, wrapping of long {c:} notes,
-// and responsive song-page / tab layout.
+// responsive song-page / tab layout, and the partial-tab / stacked-chord
+// lint rules.
 'use strict';
 
 const assert = require('assert');
@@ -42,6 +43,9 @@ const {
   canonicalTagSpellings,
   listSongFiles,
   lintFile,
+  lintFileWarnings,
+  checkPartialTabBlocks,
+  checkStackedChordLines,
 } = require('./lint');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -912,6 +916,75 @@ function tabSystemsFromSheet(content) {
   return systems;
 }
 
+function testPartialTabAndStackedChordLint() {
+  const americanGirl = fs.readFileSync(path.join(SHEETS, 'american_girl-tom_petty.chordpro'), 'utf8');
+  assert.deepStrictEqual(
+    lintFile('american_girl-tom_petty.chordpro').filter((message) => /tab system|six strings/i.test(message)),
+    [],
+  );
+  const americanGirlTab = americanGirl.match(/\{sot\}[\s\S]*?\{eot\}/);
+  assert.ok(americanGirlTab, 'American Girl should keep a {sot} tab block');
+  const americanGirlLines = americanGirlTab[0].split(/\r?\n/).filter((line) => /^[eBGDAE]\|/.test(line));
+  assert.deepStrictEqual(americanGirlLines.map((line) => line[0]), ['e', 'B', 'G', 'D', 'A', 'E']);
+  assert.strictEqual(new Set(americanGirlLines.map((line) => line.length)).size, 1);
+  assert.ok(americanGirlLines[5].includes('--3--3--3----3--4----5--5--10-----3--3--3----3--4----5--5---'));
+
+  const partialErrors = [];
+  checkPartialTabBlocks('partial.chordpro', '{sot}\nE--3--3--3----3--4----5--5--10-----\n{eot}\n', partialErrors);
+  assert.strictEqual(partialErrors.length, 1);
+  assert.match(partialErrors[0], /missing string\(s\) e, B, G, D, A/);
+
+  const legendErrors = [];
+  checkPartialTabBlocks(
+    'legend.chordpro',
+    '{sot}\n(4x)\nAm        C        D        F\ne|-----|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|\n{c:legend}\n{eot}\n',
+    legendErrors,
+  );
+  assert.deepStrictEqual(legendErrors, []);
+
+  const unlabeledErrors = [];
+  checkPartialTabBlocks(
+    'unlabeled.chordpro',
+    '{sot}\n|-----2-------|\n|---3---3---3-|\n|-4-------2---|\n{eot}\n',
+    unlabeledErrors,
+  );
+  assert.deepStrictEqual(unlabeledErrors, []);
+
+  const stacked = [];
+  checkStackedChordLines(
+    'stacked.chordpro',
+    'D  A      D/F#  G\nI  have a Maker\n[D]I have a [A]Maker\n',
+    stacked,
+  );
+  assert.strictEqual(stacked.length, 1);
+  assert.match(stacked[0], /stacked\.chordpro:1/);
+
+  const instruction = [];
+  checkStackedChordLines(
+    'instruction.chordpro',
+    'Em   C    D\nC    D    F  C (walk down bass to A)\nThe pathway is broken\n',
+    instruction,
+  );
+  assert.deepStrictEqual(instruction, []);
+
+  const legacy = [
+    'everything-michael_buble.chordpro',
+    'he_know_my_name.chordpro',
+    'if_youre_gone-matchbox_20.chordpro',
+    'landslide-fleetwood_mac.chordpro',
+  ];
+  legacy.forEach((name) => {
+    assert.ok(lintFileWarnings(name).length > 0, `${name} should still warn about stacked chords`);
+    assert.deepStrictEqual(
+      lintFile(name).filter((message) => /stacked chord/i.test(message)),
+      [],
+      `${name} stacked chords must warn, not fail lint`,
+    );
+  });
+  assert.deepStrictEqual(lintFileWarnings('american_girl-tom_petty.chordpro'), []);
+  assert.deepStrictEqual(lintFileWarnings('if_you_want_me_to-ginny_owens.chordpro'), []);
+}
+
 function testBlackbirdSixStringTab() {
   const sheet = fs.readFileSync(path.join(SHEETS, 'blackbird-beatles.chordpro'), 'utf8');
   assert.match(sheet, /all six strings in standard order/);
@@ -1136,6 +1209,7 @@ async function main() {
   testChordTooltipCss();
   testChordTooltipBehavior();
   testChordDiagramOrder();
+  testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   await testCommentQuoteWrapping();
   await testResponsiveSongAndTabLayout();

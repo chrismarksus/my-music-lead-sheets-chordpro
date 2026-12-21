@@ -71,11 +71,28 @@ npm run check
 npm run check-index
 ```
 
+A second CI job, `site`, builds the static site and runs the Chrome-backed UX checks:
+
+```
+npm ci
+npm run build-site
+node scripts/test-site-ux.js
+```
+
+`scripts/test-site-ux.js` launches headless Chrome/Chromium (`CHROME_PATH`, then
+`/usr/bin/google-chrome`, `/usr/local/bin/google-chrome`, `/usr/bin/chromium`, or
+`/usr/bin/chromium-browser`) with `--headless=new --no-sandbox --disable-dev-shm-usage`.
+The `site` job uses Node 22 because that script talks to Chrome over the global
+`WebSocket` API.
+
 `npm run lint` runs [`scripts/lint.js`](scripts/lint.js), which checks every `.chordpro` file in
 `sheets/` against the rules listed in that file's header comment (parse validity,
 required title, banned long-form directives, balanced `{soc}`/`{eoc}` and `{sot}`/`{eot}`
-blocks, balanced chord brackets, snake_case filename, and — only when present —
-`{meta: tags}` / `{meta: played}` values). The rule list lives in one place —
+blocks, balanced chord brackets, snake_case filename, labeled `{sot}` tab systems
+that are missing any of the six standard strings, and — only when present —
+`{meta: tags}` / `{meta: played}` values). Un-inlined stacked chord-over-lyric
+lines are reported as warnings so the four remaining legacy sheets do not fail CI.
+The rule list lives in one place —
 `scripts/lint.js` — rather than being duplicated here, so it can't drift out of sync with
 what the code actually checks.
 
@@ -106,6 +123,8 @@ npm run lint
 npm run check
 npm run generate-index
 npm run check-index
+npm run build-site
+node scripts/test-site-ux.js
 ```
 
 Fix anything they report, then commit.
@@ -138,6 +157,8 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 | `filename must be snake_case` | Rename the file to lowercase, underscore-separated words (hyphen-joined segments are OK for `song-artist` disambiguation). |
 | `{meta: tags ...}` empty, duplicate, or inconsistent casing | List each tag once, non-empty after trimming. Use the casing the message names (for example `LBC`, not `lbc`) so every sheet shares one filter pill. |
 | `invalid played date` or empty `{meta: played ...}` | Use real calendar dates as comma-separated `YYYY-MM-DD` values, such as `2026-12-20` or `2026-12-20, 2027-04-18`. `2026-02-30` is rejected. |
+| `{sot} tab system is missing string(s)` | Rewrite the labeled tab as a full 6-string staff (`e|`, `B|`, `G|`, `D|`, `A|`, `E|`). Unused strings stay as dashed lines. Legend lines and chord-label headers inside the block are fine. |
+| `stacked chord-over-lyric lines` (warning) | Inline the chords as `[Chord]` in the lyric line. This currently warns on four legacy sheets and does not fail CI. |
 | `INDEX.md: missing a row linking to X.chordpro` | Run `npm run generate-index` and commit the result. |
 | `INDEX.md:N: links to X.chordpro, which does not exist` | Run `npm run generate-index` and commit the result — the file it points at is gone or renamed. |
 | `INDEX.md:N: title/artist "..." doesn't match X.chordpro's {t:.../st:...}` | Run `npm run generate-index` and commit the result. |
