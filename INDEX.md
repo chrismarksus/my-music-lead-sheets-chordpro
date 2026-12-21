@@ -1,9 +1,10 @@
 # Song Index
 
-309 songs. Generated from each file's `{t:}`/`{st:}` directives.
+328 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
+| A Nightingale Sang in Berkeley Square | Eric Maschwitz & Manning Sherwin | [a_nightingale_sang_in_berkeley_square.chordpro](sheets/a_nightingale_sang_in_berkeley_square.chordpro) |
 | A Whiter Shade of Pale | Keith Reid and Gary Brooker (Procol Harum) | [whiter_shade_of_pale-procul_harum.chordpro](sheets/whiter_shade_of_pale-procul_harum.chordpro) |
 | All Creatures Of Our God And King |  | [all_creatures.chordpro](sheets/all_creatures.chordpro) |
 | All Heaven Declares |  | [all_heaven_declares.chordpro](sheets/all_heaven_declares.chordpro) |
@@ -21,9 +22,11 @@
 | Another Brick In The Wall, Part 2 | Pink Floyd | [another_brick_in_the_wall-pink_floyd.chordpro](sheets/another_brick_in_the_wall-pink_floyd.chordpro) |
 | Another Drink |  | [another_drink.chordpro](sheets/another_drink.chordpro) |
 | Apostle's Creed |  | [apostles_creed.chordpro](sheets/apostles_creed.chordpro) |
+| Arky Arky | Traditional | [arky_arky.chordpro](sheets/arky_arky.chordpro) |
 | Arms of Love |  | [arms_of_love.chordpro](sheets/arms_of_love.chordpro) |
 | Arms of My Father |  | [arms_of_my_father.chordpro](sheets/arms_of_my_father.chordpro) |
 | As The Deer 2 |  | [as_the_deer_2.chordpro](sheets/as_the_deer_2.chordpro) |
+| Ashokan Farewell | Jay Ungar | [ashokan_farewell-jay_ungar.chordpro](sheets/ashokan_farewell-jay_ungar.chordpro) |
 | At the Cross | Chris Tomlin | [at_the_cross.chordpro](sheets/at_the_cross.chordpro) |
 | Autumn Leaves | Eva Cassidy | [autumn_leaves-eva_cassidy.chordpro](sheets/autumn_leaves-eva_cassidy.chordpro) |
 | Baby It's Cold Outside | Dean Martin | [baby_its_cold_outside-dean_martin.chordpro](sheets/baby_its_cold_outside-dean_martin.chordpro) |
@@ -47,6 +50,7 @@
 | Blessed Is the King | Christian Erickson | [blessed_is_the_king.chordpro](sheets/blessed_is_the_king.chordpro) |
 | Break Dividing Walls |  | [break_dividing_walls.chordpro](sheets/break_dividing_walls.chordpro) |
 | Breathe |  | [breathe.chordpro](sheets/breathe.chordpro) |
+| Breezin' | George Benson | [breezin-george_benson.chordpro](sheets/breezin-george_benson.chordpro) |
 | California Dreamin' | John Phillips | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
 | Cares Chorus |  | [cares_chorus.chordpro](sheets/cares_chorus.chordpro) |
 | Cecilia | Paul Simon | [cecilia-paul_simon.chordpro](sheets/cecilia-paul_simon.chordpro) |
@@ -69,6 +73,7 @@
 | Desperado | Don Henley and Glenn Frey | [desperado-eagles.chordpro](sheets/desperado-eagles.chordpro) |
 | Did You Feel the Mountains |  | [did_you_feel_the_mts.chordpro](sheets/did_you_feel_the_mts.chordpro) |
 | Do They Know Its Christmas | Barenaked Ladies | [do_they_know_its_christmas-barenaked_ladies.chordpro](sheets/do_they_know_its_christmas-barenaked_ladies.chordpro) |
+| Down In My Heart | George Cooke | [down_in_my_heart-george_cooke.chordpro](sheets/down_in_my_heart-george_cooke.chordpro) |
 | Down On The Corner | Creedence Clearwater Revival | [down_on_the_corner-creedence_clearwater_revival.chordpro](sheets/down_on_the_corner-creedence_clearwater_revival.chordpro) |
 | Draw Me Close | Michael W. Smith | [draw_me_close.chordpro](sheets/draw_me_close.chordpro) |
 | Emmanuel | Isaiah 7:14 | [o_come_emmanuel.chordpro](sheets/o_come_emmanuel.chordpro) |
@@ -83,6 +88,7 @@
 | Faithful One |  | [faithful_one.chordpro](sheets/faithful_one.chordpro) |
 | Father of Lights |  | [father_of_lights.chordpro](sheets/father_of_lights.chordpro) |
 | Free Fallin' | Tom Petty | [free_fallin-tom_petty.chordpro](sheets/free_fallin-tom_petty.chordpro) |
+| Fun, Fun, Fun | The Beach Boys | [fun_fun_fun-beach_boys.chordpro](sheets/fun_fun_fun-beach_boys.chordpro) |
 | Gives You Hell | All-American Rejects | [gives_you_hell-all_american_rejects.chordpro](sheets/gives_you_hell-all_american_rejects.chordpro) |
 | Glorify |  | [glorify.chordpro](sheets/glorify.chordpro) |
 | Glory and Honor |  | [glory_and_honor.chordpro](sheets/glory_and_honor.chordpro) |
@@ -93,8 +99,10 @@
 | Grace Dance |  | [grace_dance.chordpro](sheets/grace_dance.chordpro) |
 | Great is Thy Faithfulness | The Worship Initiative, Shane & Shane | [great_is_thy_faithfulness.chordpro](sheets/great_is_thy_faithfulness.chordpro) |
 | Greater Grace |  | [greater_grace.chordpro](sheets/greater_grace.chordpro) |
+| Greensleeves | Traditional | [greensleeves.chordpro](sheets/greensleeves.chordpro) |
 | Hail To The King |  | [hail_to_the_king.chordpro](sheets/hail_to_the_king.chordpro) |
 | Hands of Kindness |  | [hands_of_kindness.chordpro](sheets/hands_of_kindness.chordpro) |
+| Happy Day | Ben Cantelon & Tim Hughes | [happy_day-tim_hughes.chordpro](sheets/happy_day-tim_hughes.chordpro) |
 | Hark, the Herald Angels Sing |  | [hark_the_herald.chordpro](sheets/hark_the_herald.chordpro) |
 | Have Thine Own Way, Lord |  | [have_thine_own_way.chordpro](sheets/have_thine_own_way.chordpro) |
 | He Is Lord |  | [he_is_lord.chordpro](sheets/he_is_lord.chordpro) |
@@ -152,16 +160,20 @@
 | It Is Well With My Soul |  | [it_is_well.chordpro](sheets/it_is_well.chordpro) |
 | It's All About Jesus |  | [its_all_about_jesus.chordpro](sheets/its_all_about_jesus.chordpro) |
 | Its Good To Be King | Tom Petty | [its_good_to_be_king-tom_petty.chordpro](sheets/its_good_to_be_king-tom_petty.chordpro) |
+| Jambalaya (On the Bayou) | Hank Williams | [jambalaya_on_the_bayou-hank_williams.chordpro](sheets/jambalaya_on_the_bayou-hank_williams.chordpro) |
 | Jesus Lead On |  | [jesus_lead_on.chordpro](sheets/jesus_lead_on.chordpro) |
 | Jesus You're Everything |  | [jesus_youre_everything.chordpro](sheets/jesus_youre_everything.chordpro) |
 | Jesus' Blood |  | [jesus_blood.chordpro](sheets/jesus_blood.chordpro) |
 | Joy to the World |  | [to_the_world.chordpro](sheets/to_the_world.chordpro) |
 | Joy to the World | Isaac Watts | [to_the_world_ii.chordpro](sheets/to_the_world_ii.chordpro) |
+| Jump in the Line (Shake, Senora) | Harry Belafonte | [jump_in_the_line-harry_belafonte.chordpro](sheets/jump_in_the_line-harry_belafonte.chordpro) |
 | Just As I Am |  | [just_as_i_am.chordpro](sheets/just_as_i_am.chordpro) |
+| Keep on the Sunny Side | A.P. Carter | [keep_on_the_sunny_side-ap_carter.chordpro](sheets/keep_on_the_sunny_side-ap_carter.chordpro) |
 | King of Saints |  | [king_of_saints.chordpro](sheets/king_of_saints.chordpro) |
 | Lamb of God |  | [fire_of_god.chordpro](sheets/fire_of_god.chordpro) |
 | Landslide | Fleetwood Mac (Stevie Nicks) | [landslide-fleetwood_mac.chordpro](sheets/landslide-fleetwood_mac.chordpro) |
 | Lead Me to the Father |  | [lead_me_to_the_father.chordpro](sheets/lead_me_to_the_father.chordpro) |
+| Leaning on the Everlasting Arms | Anthony J. Showalter & Elisha A. Hoffman | [leaning_on_the_everlasting_arms.chordpro](sheets/leaning_on_the_everlasting_arms.chordpro) |
 | Let Everything That Has Breath | Matt Redman | [everything_that_has_breath-matt_redman.chordpro](sheets/everything_that_has_breath-matt_redman.chordpro) |
 | Let Everything that Has Breath |  | [let_everything_that.chordpro](sheets/let_everything_that.chordpro) |
 | Let It Burn |  | [let_it_burn.chordpro](sheets/let_it_burn.chordpro) |
@@ -209,6 +221,7 @@
 | Old Man | Neil Young | [old_man-neil_young.chordpro](sheets/old_man-neil_young.chordpro) |
 | Old Man 2 | Neil Young | [old_man-neil_young2.chordpro](sheets/old_man-neil_young2.chordpro) |
 | On Jordan's Bank |  | [on_jordans_bank.chordpro](sheets/on_jordans_bank.chordpro) |
+| On Top of Spaghetti | Tom Glazer (Traditional — Tune: On Top of Old Smoky) | [on_top_of_spaghetti.chordpro](sheets/on_top_of_spaghetti.chordpro) |
 | Once Again |  | [once_again.chordpro](sheets/once_again.chordpro) |
 | One Hope |  | [one_hope.chordpro](sheets/one_hope.chordpro) |
 | One Voice |  | [one_voice.chordpro](sheets/one_voice.chordpro) |
@@ -217,6 +230,7 @@
 | Operator (That's Not the Way It Feels) | Jim Croce | [operator-jim_croce.chordpro](sheets/operator-jim_croce.chordpro) |
 | Our God Reigns |  | [our_god_reigns.chordpro](sheets/our_god_reigns.chordpro) |
 | Peace |  | [peace.chordpro](sheets/peace.chordpro) |
+| Peaceful Easy Feeling | Eagles | [peaceful_easy_feeling-eagles.chordpro](sheets/peaceful_easy_feeling-eagles.chordpro) |
 | Pour Out My Heart |  | [pour_out_my_heart.chordpro](sheets/pour_out_my_heart.chordpro) |
 | Pour Out Your Spirit |  | [pour_out_your_spirit.chordpro](sheets/pour_out_your_spirit.chordpro) |
 | Praise Adonai |  | [praise_adonai.chordpro](sheets/praise_adonai.chordpro) |
@@ -231,6 +245,7 @@
 | Resting Place | Isaiah 66:1 | [resting_place.chordpro](sheets/resting_place.chordpro) |
 | Rise Up |  | [rise_up.chordpro](sheets/rise_up.chordpro) |
 | Romans 12:1-2 |  | [romans12_1_2.chordpro](sheets/romans12_1_2.chordpro) |
+| Runaway Train | Soul Asylum | [runaway_train-soul_asylum.chordpro](sheets/runaway_train-soul_asylum.chordpro) |
 | Salvation Belongs to Our God | Revelation 7:10,12 | [salvation_belongs.chordpro](sheets/salvation_belongs.chordpro) |
 | Save Us Oh God | Isaiah 56:7 | [save_us_oh_god.chordpro](sheets/save_us_oh_god.chordpro) |
 | Seek Ye First |  | [seek_ye_first.chordpro](sheets/seek_ye_first.chordpro) |
@@ -238,6 +253,7 @@
 | Shout to the Lord | Hillsong | [shout_to_the_lord.chordpro](sheets/shout_to_the_lord.chordpro) |
 | Shout to the North |  | [shout_to_the_north.chordpro](sheets/shout_to_the_north.chordpro) |
 | Show Your Power |  | [show_your_power.chordpro](sheets/show_your_power.chordpro) |
+| Side By Side | Harry Woods | [side_by_side-harry_woods.chordpro](sheets/side_by_side-harry_woods.chordpro) |
 | Silent Night |  | [silent_night.chordpro](sheets/silent_night.chordpro) |
 | Something | The Beatles | [something-beatles.chordpro](sheets/something-beatles.chordpro) |
 | Spirit of the Sovereign Lord |  | [spirit_of_sovereign.chordpro](sheets/spirit_of_sovereign.chordpro) |
@@ -247,6 +263,7 @@
 | Sweet Mercies |  | [sweet_mercies.chordpro](sheets/sweet_mercies.chordpro) |
 | Sweet Wind |  | [sweet_wind.chordpro](sheets/sweet_wind.chordpro) |
 | Take Me Home |  | [take_me_home.chordpro](sheets/take_me_home.chordpro) |
+| Take Me Home, Country Roads | John Denver | [take_me_home_country_roads-john_denver.chordpro](sheets/take_me_home_country_roads-john_denver.chordpro) |
 | Take Me In |  | [take_me_in.chordpro](sheets/take_me_in.chordpro) |
 | Take My Life |  | [take_my_life.chordpro](sheets/take_my_life.chordpro) |
 | Thank You for Saving Me |  | [thank_you_for_saving_me.chordpro](sheets/thank_you_for_saving_me.chordpro) |
@@ -289,6 +306,7 @@
 | Whatever Is True | Philippians 4:8,9 | [whatever_is_true.chordpro](sheets/whatever_is_true.chordpro) |
 | When I Look into Your Holiness |  | [when_i_look.chordpro](sheets/when_i_look.chordpro) |
 | When I Survey the Wondrous Cross |  | [when_i_survey.chordpro](sheets/when_i_survey.chordpro) |
+| When We All Get to Heaven | Eliza E. Hewitt / Emily D. Wilson | [when_we_all_get_to_heaven.chordpro](sheets/when_we_all_get_to_heaven.chordpro) |
 | Who Is Like Our God? |  | [who_is_like_our_god.chordpro](sheets/who_is_like_our_god.chordpro) |
 | Whom Have I But You |  | [whom_have_i_but_you.chordpro](sheets/whom_have_i_but_you.chordpro) |
 | Will You Worship |  | [will_you_worship.chordpro](sheets/will_you_worship.chordpro) |
@@ -303,6 +321,7 @@
 | You Are Mighty |  | [you_are_mighty.chordpro](sheets/you_are_mighty.chordpro) |
 | You Are My All In All |  | [you_are_my_all_in_all.chordpro](sheets/you_are_my_all_in_all.chordpro) |
 | You Are My King | Chris Tomlin | [you_are_my_king.chordpro](sheets/you_are_my_king.chordpro) |
+| You Are My Sunshine | Jimmie Davis & Charles Mitchell | [you_are_my_sunshine-jimmie_davis.chordpro](sheets/you_are_my_sunshine-jimmie_davis.chordpro) |
 | You Are So Good To Me |  | [you_are_so_good.chordpro](sheets/you_are_so_good.chordpro) |
 | You Are the One I Love |  | [you_are_the_one_i_love.chordpro](sheets/you_are_the_one_i_love.chordpro) |
 | You Are Worthy of My Praise | Sonicflood | [youre_worthy_of_my.chordpro](sheets/youre_worthy_of_my.chordpro) |

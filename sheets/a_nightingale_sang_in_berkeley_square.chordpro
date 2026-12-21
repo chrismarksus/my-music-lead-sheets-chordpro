@@ -1,0 +1,101 @@
+{t:A Nightingale Sang in Berkeley Square}
+{st:Eric Maschwitz & Manning Sherwin}
+{meta: genre Jazz/Standards}
+{meta: tags Lessons}
+{key:C}
+
+{c:Source: scans_2.pdf pages 07-08 (printed lead sheet pages 110-111 with chord diagrams, Additional Lyrics, and 3 handwritten chord diagrams at bottom-left of page 08). Lyric by Eric Maschwitz, Music by Manning Sherwin.}
+{c:Tempo/Feel: Slowly, cut time (2/2). Strum Pattern: 3, 4. Pick Pattern: 1, 3.}
+{c:Chord symbols: printed G°7 is written here as Gdim7. On page 08 system 2 bar 4 ("And"), a handwritten C is written after Am7.}
+{c:Handwritten chord diagrams from page 08 bottom-left (also printed Fm6 on page 07 is xx0111):}
+{define: F#m7b5 base-fret 1 frets 2 3 4 2 5 2}
+{define: Gdim7 base-fret 1 frets x x 2 3 2 3}
+{define: Fm6 base-fret 1 frets 1 3 1 1 3 1}
+
+{c:Verse 1}
+That [Cmaj7]certain [Am7]night, the [Em7]night we [C7]met there was [Fmaj7]magic a[E7]broad in the [Am7]air. [Fm6]There were
+[Cmaj7]angels [G7]dining [C7]at the [Bb7]Ritz, and a [Cmaj7]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7] [Dm7] [G7]
+I [Cmaj7]may be [Am7]right, I [Em7]may be [C7]wrong. But I'm [Fmaj7]perfectly [E7]willing to [Am7]dare [Fm6]that
+[Cmaj7]when you [G7]turn'd and [C7]smiled at [Bb7]me a [Cmaj7]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7] [F#m7b5] [B7]
+
+{c:Bridge 1}
+[E]The moon that lingered [C#m7]over [F#m7]London [B7]town, poor [G#m7]puzzled [Gdim7]moon, he [F#m7]wore a [B7]frown.
+[E]How could he know we [C#m7]two were [F#m7]so in [B7]love. The [G#m7]whole wide [Gdim7]world seemed [Dm7]upside [G7]down.
+
+{c:Verse 2}
+The [Cmaj7]streets of [Am7]town were [Em7]paved with [C7]stars. It was [Fmaj7]such a ro[E7]mantic af[Am7]fair. [C]And as we
+[Cmaj7]kiss'd [G7]and [C7]said "good-[Bb7]night" a [C]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7] [Dm7] [G7]
+{c:1. ending repeats back to Verse for Verse 3 ("How strange it was...")}
+
+{c:Verse 3 (Additional Lyrics)}
+How [Cmaj7]strange it [Am7]was, how [Em7]sweet and [C7]strange. There was [Fmaj7]never a [E7]dream to com[Am7]pare [Fm6]
+With that [Cmaj7]hazy, [G7]crazy [C7]night we [Bb7]met, when a [Cmaj7]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7] [Dm7] [G7]
+This [Cmaj7]heart of [Am7]mine beat [Em7]loud and [C7]fast, like a [Fmaj7]merry-go-[E7]round in a [Am7]fair. [Fm6]
+For we [Cmaj7]were [G7]dancing [C7]cheek to [Bb7]cheek, and a [Cmaj7]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7] [F#m7b5] [B7]
+
+{c:Bridge 2 (Additional Lyrics)}
+When [E]dawn came stealing [C#m7]up all [F#m7]gold and [B7]blue, to in[G#m7]terrupt our [Gdim7]rendez[F#m7]vous, [B7]
+I [E]still remember [C#m7]how you [F#m7]smiled and [B7]said, "Was [G#m7]that a [Gdim7]dream or [Dm7]was it [G7]true?"
+
+{c:Verse 4 & Coda (Additional Lyrics, 2. ending)}
+Our [Cmaj7]homeward [Am7]step was [Em7]just as [C7]light, as [Fmaj7]light as the [E7]tap-dancing [Am7]feet of As[C]taire.
+And [Cmaj7]like an [G7]echo [C7]far a[Bb7]way, a [C]nightingale [Am7]sang in [Dm7]Ber[G7]k'ley [C]Square. [Am7]
+I [Dm7]know, 'cause I [G7]was [Em7b5]there [A7]
+that [Fm6]night in Ber[G7]k'ley [C]Square. [Am7] [Fm6] [C]
+
+{c:Melody Guitar Tab (from standard notation, pages 07-08; open/1st position, frets 0-4)}
+{c:Tab key: (3) = triplet; ~ = held/tied note; r = rest; :| = repeat sign. True guitar octave map: G3=E3, B3=A2, C4=A3, D4=D0, E4=D2, F4=D3, G4=G0, A4=G2, B4=B0, C5=B1.}
+{sot}
+  Verse A1
+       Cmaj7   Am7     Em7     C7          Fmaj7     E7          Am7     Fm6
+                                           (3)       (3)
+e|---|---------------|-------------------|---------------------|----------------|
+B|---|---------------|-------------------|---------------------|0---------------|
+G|---|---------------|-------------------|0--0--0----2--2--2---|---------2---2--|
+D|---|2---2---0---0--|3---3---2----------|---------------------|----------------|
+A|---|---------------|-----------3---3---|---------------------|----------------|
+E|3--|---------------|-------------------|---------------------|----------------|
+  That cer-tain night, the night we met there was mag-ic a-broad in the air. There were
+
+  Cmaj7   G7        C7      Bb7          Cmaj7    Am7      Dm7   G7    C      Am7
+e|-----------------|--------------------|-----------------|-----------|----------|
+B|1-------0--------|--------------------|-----------------|-----------|----------|
+G|----2-------0----|2-------2----0---0--|----0----2-------|-----------|----------|
+D|-----------------|----2---------------|3-----------2--2-|0-----3----|----------|
+A|-----------------|--------------------|-----------------|-----------|3---------|
+E|-----------------|--------------------|-----------------|-----------|----------|
+  an-gels din-ing   at the  Ritz, and a  night-in-gale sang in Ber-k'ley Square.
+{eot}
+
+{sot}
+  Bridge (E major accidentals)
+  E              C#m7        F#m7      B7         G#m7      Gdim7      F#m7     B7
+e|--------------------------|--------------------|--------------------|------------|
+B|--------------------------|0----0--------------|--------------------|------------|
+G|-------------------1---2--|----------1--~1--2--|1----1--------------|------------|
+D|---------1--2---4---------|--------------------|----------4------2--|4----4---2--|
+A|---2--4-------------------|--------------------|--------------------|------------|
+E|--------------------------|--------------------|--------------------|------------|
+  r  The moon that lingered o-ver Lon-don town,   poor puz-zled moon, he wore a frown.
+
+  E              C#m7        F#m7      B7         G#m7      Gdim7      Dm7      G7
+e|--------------------------|--------------------|--------------------|----------------|
+B|--------------------------|0----0--------------|--------------------|----------------|
+G|-------------------1---2--|----------1--~1--2--|1----0----0------0--|2----2---2------|
+D|---------1--2---4---------|--------------------|--------------------|----------------|
+A|---2--4-------------------|--------------------|--------------------|----------------|
+E|--------------------------|--------------------|--------------------|-------------3--|
+  r  How could he know we two were so in love.    The whole wide world seemed up-side down. The
+{eot}
+
+{sot}
+  2. Ending & Coda
+  2. C     Am7    Dm7          G7       Em7b5  A7   Fm6          G7        C     Am7  Fm6  C
+e|--------------|---------------------|-----------|----------------------|-------|----------|
+B|--------------|---------------------|-----------|----------------------|-------|----------|
+G|--------------|----2---0------------|-----------|----0-----------------|-------|----------|
+D|--------------|------------3---2--0-|2----------|---------3---2---0----|-------|----------|
+A|3-------------|---------------------|-----------|--------------------2-|3------|~3--------|
+E|--------------|---------------------|-----------|----------------------|-------|----------|
+  Square.         r  I  know,'cause I was there     r that night in Berk'ley Square.
+{eot}

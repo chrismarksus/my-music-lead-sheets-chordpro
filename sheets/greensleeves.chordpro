@@ -1,0 +1,104 @@
+{t:Greensleeves}
+{st:Traditional}
+{key:Em}
+{meta: genre Folk/Singer-Songwriter}
+{meta: tags Lessons}
+{c:3/4 time — Leisurely}
+{c:Penciled note at top-left: "Key of D? F#, C#" (referring to Dorian C# accidentals in melody); penciled (G) above Chorus bar 2}
+{define: Em base-fret 1 frets 0 2 2 0 0 0}
+{define: D base-fret 1 frets x 0 0 2 3 2}
+{define: Bm base-fret 1 frets x x 4 4 3 2}
+{define: B7 base-fret 1 frets x x 1 2 0 2}
+{define: G base-fret 1 frets 3 2 0 0 0 3}
+
+{c:Verse 1}
+A[Em]las my love you will [D]do me wrong
+If you [Em]cast me off so dis[Bm]courteously
+And [Em]I have loved you so [D]very long
+And de[Em]lighting in [B7]your winning [Em]company
+
+{c:Chorus}
+{soc}
+[G]Greensleeves you were [D]all my joy
+And you [Em]know Greensleeves you were [Bm]my delight
+[G]Greensleeves you're my [D]heart of gold
+No one [Em]else but my [B7]dear Lady [Em]Greensleeves
+{eoc}
+
+{c:Verse 2}
+[Em]I have been ready and [D]at your hand
+For to [Em]grant whatever your [Bm]heart would crave
+And [Em]I have waged both my [D]life and land
+Your dear [Em]love and your [B7]good will to [Em]hold and have
+
+{c:Chorus}
+
+{c:Verse 3}
+[Em]I bought thee kerchers to [D]'dorn thy head
+That were [Em]wrought so fine and so [Bm]gallantly
+I [Em]kept thee well both at [D]board and bed
+Which did [Em]cost my own [B7]purse so well [Em]favoredly
+
+{c:Chorus}
+
+{c:Verse 4}
+[Em]I bought thee petticoats [D]of the best
+With a [Em]cloth so fine and [Bm]soft as might be
+I [Em]gave thee jewels for [D]thine own chest
+And yet [Em]all of this [B7]cost I did [Em]spend on thee
+
+{c:Chorus}
+
+{c:Verse 5}
+[Em]Well I will pray to our [D]God on high
+So that [Em]thou my constancy [Bm]mayest see
+And [Em]that yet once more be[D]fore I die
+Thou so [Em]surely wilt [B7]vouch safe to [Em]love me
+
+{c:Chorus}
+
+{c:Verse 6}
+[Em]Greensleeves now farewell a[D]dieu adieu
+For to [Em]God I pray Him to [Bm]prosper thee
+For [Em]I am still thy [D]one lover true
+Come to [Em]me once a[B7]gain and do [Em]love me
+
+{c:Chorus}
+
+{c:Melody Tab — Verse (Key of Em, 3/4, open position)}
+{sot}
+    Em                      D                       Em                      Bm
+e|--|---------|-------------|---------|-------------|---------|-------------|---------|---------|
+B|--|---------|0----2---0---|---------|-------------|---------|-------------|---------|---------|
+G|--|0-----2--|-------------|2--------|-------------|0--------|-------------|---------|---------|
+D|2-|---------|-------------|------4--|0----2---4---|------2--|2----1---2---|4-----0--|------2--|
+A|--|---------|-------------|---------|-------------|---------|-------------|---------|2--------|
+E|--|---------|-------------|---------|-------------|---------|-------------|---------|---------|
+
+  Em                      D                       Em            B7            Em
+e|---------|--------------|---------|-------------|-------------|-------------|---------|---------|
+B|---------|0----2---0----|---------|-------------|-------------|-------------|---------|---------|
+G|0-----2--|--------------|2--------|-------------|0------------|-------------|---------|---------|
+D|---------|--------------|------4--|0----2---4---|-----4---2---|1--------1---|2-----2--|2--------|
+A|---------|--------------|---------|-------------|-------------|-----4-------|---------|---------|
+E|---------|--------------|---------|-------------|-------------|-------------|---------|---------|
+{eot}
+
+{c:Melody Tab — Chorus (Key of Em, 3/4, open position)}
+{sot}
+  G        (G)            D                       Em                      Bm
+e|---------|--------------|---------|-------------|---------|-------------|---------|---------|
+B|3--------|3----2---0----|---------|-------------|---------|-------------|---------|---------|
+G|---------|--------------|2--------|-------------|0--------|-------------|---------|---------|
+D|---------|--------------|------4--|0----2---4---|------2--|2----1---2---|4-----0--|---------|
+A|---------|--------------|---------|-------------|---------|-------------|---------|2--------|
+E|---------|--------------|---------|-------------|---------|-------------|---------|---------|
+
+  G                       D                       Em            B7            Em
+e|---------|--------------|---------|-------------|-------------|-------------|---------|---------|
+B|3--------|3----2---0----|---------|-------------|-------------|-------------|---------|---------|
+G|---------|--------------|2--------|-------------|0------------|-------------|---------|---------|
+D|---------|--------------|------4--|0----2---4---|-----4---2---|1--------1---|2--------|2--------|
+A|---------|--------------|---------|-------------|-------------|-----4-------|---------|---------|
+E|---------|--------------|---------|-------------|-------------|-------------|---------|---------|
+{eot}
