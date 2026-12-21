@@ -634,10 +634,18 @@ function chromeBinary() {
     process.env.CHROME_PATH,
     '/usr/local/bin/google-chrome',
     '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
   ].filter(Boolean);
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
+  return candidates.find((candidate) => {
+    try {
+      fs.accessSync(candidate, fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }) || null;
 }
 
 function httpGetJson(url) {
@@ -652,15 +660,30 @@ function httpGetJson(url) {
   });
 }
 
-async function waitForDebugger(port) {
-  for (let i = 0; i < 50; i += 1) {
-    try {
-      return await httpGetJson(`http://127.0.0.1:${port}/json/version`);
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+async function waitForDebugger(port, chrome, stderrChunks) {
+  const urls = [
+    `http://127.0.0.1:${port}/json/version`,
+    `http://localhost:${port}/json/version`,
+    `http://[::1]:${port}/json/version`,
+  ];
+  // Cold GitHub-hosted runners can take longer than a few seconds to open
+  // the DevTools port, especially on the first Chrome launch.
+  for (let i = 0; i < 150; i += 1) {
+    if (chrome.exitCode !== null) {
+      const stderr = Buffer.concat(stderrChunks).toString('utf8').trim();
+      throw new Error(`Chrome exited before DevTools started (code ${chrome.exitCode})${stderr ? `: ${stderr}` : ''}`);
     }
+    for (const url of urls) {
+      try {
+        return await httpGetJson(url);
+      } catch {
+        // Chrome may bind IPv4, IPv6, or localhost depending on the runner.
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  throw new Error('Chrome DevTools did not start');
+  const stderr = Buffer.concat(stderrChunks).toString('utf8').trim();
+  throw new Error(`Chrome DevTools did not start${stderr ? `: ${stderr}` : ''}`);
 }
 
 class CdpSession {
@@ -700,17 +723,24 @@ async function withChrome(run) {
   assert.ok(binary, 'Chrome is required to measure rendered comment wrapping');
   const port = unusedPort();
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'site-ux-chrome-'));
+  const stderrChunks = [];
   const chrome = spawn(binary, [
     '--headless=new',
     '--disable-gpu',
     '--no-sandbox',
+    '--disable-setuid-sandbox',
     '--disable-dev-shm-usage',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--remote-debugging-address=127.0.0.1',
     `--remote-debugging-port=${port}`,
+    '--remote-allow-origins=*',
     `--user-data-dir=${userData}`,
     'about:blank',
-  ], { stdio: 'ignore', detached: true });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+  chrome.stderr.on('data', (chunk) => { stderrChunks.push(chunk); });
   try {
-    const version = await waitForDebugger(port);
+    const version = await waitForDebugger(port, chrome, stderrChunks);
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.addEventListener('open', resolve);

@@ -61,5 +61,28 @@ jobs:
           fi
           echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
           "$chrome" --version
+          # Confirm DevTools can bind before the UX script launches Chrome.
+          smoke_dir="$(mktemp -d)"
+          "$chrome" --headless=new --disable-gpu --no-sandbox --disable-setuid-sandbox \
+            --disable-dev-shm-usage --no-first-run --no-default-browser-check \
+            --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 \
+            --user-data-dir="$smoke_dir" about:blank >/tmp/chrome-smoke.log 2>&1 &
+          smoke_pid=$!
+          ready=0
+          for _ in $(seq 1 50); do
+            if curl -sf "http://127.0.0.1:9222/json/version" >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 0.2
+          done
+          kill "$smoke_pid" >/dev/null 2>&1 || true
+          wait "$smoke_pid" >/dev/null 2>&1 || true
+          rm -rf "$smoke_dir"
+          if [ "$ready" -ne 1 ]; then
+            echo "Chrome DevTools smoke check failed" >&2
+            cat /tmp/chrome-smoke.log >&2 || true
+            exit 1
+          fi
       - run: npm run build-site
       - run: node scripts/test-site-ux.js
