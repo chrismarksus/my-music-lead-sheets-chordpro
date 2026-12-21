@@ -16,3 +16,79 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm run check-index
+
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # test-site-ux.js talks Chrome DevTools over the global WebSocket API,
+          # which Node 20 does not enable by default.
+          node-version: '22'
+      - run: npm ci
+      - name: Locate Chrome for site UX tests
+        run: |
+          set -euo pipefail
+          chrome=""
+          for candidate in \
+            "${CHROME_PATH:-}" \
+            /usr/bin/google-chrome \
+            /usr/local/bin/google-chrome \
+            /usr/bin/google-chrome-stable \
+            /usr/bin/chromium \
+            /usr/bin/chromium-browser
+          do
+            if [ -n "$candidate" ] && [ -x "$candidate" ]; then
+              chrome="$candidate"
+              break
+            fi
+          done
+          if [ -z "$chrome" ]; then
+            echo "Chrome/Chromium not found in the default ubuntu-latest paths; installing Chromium."
+            sudo apt-get update
+            sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+            for candidate in /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome; do
+              if [ -x "$candidate" ]; then
+                chrome="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$chrome" ]; then
+            echo "Unable to locate Chrome or Chromium for scripts/test-site-ux.js" >&2
+            exit 1
+          fi
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+          "$chrome" --version
+          # Confirm DevTools can bind before the UX script launches Chrome.
+          smoke_dir="$(mktemp -d)"
+          "$chrome" --headless=new --disable-gpu --no-sandbox --disable-setuid-sandbox \
+            --disable-dev-shm-usage --no-first-run --no-default-browser-check \
+            --remote-debugging-address=127.0.0.1 --remote-debugging-port=9222 \
+            --user-data-dir="$smoke_dir" about:blank >/tmp/chrome-smoke.log 2>&1 &
+          smoke_pid=$!
+          ready=0
+          for _ in $(seq 1 50); do
+            if curl -sf "http://127.0.0.1:9222/json/version" >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 0.2
+          done
+          kill "$smoke_pid" >/dev/null 2>&1 || true
+          wait "$smoke_pid" >/dev/null 2>&1 || true
+          # Chrome can keep the profile directory busy for a moment after exit.
+          # A leftover temp dir must not fail the job under `set -e`.
+          for _ in $(seq 1 10); do
+            rm -rf "$smoke_dir" && break
+            sleep 0.15
+          done
+          rm -rf "$smoke_dir" || true
+          if [ "$ready" -ne 1 ]; then
+            echo "Chrome DevTools smoke check failed" >&2
+            cat /tmp/chrome-smoke.log >&2 || true
+            exit 1
+          fi
+      - run: npm run build-site
+      - run: node scripts/test-site-ux.js

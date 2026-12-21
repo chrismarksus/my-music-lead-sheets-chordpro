@@ -29,7 +29,7 @@ themselves are not licensed for redistribution.
 | `scripts/detect-keys.js` | Infers a likely `{key:}` from each song's chords; writes high-confidence guesses and leaves the rest in a local suggestions file |
 | `scripts/fetch-spotify-links.js` | Looks up a Spotify track match per song into `data/spotify-links.json`, which `build-site.js` uses to add a "Listen on Spotify" link |
 | `scripts/spotify-status-report.js` | Writes a local-only `data/spotify-status.html` maintenance dashboard (coverage, diff vs. the last run, arrangement-pair mismatches) — never published |
-| `.github/workflows/lint.yml` | Runs lint + consistency check + INDEX.md staleness check on every push/PR |
+| `.github/workflows/lint.yml` | Runs lint + consistency check + INDEX.md staleness check, then builds the site and runs `scripts/test-site-ux.js`, on every push/PR |
 | `.github/workflows/lint-autofix.yml` | On push, rewrites long-form directives to short form and commits the fix |
 | `.github/workflows/format-sheets.yml` | Auto-converts `sheets/*.txt` raw pastes to `.chordpro` on push to `master`, committing the result back |
 | `.github/workflows/pages.yml` | Runs lint, consistency, and index checks, then builds the site and deploys it to GitHub Pages on push to `master` |
@@ -42,6 +42,7 @@ npm run lint    # per-file rules
 npm run check   # repo-wide consistency
 npm run check-index   # verifies INDEX.md matches sheets/*.chordpro
 npm run build-site   # renders sheets/ into _site/ for local preview
+node scripts/test-site-ux.js   # site UX checks; needs Chrome/Chromium
 ```
 
 ## Spotify links

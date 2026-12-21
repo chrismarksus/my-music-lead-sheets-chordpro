@@ -2,7 +2,8 @@
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
 // alphabetical chord-diagram card order, wrapping of long {c:} notes,
-// and responsive song-page / tab layout.
+// responsive song-page / tab layout, and the partial-tab / stacked-chord
+// lint rules.
 'use strict';
 
 const assert = require('assert');
@@ -42,6 +43,9 @@ const {
   canonicalTagSpellings,
   listSongFiles,
   lintFile,
+  lintFileWarnings,
+  checkPartialTabBlocks,
+  checkStackedChordLines,
 } = require('./lint');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -630,10 +634,18 @@ function chromeBinary() {
     process.env.CHROME_PATH,
     '/usr/local/bin/google-chrome',
     '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
   ].filter(Boolean);
-  return candidates.find((candidate) => fs.existsSync(candidate)) || null;
+  return candidates.find((candidate) => {
+    try {
+      fs.accessSync(candidate, fs.constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }) || null;
 }
 
 function httpGetJson(url) {
@@ -648,15 +660,30 @@ function httpGetJson(url) {
   });
 }
 
-async function waitForDebugger(port) {
-  for (let i = 0; i < 50; i += 1) {
-    try {
-      return await httpGetJson(`http://127.0.0.1:${port}/json/version`);
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 100));
+async function waitForDebugger(port, chrome, stderrChunks) {
+  const urls = [
+    `http://127.0.0.1:${port}/json/version`,
+    `http://localhost:${port}/json/version`,
+    `http://[::1]:${port}/json/version`,
+  ];
+  // Cold GitHub-hosted runners can take longer than a few seconds to open
+  // the DevTools port, especially on the first Chrome launch.
+  for (let i = 0; i < 150; i += 1) {
+    if (chrome.exitCode !== null) {
+      const stderr = Buffer.concat(stderrChunks).toString('utf8').trim();
+      throw new Error(`Chrome exited before DevTools started (code ${chrome.exitCode})${stderr ? `: ${stderr}` : ''}`);
     }
+    for (const url of urls) {
+      try {
+        return await httpGetJson(url);
+      } catch {
+        // Chrome may bind IPv4, IPv6, or localhost depending on the runner.
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
   }
-  throw new Error('Chrome DevTools did not start');
+  const stderr = Buffer.concat(stderrChunks).toString('utf8').trim();
+  throw new Error(`Chrome DevTools did not start${stderr ? `: ${stderr}` : ''}`);
 }
 
 class CdpSession {
@@ -696,17 +723,24 @@ async function withChrome(run) {
   assert.ok(binary, 'Chrome is required to measure rendered comment wrapping');
   const port = unusedPort();
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'site-ux-chrome-'));
+  const stderrChunks = [];
   const chrome = spawn(binary, [
     '--headless=new',
     '--disable-gpu',
     '--no-sandbox',
+    '--disable-setuid-sandbox',
     '--disable-dev-shm-usage',
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--remote-debugging-address=127.0.0.1',
     `--remote-debugging-port=${port}`,
+    '--remote-allow-origins=*',
     `--user-data-dir=${userData}`,
     'about:blank',
-  ], { stdio: 'ignore', detached: true });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], detached: true });
+  chrome.stderr.on('data', (chunk) => { stderrChunks.push(chunk); });
   try {
-    const version = await waitForDebugger(port);
+    const version = await waitForDebugger(port, chrome, stderrChunks);
     const ws = new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => {
       ws.addEventListener('open', resolve);
@@ -910,6 +944,75 @@ function tabSystemsFromSheet(content) {
     if (current.length) systems.push(current);
   });
   return systems;
+}
+
+function testPartialTabAndStackedChordLint() {
+  const americanGirl = fs.readFileSync(path.join(SHEETS, 'american_girl-tom_petty.chordpro'), 'utf8');
+  assert.deepStrictEqual(
+    lintFile('american_girl-tom_petty.chordpro').filter((message) => /tab system|six strings/i.test(message)),
+    [],
+  );
+  const americanGirlTab = americanGirl.match(/\{sot\}[\s\S]*?\{eot\}/);
+  assert.ok(americanGirlTab, 'American Girl should keep a {sot} tab block');
+  const americanGirlLines = americanGirlTab[0].split(/\r?\n/).filter((line) => /^[eBGDAE]\|/.test(line));
+  assert.deepStrictEqual(americanGirlLines.map((line) => line[0]), ['e', 'B', 'G', 'D', 'A', 'E']);
+  assert.strictEqual(new Set(americanGirlLines.map((line) => line.length)).size, 1);
+  assert.ok(americanGirlLines[5].includes('--3--3--3----3--4----5--5--10-----3--3--3----3--4----5--5---'));
+
+  const partialErrors = [];
+  checkPartialTabBlocks('partial.chordpro', '{sot}\nE--3--3--3----3--4----5--5--10-----\n{eot}\n', partialErrors);
+  assert.strictEqual(partialErrors.length, 1);
+  assert.match(partialErrors[0], /missing string\(s\) e, B, G, D, A/);
+
+  const legendErrors = [];
+  checkPartialTabBlocks(
+    'legend.chordpro',
+    '{sot}\n(4x)\nAm        C        D        F\ne|-----|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|\n{c:legend}\n{eot}\n',
+    legendErrors,
+  );
+  assert.deepStrictEqual(legendErrors, []);
+
+  const unlabeledErrors = [];
+  checkPartialTabBlocks(
+    'unlabeled.chordpro',
+    '{sot}\n|-----2-------|\n|---3---3---3-|\n|-4-------2---|\n{eot}\n',
+    unlabeledErrors,
+  );
+  assert.deepStrictEqual(unlabeledErrors, []);
+
+  const stacked = [];
+  checkStackedChordLines(
+    'stacked.chordpro',
+    'D  A      D/F#  G\nI  have a Maker\n[D]I have a [A]Maker\n',
+    stacked,
+  );
+  assert.strictEqual(stacked.length, 1);
+  assert.match(stacked[0], /stacked\.chordpro:1/);
+
+  const instruction = [];
+  checkStackedChordLines(
+    'instruction.chordpro',
+    'Em   C    D\nC    D    F  C (walk down bass to A)\nThe pathway is broken\n',
+    instruction,
+  );
+  assert.deepStrictEqual(instruction, []);
+
+  const legacy = [
+    'everything-michael_buble.chordpro',
+    'he_know_my_name.chordpro',
+    'if_youre_gone-matchbox_20.chordpro',
+    'landslide-fleetwood_mac.chordpro',
+  ];
+  legacy.forEach((name) => {
+    assert.ok(lintFileWarnings(name).length > 0, `${name} should still warn about stacked chords`);
+    assert.deepStrictEqual(
+      lintFile(name).filter((message) => /stacked chord/i.test(message)),
+      [],
+      `${name} stacked chords must warn, not fail lint`,
+    );
+  });
+  assert.deepStrictEqual(lintFileWarnings('american_girl-tom_petty.chordpro'), []);
+  assert.deepStrictEqual(lintFileWarnings('if_you_want_me_to-ginny_owens.chordpro'), []);
 }
 
 function testBlackbirdSixStringTab() {
@@ -1136,6 +1239,7 @@ async function main() {
   testChordTooltipCss();
   testChordTooltipBehavior();
   testChordDiagramOrder();
+  testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   await testCommentQuoteWrapping();
   await testResponsiveSongAndTabLayout();
