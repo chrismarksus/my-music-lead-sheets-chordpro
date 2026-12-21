@@ -1,4 +1,17 @@
 {
+  "a_nightingale_sang_in_berkeley_square.chordpro": {
+    "title": "A Nightingale Sang in Berkeley Square",
+    "artist": "Eric Maschwitz & Manning Sherwin",
+    "confidence": "high",
+    "track": {
+      "name": "A Nightingale Sang in Berkeley Square",
+      "artists": [
+        "Vera Lynn"
+      ],
+      "url": "https://open.spotify.com/track/174evk10Cte8i1PBkcWT7b",
+      "id": "174evk10Cte8i1PBkcWT7b"
+    }
+  },
   "all_i_have_to_do_is_dream-everly_brothers.chordpro": {
     "title": "All I have to do is dream",
     "artist": "Everly Brothers",
@@ -51,6 +64,19 @@
       "id": "5QJWFrY960z8fEE9WA6FdY"
     }
   },
+  "and_i_love_her-beatles.chordpro": {
+    "title": "And I Love Her",
+    "artist": "John Lennon and Paul McCartney",
+    "confidence": "high",
+    "track": {
+      "name": "And I Love Her - Remastered 2009",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/5BZshzyuOfIGxmVt6RK7vn",
+      "id": "5BZshzyuOfIGxmVt6RK7vn"
+    }
+  },
   "annies_song-john_denver.chordpro": {
     "title": "Annie's Song",
     "artist": "John Denver",
@@ -75,6 +101,38 @@
       ],
       "url": "https://open.spotify.com/track/4gMgiXfqyzZLMhsksGmbQV",
       "id": "4gMgiXfqyzZLMhsksGmbQV"
+    }
+  },
+  "arky_arky.chordpro": {
+    "title": "Arky Arky",
+    "artist": "Traditional",
+    "confidence": "high",
+    "track": {
+      "name": "Arky Arky",
+      "artists": [
+        "Psalty",
+        "Ernie Rettino",
+        "Debby Kerner Rettino"
+      ],
+      "url": "https://open.spotify.com/track/2GT7Eu1NLv3HGikhDMZHdu",
+      "id": "2GT7Eu1NLv3HGikhDMZHdu"
+    }
+  },
+  "ashokan_farewell-jay_ungar.chordpro": {
+    "title": "Ashokan Farewell",
+    "artist": "Jay Ungar",
+    "confidence": "high",
+    "track": {
+      "name": "Ashokan Farewell",
+      "artists": [
+        "Jay Ungar",
+        "Evan Stover",
+        "Matt Glaser",
+        "Molly Mason",
+        "Russ Barenberg"
+      ],
+      "url": "https://open.spotify.com/track/2VjV3PRfThNjqmQg2Y8g4j",
+      "id": "2VjV3PRfThNjqmQg2Y8g4j"
     }
   },
   "at_the_cross.chordpro": {
@@ -155,6 +213,19 @@
       "id": "20OFwXhEXf12DzwXmaV7fj"
     }
   },
+  "because_he_lives-bill_and_gloria_gaither.chordpro": {
+    "title": "Because He Lives",
+    "artist": "Bill and Gloria Gaither",
+    "confidence": "high",
+    "track": {
+      "name": "Because He Lives",
+      "artists": [
+        "Bill Gaither Trio"
+      ],
+      "url": "https://open.spotify.com/track/4Z5jTedvQu3ywAXXecHSIS",
+      "id": "4Z5jTedvQu3ywAXXecHSIS"
+    }
+  },
   "behold_him.chordpro": {
     "title": "Behold Him",
     "artist": "Paul Baloche | Mitch Wong",
@@ -167,6 +238,32 @@
       ],
       "url": "https://open.spotify.com/track/1ViwXGUCiq9LqkZMfpGw97",
       "id": "1ViwXGUCiq9LqkZMfpGw97"
+    }
+  },
+  "besame_mucho.chordpro": {
+    "title": "Besame Mucho (Kiss Me Much)",
+    "artist": "Carlos Velazquez",
+    "confidence": "high",
+    "track": {
+      "name": "Besame Mucho",
+      "artists": [
+        "Los Panchos"
+      ],
+      "url": "https://open.spotify.com/track/4YCu4wGVxPxTeJgBSiZo1S",
+      "id": "4YCu4wGVxPxTeJgBSiZo1S"
+    }
+  },
+  "blackbird-beatles.chordpro": {
+    "title": "Blackbird",
+    "artist": "The Beatles",
+    "confidence": "high",
+    "track": {
+      "name": "Blackbird - Remastered 2009",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/5jgFfDIR6FR0gvlA56Nakr",
+      "id": "5jgFfDIR6FR0gvlA56Nakr"
     }
   },
   "blessed_be_the_name2.chordpro": {
@@ -193,6 +290,58 @@
       ],
       "url": "https://open.spotify.com/track/51ndwDACfzlvfOYnwp4ryn",
       "id": "51ndwDACfzlvfOYnwp4ryn"
+    }
+  },
+  "books_of_the_new_testament-susan_nipp.chordpro": {
+    "title": "Books of the New Testament",
+    "artist": "Susan Nipp",
+    "confidence": "high",
+    "track": {
+      "name": "Books of the New Testament",
+      "artists": [
+        "Wee Sing"
+      ],
+      "url": "https://open.spotify.com/track/1GMaoUdy31yQluRBCkXW0a",
+      "id": "1GMaoUdy31yQluRBCkXW0a"
+    }
+  },
+  "books_of_the_old_testament-susan_nipp.chordpro": {
+    "title": "Books of the Old Testament",
+    "artist": "Susan Nipp",
+    "confidence": "high",
+    "track": {
+      "name": "Books of the Old Testament",
+      "artists": [
+        "Wee Sing"
+      ],
+      "url": "https://open.spotify.com/track/4O61cxANN1TbBhXXCTVpov",
+      "id": "4O61cxANN1TbBhXXCTVpov"
+    }
+  },
+  "breezin-george_benson.chordpro": {
+    "title": "Breezin'",
+    "artist": "George Benson",
+    "confidence": "high",
+    "track": {
+      "name": "Breezin'",
+      "artists": [
+        "George Benson"
+      ],
+      "url": "https://open.spotify.com/track/1trZ66plu3Sq9dz8VbMDRj",
+      "id": "1trZ66plu3Sq9dz8VbMDRj"
+    }
+  },
+  "california_dreamin.chordpro": {
+    "title": "California Dreamin'",
+    "artist": "John Phillips",
+    "confidence": "high",
+    "track": {
+      "name": "California Dreamin'",
+      "artists": [
+        "The Mamas & The Papas"
+      ],
+      "url": "https://open.spotify.com/track/63rva3TBizr6x1Yp5uwKfD",
+      "id": "63rva3TBizr6x1Yp5uwKfD"
     }
   },
   "cecilia-paul_simon.chordpro": {
@@ -300,6 +449,19 @@
       "id": "3hNUYt4dMM9RhcWmty8oKF"
     }
   },
+  "desperado-eagles.chordpro": {
+    "title": "Desperado",
+    "artist": "Don Henley and Glenn Frey",
+    "confidence": "high",
+    "track": {
+      "name": "Desperado",
+      "artists": [
+        "Eagles"
+      ],
+      "url": "https://open.spotify.com/track/4kzfO6fikqJn9eIFnMsTWL",
+      "id": "4kzfO6fikqJn9eIFnMsTWL"
+    }
+  },
   "do_they_know_its_christmas-barenaked_ladies.chordpro": {
     "title": "Do They Know Its Christmas",
     "artist": "Barenaked Ladies",
@@ -311,6 +473,19 @@
       ],
       "url": "https://open.spotify.com/track/688QI9OZkxJqbo2ddLEomb",
       "id": "688QI9OZkxJqbo2ddLEomb"
+    }
+  },
+  "down_in_my_heart-george_cooke.chordpro": {
+    "title": "Down In My Heart",
+    "artist": "George Cooke",
+    "confidence": "high",
+    "track": {
+      "name": "Down In My Heart",
+      "artists": [
+        "Cedarmont Kids"
+      ],
+      "url": "https://open.spotify.com/track/01PpCuYOsiL6R4iV5Nj6b9",
+      "id": "01PpCuYOsiL6R4iV5Nj6b9"
     }
   },
   "down_on_the_corner-creedence_clearwater_revival.chordpro": {
@@ -350,6 +525,19 @@
       ],
       "url": "https://open.spotify.com/track/5qaSekPPKHIEA1Yn0qkCaC",
       "id": "5qaSekPPKHIEA1Yn0qkCaC"
+    }
+  },
+  "everybodys_waitin_for_the_man_with_the_bag-kay_starr.chordpro": {
+    "title": "Everybody's Waitin' for the Man with the Bag",
+    "artist": "Kay Starr",
+    "confidence": "high",
+    "track": {
+      "name": "(Everbody's Waiting For) The Man with the Bag",
+      "artists": [
+        "Kay Starr"
+      ],
+      "url": "https://open.spotify.com/track/1I8vKkwyXqt30qLp9nsAv1",
+      "id": "1I8vKkwyXqt30qLp9nsAv1"
     }
   },
   "everything-michael_buble.chordpro": {
@@ -404,6 +592,32 @@
       "id": "5tVA6TkbaAH9QMITTQRrNv"
     }
   },
+  "fun_fun_fun-beach_boys.chordpro": {
+    "title": "Fun, Fun, Fun",
+    "artist": "The Beach Boys",
+    "confidence": "high",
+    "track": {
+      "name": "Fun, Fun, Fun",
+      "artists": [
+        "The Beach Boys"
+      ],
+      "url": "https://open.spotify.com/track/4k2W05Apxedv66FNVofHVi",
+      "id": "4k2W05Apxedv66FNVofHVi"
+    }
+  },
+  "gives_you_hell-all_american_rejects.chordpro": {
+    "title": "Gives You Hell",
+    "artist": "All-American Rejects",
+    "confidence": "high",
+    "track": {
+      "name": "Gives You Hell",
+      "artists": [
+        "The All-American Rejects"
+      ],
+      "url": "https://open.spotify.com/track/5c9HxU0K7I6GwYYDR5W9Lm",
+      "id": "5c9HxU0K7I6GwYYDR5W9Lm"
+    }
+  },
   "go_tell_it_on_the_mountain.chordpro": {
     "title": "Go Tell It On The Mountain",
     "artist": "Traditional African-American Spiritual",
@@ -446,6 +660,33 @@
       ],
       "url": "https://open.spotify.com/track/73ZGW3v5caUFBsHSkQQfpX",
       "id": "73ZGW3v5caUFBsHSkQQfpX"
+    }
+  },
+  "greensleeves.chordpro": {
+    "title": "Greensleeves",
+    "artist": "Traditional",
+    "confidence": "high",
+    "track": {
+      "name": "Greensleeves",
+      "artists": [
+        "Traditional",
+        "Loreena McKennitt"
+      ],
+      "url": "https://open.spotify.com/track/3v7pSudS0HMbDyyErb6nVM",
+      "id": "3v7pSudS0HMbDyyErb6nVM"
+    }
+  },
+  "happy_day-tim_hughes.chordpro": {
+    "title": "Happy Day",
+    "artist": "Ben Cantelon & Tim Hughes",
+    "confidence": "high",
+    "track": {
+      "name": "Happy Day",
+      "artists": [
+        "Tim Hughes"
+      ],
+      "url": "https://open.spotify.com/track/4ecW1dObdUvi7j3kfv4RKx",
+      "id": "4ecW1dObdUvi7j3kfv4RKx"
     }
   },
   "he_know_my_name.chordpro": {
@@ -512,6 +753,19 @@
       ],
       "url": "https://open.spotify.com/track/0au5u99zsQ6yunHfywDX8a",
       "id": "0au5u99zsQ6yunHfywDX8a"
+    }
+  },
+  "hey_soul_sister-train.chordpro": {
+    "title": "Hey Soul Sister",
+    "artist": "Train",
+    "confidence": "high",
+    "track": {
+      "name": "Hey, Soul Sister",
+      "artists": [
+        "Train"
+      ],
+      "url": "https://open.spotify.com/track/5i0eU4qWEhgsDcG6xO5yvy",
+      "id": "5i0eU4qWEhgsDcG6xO5yvy"
     }
   },
   "his_banner_over_me.chordpro": {
@@ -623,6 +877,20 @@
       "id": "7BY005dacJkbO6EPiOh2wb"
     }
   },
+  "how_insensitive.chordpro": {
+    "title": "How Insensitive",
+    "artist": "Antonio Carlos Jobim | English words by Norman Gimbel",
+    "confidence": "high",
+    "track": {
+      "name": "How Insensitive (Insensatez)",
+      "artists": [
+        "Frank Sinatra",
+        "Antônio Carlos Jobim"
+      ],
+      "url": "https://open.spotify.com/track/5fx6mdBUr9TLvLlyo8Biol",
+      "id": "5fx6mdBUr9TLvLlyo8Biol"
+    }
+  },
   "hungry.chordpro": {
     "title": "Hungry",
     "artist": "Kathryn Scott",
@@ -636,6 +904,19 @@
       ],
       "url": "https://open.spotify.com/track/3GkIK5Vpqx0f59P3iNtowe",
       "id": "3GkIK5Vpqx0f59P3iNtowe"
+    }
+  },
+  "i_cant_get_started.chordpro": {
+    "title": "I Can't Get Started",
+    "artist": "Vernon Duke | Ira Gershwin",
+    "confidence": "high",
+    "track": {
+      "name": "I Can't Get Started",
+      "artists": [
+        "Bunny Berigan"
+      ],
+      "url": "https://open.spotify.com/track/57vc0d1qje60EfNCELhUai",
+      "id": "57vc0d1qje60EfNCELhUai"
     }
   },
   "i_give_thanks.chordpro": {
@@ -695,6 +976,60 @@
     "artist": "Tom Petty",
     "confidence": "error"
   },
+  "jambalaya_on_the_bayou-hank_williams.chordpro": {
+    "title": "Jambalaya (On the Bayou)",
+    "artist": "Hank Williams",
+    "confidence": "high",
+    "track": {
+      "name": "Jambalaya (On The Bayou)",
+      "artists": [
+        "Hank Williams"
+      ],
+      "url": "https://open.spotify.com/track/2KJOfVTxWkbtRMGByeEQ7V",
+      "id": "2KJOfVTxWkbtRMGByeEQ7V"
+    }
+  },
+  "jessica-allman_brothers_band.chordpro": {
+    "title": "Jessica",
+    "artist": "The Allman Brothers Band",
+    "confidence": "high",
+    "track": {
+      "name": "Jessica - Unedited Version",
+      "artists": [
+        "Allman Brothers Band"
+      ],
+      "url": "https://open.spotify.com/track/7tNRgEkvJC7OzGlj4Eh0fu",
+      "id": "7tNRgEkvJC7OzGlj4Eh0fu"
+    }
+  },
+  "jump_in_the_line-harry_belafonte.chordpro": {
+    "title": "Jump in the Line (Shake, Senora)",
+    "artist": "Harry Belafonte",
+    "confidence": "high",
+    "track": {
+      "name": "Jump in the Line",
+      "artists": [
+        "Harry Belafonte"
+      ],
+      "url": "https://open.spotify.com/track/1zW2csx1vVJrKfvDrFQNVt",
+      "id": "1zW2csx1vVJrKfvDrFQNVt"
+    }
+  },
+  "keep_on_the_sunny_side-ap_carter.chordpro": {
+    "title": "Keep on the Sunny Side",
+    "artist": "A.P. Carter",
+    "confidence": "high",
+    "track": {
+      "name": "Keep On The Sunny Side",
+      "artists": [
+        "A. P. Carter",
+        "Sara Carter",
+        "Mother Maybelle Carter"
+      ],
+      "url": "https://open.spotify.com/track/3KV3LBssAzRzpONd8VXTOX",
+      "id": "3KV3LBssAzRzpONd8VXTOX"
+    }
+  },
   "landslide-fleetwood_mac.chordpro": {
     "title": "Landslide",
     "artist": "Fleetwood Mac (Stevie Nicks)",
@@ -706,6 +1041,20 @@
       ],
       "url": "https://open.spotify.com/track/5ihS6UUlyQAfmp48eSkxuQ",
       "id": "5ihS6UUlyQAfmp48eSkxuQ"
+    }
+  },
+  "leaning_on_the_everlasting_arms.chordpro": {
+    "title": "Leaning on the Everlasting Arms",
+    "artist": "Anthony J. Showalter & Elisha A. Hoffman",
+    "confidence": "high",
+    "track": {
+      "name": "Leaning On The Everlasting Arms",
+      "artists": [
+        "Selah",
+        "Ron Block"
+      ],
+      "url": "https://open.spotify.com/track/1hpq6cKhTW76rmxpbdijle",
+      "id": "1hpq6cKhTW76rmxpbdijle"
     }
   },
   "let_my_words_be_few.chordpro": {
@@ -745,6 +1094,58 @@
       ],
       "url": "https://open.spotify.com/track/6obkbpih6pYSgjPyoI75Xp",
       "id": "6obkbpih6pYSgjPyoI75Xp"
+    }
+  },
+  "love_is_all_around-the_troggs.chordpro": {
+    "title": "Love Is All Around",
+    "artist": "The Troggs",
+    "confidence": "high",
+    "track": {
+      "name": "Love Is All Around",
+      "artists": [
+        "The Troggs"
+      ],
+      "url": "https://open.spotify.com/track/59cnwDmxVG7Bz8PqbBa98N",
+      "id": "59cnwDmxVG7Bz8PqbBa98N"
+    }
+  },
+  "lyin_eyes-eagles.chordpro": {
+    "title": "Lyin' Eyes",
+    "artist": "Eagles",
+    "confidence": "high",
+    "track": {
+      "name": "Lyin' Eyes - 2013 Remaster",
+      "artists": [
+        "Eagles"
+      ],
+      "url": "https://open.spotify.com/track/5lQKRR3MdJLtAwNBiT8Cq0",
+      "id": "5lQKRR3MdJLtAwNBiT8Cq0"
+    }
+  },
+  "mexican_hat_dance.chordpro": {
+    "title": "Mexican Hat Dance",
+    "artist": "Traditional (arr. J. Latulippe)",
+    "confidence": "high",
+    "track": {
+      "name": "Mexican Hat Dance",
+      "artists": [
+        "Mariachi Nuevo Tecalitlán"
+      ],
+      "url": "https://open.spotify.com/track/1uwVLZnbFvvfuiuY3TTPdC",
+      "id": "1uwVLZnbFvvfuiuY3TTPdC"
+    }
+  },
+  "moon_dance-van_morrison.chordpro": {
+    "title": "Moon Dance",
+    "artist": "Van Morrison",
+    "confidence": "high",
+    "track": {
+      "name": "Moondance",
+      "artists": [
+        "Van Morrison"
+      ],
+      "url": "https://open.spotify.com/track/6tQauxyz4MmRbSH51nb9BI",
+      "id": "6tQauxyz4MmRbSH51nb9BI"
     }
   },
   "mr_tambourine_man-bob_dylan.chordpro": {
@@ -812,6 +1213,58 @@
       "id": "16XeptMdlJTWWeIrwEAOvv"
     }
   },
+  "on_top_of_spaghetti.chordpro": {
+    "title": "On Top of Spaghetti",
+    "artist": "Tom Glazer (Traditional — Tune: On Top of Old Smoky)",
+    "confidence": "high",
+    "track": {
+      "name": "On Top of Spaghetti",
+      "artists": [
+        "Tom Glazer"
+      ],
+      "url": "https://open.spotify.com/track/4EHUMSyDF31BpG3QY81Ymo",
+      "id": "4EHUMSyDF31BpG3QY81Ymo"
+    }
+  },
+  "operator-jim_croce.chordpro": {
+    "title": "Operator (That's Not the Way It Feels)",
+    "artist": "Jim Croce",
+    "confidence": "high",
+    "track": {
+      "name": "Operator (That's Not the Way It Feels)",
+      "artists": [
+        "Jim Croce"
+      ],
+      "url": "https://open.spotify.com/track/3NJzkMApQqAudLSgYb5Bz2",
+      "id": "3NJzkMApQqAudLSgYb5Bz2"
+    }
+  },
+  "over_the_rainbow-harold_arlen.chordpro": {
+    "title": "Over The Rainbow",
+    "artist": "Harold Arlen / E. Y. Harburg",
+    "confidence": "high",
+    "track": {
+      "name": "Over the Rainbow",
+      "artists": [
+        "Judy Garland"
+      ],
+      "url": "https://open.spotify.com/track/0BX8gWrZF2N694qaRhgFMQ",
+      "id": "0BX8gWrZF2N694qaRhgFMQ"
+    }
+  },
+  "peaceful_easy_feeling-eagles.chordpro": {
+    "title": "Peaceful Easy Feeling",
+    "artist": "Eagles",
+    "confidence": "high",
+    "track": {
+      "name": "Peaceful Easy Feeling",
+      "artists": [
+        "Eagles"
+      ],
+      "url": "https://open.spotify.com/track/2nyY2zWOVZ5OwxsbyOIqZb",
+      "id": "2nyY2zWOVZ5OwxsbyOIqZb"
+    }
+  },
   "proud_mary-creedence_clearwater_revival.chordpro": {
     "title": "Proud Mary",
     "artist": "Creedence Clearwater Revival",
@@ -853,6 +1306,19 @@
       "id": "1MtVwuIV4vdHMgiblwknAf"
     }
   },
+  "reach_out_ill_be_there-four_tops.chordpro": {
+    "title": "Reach Out I'll Be There",
+    "artist": "Four Tops",
+    "confidence": "high",
+    "track": {
+      "name": "Reach Out I'll Be There",
+      "artists": [
+        "Four Tops"
+      ],
+      "url": "https://open.spotify.com/track/7vTm71wS5n2eBWZV04ShuG",
+      "id": "7vTm71wS5n2eBWZV04ShuG"
+    }
+  },
   "remember_mercy.chordpro": {
     "title": "Remember Mercy",
     "artist": "Habakkuk 3:2",
@@ -877,6 +1343,19 @@
       ],
       "url": "https://open.spotify.com/track/3FScJo2IwVqK6erOBDKAqH",
       "id": "3FScJo2IwVqK6erOBDKAqH"
+    }
+  },
+  "runaway_train-soul_asylum.chordpro": {
+    "title": "Runaway Train",
+    "artist": "Soul Asylum",
+    "confidence": "high",
+    "track": {
+      "name": "Runaway Train",
+      "artists": [
+        "Soul Asylum"
+      ],
+      "url": "https://open.spotify.com/track/53fLfS3VDTXbC9vTK4wOK3",
+      "id": "53fLfS3VDTXbC9vTK4wOK3"
     }
   },
   "salvation_belongs.chordpro": {
@@ -932,6 +1411,32 @@
       "id": "5Kn4e7PIRFde4VIDUKRWyz"
     }
   },
+  "side_by_side-harry_woods.chordpro": {
+    "title": "Side By Side",
+    "artist": "Harry Woods",
+    "confidence": "high",
+    "track": {
+      "name": "Side By Side",
+      "artists": [
+        "Kay Starr"
+      ],
+      "url": "https://open.spotify.com/track/6GLm49BXDZ7YMCPnnTCcFM",
+      "id": "6GLm49BXDZ7YMCPnnTCcFM"
+    }
+  },
+  "something-beatles.chordpro": {
+    "title": "Something",
+    "artist": "The Beatles",
+    "confidence": "high",
+    "track": {
+      "name": "Something - Remastered 2009",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/0pNeVovbiZHkulpGeOx1Gj",
+      "id": "0pNeVovbiZHkulpGeOx1Gj"
+    }
+  },
   "sunday_bloody_sunday-u2.chordpro": {
     "title": "Sunday Bloody Sunday",
     "artist": "U2",
@@ -943,6 +1448,19 @@
       ],
       "url": "https://open.spotify.com/track/6C4LXC9UFH1IKiHYOp0BiJ",
       "id": "6C4LXC9UFH1IKiHYOp0BiJ"
+    }
+  },
+  "take_me_home_country_roads-john_denver.chordpro": {
+    "title": "Take Me Home, Country Roads",
+    "artist": "John Denver",
+    "confidence": "high",
+    "track": {
+      "name": "Take Me Home, Country Roads",
+      "artists": [
+        "John Denver"
+      ],
+      "url": "https://open.spotify.com/track/1wHtNNUcCYfCl7UEEzgm7H",
+      "id": "1wHtNNUcCYfCl7UEEzgm7H"
     }
   },
   "the_heart_of_worship.chordpro": {
@@ -982,6 +1500,19 @@
       ],
       "url": "https://open.spotify.com/track/5HjviQMuDBIvcyNXJtka23",
       "id": "5HjviQMuDBIvcyNXJtka23"
+    }
+  },
+  "there_she_goes-sixpence_none_the_richer.chordpro": {
+    "title": "There She Goes",
+    "artist": "Sixpence None the Richer",
+    "confidence": "high",
+    "track": {
+      "name": "There She Goes",
+      "artists": [
+        "Sixpence None The Richer"
+      ],
+      "url": "https://open.spotify.com/track/43z6scIZU2QcEieMQFAJRG",
+      "id": "43z6scIZU2QcEieMQFAJRG"
     }
   },
   "theyll_know_we_are_christians-jars_of_clay.chordpro": {
@@ -1066,6 +1597,19 @@
       "id": "0oerlffJSzhRVvtDfLcp3N"
     }
   },
+  "we_can_work_it_out-beatles.chordpro": {
+    "title": "We Can Work It Out",
+    "artist": "The Beatles",
+    "confidence": "high",
+    "track": {
+      "name": "We Can Work It Out - Remastered",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/3kEGnFqRfa5Ofhayh5LeWP",
+      "id": "3kEGnFqRfa5Ofhayh5LeWP"
+    }
+  },
   "we_fall_down.chordpro": {
     "title": "We Fall Down",
     "artist": "Chris Tomlin",
@@ -1133,6 +1677,19 @@
       "id": "0mfefvZssk7KnJVemIiqSi"
     }
   },
+  "when_we_all_get_to_heaven.chordpro": {
+    "title": "When We All Get to Heaven",
+    "artist": "Eliza E. Hewitt / Emily D. Wilson",
+    "confidence": "high",
+    "track": {
+      "name": "When We All Get to Heaven",
+      "artists": [
+        "The Blackwood Brothers Quartet"
+      ],
+      "url": "https://open.spotify.com/track/3uaGuMHDIlIkEQex5pedjw",
+      "id": "3uaGuMHDIlIkEQex5pedjw"
+    }
+  },
   "whiter_shade_of_pale-procul_harum.chordpro": {
     "title": "A Whiter Shade of Pale",
     "artist": "Keith Reid and Gary Brooker (Procol Harum)",
@@ -1183,6 +1740,32 @@
       ],
       "url": "https://open.spotify.com/track/4LEGdbJ3sb6P1IAMfOBrEN",
       "id": "4LEGdbJ3sb6P1IAMfOBrEN"
+    }
+  },
+  "you_are_my_sunshine-jimmie_davis.chordpro": {
+    "title": "You Are My Sunshine",
+    "artist": "Jimmie Davis & Charles Mitchell",
+    "confidence": "high",
+    "track": {
+      "name": "You Are My Sunshine",
+      "artists": [
+        "Jimmie Davis"
+      ],
+      "url": "https://open.spotify.com/track/2CXLxbpvWnAdtCCZ9QG77s",
+      "id": "2CXLxbpvWnAdtCCZ9QG77s"
+    }
+  },
+  "you_got_it-roy_orbison.chordpro": {
+    "title": "You Got It",
+    "artist": "Roy Orbison",
+    "confidence": "high",
+    "track": {
+      "name": "You Got It",
+      "artists": [
+        "Roy Orbison"
+      ],
+      "url": "https://open.spotify.com/track/6r20M5DWYdIoCDmDViBxuz",
+      "id": "6r20M5DWYdIoCDmDViBxuz"
     }
   },
   "youre_worthy_of_my.chordpro": {
