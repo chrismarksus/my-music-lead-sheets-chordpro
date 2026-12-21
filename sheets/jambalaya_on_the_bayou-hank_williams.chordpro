@@ -1,0 +1,65 @@
+{t:Jambalaya (On the Bayou)}
+{st:Hank Williams}
+{meta: genre Country}
+{meta: tags Lessons}
+{key:C}
+
+{c:Source: scans_2.pdf page 10 (handwritten melody notation + 5th-position guitar tab + C major scale fretboard diagram; scanned upside down, rotated 180 deg upright). Written title: "JAMBALAY. ON THE BAYOU BY HANK WILLIAMS".}
+{c:Time signature: cut time (2/2). Key of C. Teacher note: "* GET THE FEEL FOR THE MELODY - STOP READING, START FEELING IT."}
+{c:Fretboard diagram (5th position, neck markers at frets 5, 7, 9, 12): C major scale built around Pentatonic Position 1 at fret 5. Filled dots = pentatonic notes (E: 5,8; A: 5,7; D: 5,7; G: 5,7; B: 5,8; e: 5,8). Open circles = added diatonic notes B and F (E: 7; A: 8; G: 4; B: 6; e: 7).}
+
+{c:Verse / Chorus}
+Goodby [C]Joe, me gotta go, me oh [G7]my oh
+Me gotta go pole my pirogue down the [C]bayou
+My Yvonne, the sweetest one, me oh [G7]my oh
+Son of a gun, we'll have big fun on the [C]bayou
+
+{c:5th-Position Melody Guitar Tab (from handwritten TAB, page 10)}
+{c:Tab key: ~ = held/tied note; (4) = optional/tied note; r = rest; ||: = repeat start.}
+{sot}
+  (pickup)   C                                    G7
+e|---------||------------------|-----------------|------------|
+B|---------||------------------|-----------------|------------|
+G|---------||------------------|-----------------|------------|
+D|-----5---||7---------5---5---|7-------5--------|5-----------|
+A|7--------||-----7------------|------------7----|----5-------|
+E|---------||------------------|-----------------|------------|
+  Good by    Joe  me  got-ta    go      me  oh    my  oh
+
+  (G7)                                           (G7)
+e|---------------------|------------------------|----------------|
+B|---------------------|------------------------|----------------|
+G|---------------------|4----(4)---4------------|----------------|
+D|---------5---5---5---|----------------7-------|5---5-----------|
+A|~5---r---------------|------------------------|--------7---5---|
+E|---------------------|------------------------|----------------|
+           me got-ta    go         pole my       pi-rogue down the
+
+  C                                                          (C)
+e|------------|-------------------|-------------------------|--------------|
+B|------------|-------------------|-------------------------|--------------|
+G|------------|--------5-----5----|5----5-------------------|5-------------|
+D|5-----------|-------------------|----------7------5-------|-----7----5---|
+A|----7-------|~7--r--------------|-------------------------|--------------|
+E|------------|-------------------|-------------------------|--------------|
+  Bay-ou               My    Y-    vonne the sweet-est       one  me   oh
+
+  G7                                                                      C
+e|------------|-------------------|-------------------------|------------|----------|
+B|------------|-------------------|-------------------------|------------|----------|
+G|------------|-------------------|4----4-------------------|------------|----------|
+D|5-----------|--------5---5---5--|----------7------5-------|7---5-------|----------|
+A|----5-------|~5--r--------------|-------------------------|--------7---|5---------|
+E|------------|-------------------|-------------------------|------------|-----8----|
+  my  oh               Son of  a   gun  we'll have  big      fun on  the  ba-  you
+{eot}
+
+{c:C Major Scale at 5th Position (from fretboard diagram; filled = pentatonic, ( ) = diatonic F & B)}
+{sot}
+e|--------5--------(7)--8--|
+B|--------5--(6)--------8--|
+G|--(4)---5---------7------|
+D|--------5---------7------|
+A|--------5---------7--(8)-|
+E|--------5--------(7)--8--|
+{eot}

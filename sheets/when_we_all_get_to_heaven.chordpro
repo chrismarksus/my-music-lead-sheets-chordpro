@@ -1,0 +1,88 @@
+{t:When We All Get to Heaven}
+{st:Eliza E. Hewitt / Emily D. Wilson}
+{key:C}
+{meta: genre Hymn}
+{meta: tags Lessons}
+{c:Hymnal #542 (Tune: HEAVEN, 8.7.8.7. with Refrain) — 4/4 time}
+{c:Scripture: "We... will be caught up... to... be with the Lord forever." 1 Thess. 4:17}
+{c:Penciled arrows mark Verses 1, 3, and 4; penciled Am alternate option noted above C6 on "heaven"}
+{define: C base-fret 1 frets x 3 2 0 1 0}
+{define: Cmaj7 base-fret 1 frets x 3 2 0 0 0}
+{define: C6 base-fret 1 frets x 3 2 2 1 0}
+{define: F#dim7 base-fret 1 frets x x 1 2 1 2}
+
+{c:Verse 1 (marked with arrow)}
+[C]Sing the won[Cmaj7]drous [C6]love of [C]Jesus,
+[G7]Sing His mercy and His [C]grace;
+[C]In the mansions [F]bright and [F#dim7]blessed
+[C]He'll pre[G]pare for us a [C]place. [F] [C]
+
+{c:Refrain (penciled Am option above C6 on "heaven")}
+{soc}
+When we [C]all (When we all) [Cmaj7]get to [C6]hea[C]ven,
+What a day of [D7]rejoicing that will [G7]be! (What a day of rejoicing that will be!)
+When we [C]all (When we all) [C7]see [F]Je[F#dim7]sus,
+We'll [C]sing and [G7]shout the victo[C]ry. [F] [C] (and shout the victory.)
+{eoc}
+
+{c:Verse 2}
+[C]While we walk the [Cmaj7]pil[C6]grim path[C]way
+[G7]Clouds will overspread the [C]sky;
+[C]But when trav'ling [F]days are [F#dim7]over,
+[C]Not a [G]shadow, not a [C]sigh. [F] [C]
+
+{c:Refrain}
+
+{c:Verse 3 (marked with arrow)}
+[C]Let us then be [Cmaj7]true [C6]and faith[C]ful,
+[G7]Trusting, serving every [C]day;
+[C]Just one glimpse of [F]Him in [F#dim7]glory
+[C]Will the [G]toils of life re[C]pay. [F] [C]
+
+{c:Refrain}
+
+{c:Verse 4 (marked with arrow)}
+[C]Onward to the [Cmaj7]prize [C6]before [C]us!
+[G7]Soon His beauty we'll be[C]hold;
+[C]Soon the pearly [F]gates will [F#dim7]open,
+[C]We shall [G]tread the streets of [C]gold. [F] [C]
+
+{c:Refrain}
+
+{c:Melody Tab — Verse (Key of C, 4/4, open position)}
+{sot}
+  C           Cmaj7   C6        C         G7                C
+e|------------------|-------------------|-----------------|---------|
+B|------------------|-------------------|-----------------|---------|
+G|0---0---0---0-----|-------0---2---0---|0----------------|---------|
+D|------------------|2---3------------2-|---3---2---0--2-3|2--------|
+A|------------------|-------------------|-----------------|---------|
+E|------------------|-------------------|-----------------|---------|
+
+  C                 F         F#dim7    C         G             C  F  C
+e|----------------|-------------------|-----------------------|---------|
+B|----------------|-------------------|-----------------------|---------|
+G|0---0---0---0---|2---2---2---2------|0---0---2---0----------|---------|
+D|----------------|-------------------|---------------3---0---|---------|
+A|----------------|-------------------|-----------------------|3--------|
+E|----------------|-------------------|-----------------------|---------|
+{eot}
+
+{c:Melody Tab — Refrain (Key of C, 4/4, open position)}
+{sot}
+  (pickup)  C           Cmaj7   C6      C           D7               G7
+e|--------|-------------------|-------------------|----------------|------------|
+B|--------|1------------------|0------------------|0---1---0-------|------------|
+G|0---2---|------------0---2--|---2---0---0---2---|-----------2--0-|0-----0---2-|
+D|--------|-------------------|-------------------|----------------|------------|
+A|--------|-------------------|-------------------|----------------|------------|
+E|--------|-------------------|-------------------|----------------|------------|
+
+  C         C7     F       F#dim7   C         G7              C  F  C
+e|---------------|----------------|-------------------------|---------|
+B|1---------1----|1---------------|-------------------------|---------|
+G|---------------|---------2---2--|0---0---2---0------------|---------|
+D|---------------|----------------|---------------3---0-----|---------|
+A|---------------|----------------|-------------------------|3--------|
+E|---------------|----------------|-------------------------|---------|
+{eot}

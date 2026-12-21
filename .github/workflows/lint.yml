@@ -69,7 +69,8 @@ jobs:
             --user-data-dir="$smoke_dir" about:blank >/tmp/chrome-smoke.log 2>&1 &
           smoke_pid=$!
           ready=0
-          for _ in $(seq 1 50); do
+          # Cold GitHub runners can take longer than 10s for Chrome to bind DevTools.
+          for _ in $(seq 1 150); do
             if curl -sf "http://127.0.0.1:9222/json/version" >/dev/null; then
               ready=1
               break
