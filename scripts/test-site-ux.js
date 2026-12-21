@@ -998,7 +998,6 @@ function testPartialTabAndStackedChordLint() {
   assert.deepStrictEqual(instruction, []);
 
   const legacy = [
-    'everything-michael_buble.chordpro',
     'he_know_my_name.chordpro',
     'if_youre_gone-matchbox_20.chordpro',
     'landslide-fleetwood_mac.chordpro',
@@ -1013,6 +1012,7 @@ function testPartialTabAndStackedChordLint() {
   });
   assert.deepStrictEqual(lintFileWarnings('american_girl-tom_petty.chordpro'), []);
   assert.deepStrictEqual(lintFileWarnings('if_you_want_me_to-ginny_owens.chordpro'), []);
+  assert.deepStrictEqual(lintFileWarnings('everything-michael_buble.chordpro'), []);
 }
 
 function testBlackbirdSixStringTab() {

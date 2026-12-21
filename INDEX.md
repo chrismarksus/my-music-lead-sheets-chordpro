@@ -1,6 +1,6 @@
 # Song Index
 
-328 songs. Generated from each file's `{t:}`/`{st:}` directives.
+338 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -36,6 +36,7 @@
 | Be Exalted, O God |  | [be_exalted.chordpro](sheets/be_exalted.chordpro) |
 | Be Magnified |  | [be_magnified.chordpro](sheets/be_magnified.chordpro) |
 | Be Unto Your Name |  | [be_unto_your_name.chordpro](sheets/be_unto_your_name.chordpro) |
+| Because He Lives | Bill and Gloria Gaither | [because_he_lives-bill_and_gloria_gaither.chordpro](sheets/because_he_lives-bill_and_gloria_gaither.chordpro) |
 | Before You |  | [before_you.chordpro](sheets/before_you.chordpro) |
 | Behold Him | Paul Baloche \| Mitch Wong | [behold_him.chordpro](sheets/behold_him.chordpro) |
 | Behold The Lamb Of God |  | [behold_the_lamb.chordpro](sheets/behold_the_lamb.chordpro) |
@@ -48,6 +49,8 @@
 | Blessed Be the Name of the Lord |  | [blessed_be_the_name_of_the_lord.chordpro](sheets/blessed_be_the_name_of_the_lord.chordpro) |
 | Blessed Be Your Name | Matt Redman | [blessed_be_your_name.chordpro](sheets/blessed_be_your_name.chordpro) |
 | Blessed Is the King | Christian Erickson | [blessed_is_the_king.chordpro](sheets/blessed_is_the_king.chordpro) |
+| Books of the New Testament | Susan Nipp | [books_of_the_new_testament-susan_nipp.chordpro](sheets/books_of_the_new_testament-susan_nipp.chordpro) |
+| Books of the Old Testament | Susan Nipp | [books_of_the_old_testament-susan_nipp.chordpro](sheets/books_of_the_old_testament-susan_nipp.chordpro) |
 | Break Dividing Walls |  | [break_dividing_walls.chordpro](sheets/break_dividing_walls.chordpro) |
 | Breathe |  | [breathe.chordpro](sheets/breathe.chordpro) |
 | Breezin' | George Benson | [breezin-george_benson.chordpro](sheets/breezin-george_benson.chordpro) |
@@ -80,6 +83,7 @@
 | Eternity |  | [eternity.chordpro](sheets/eternity.chordpro) |
 | Every Move I Make |  | [every_move_i_make.chordpro](sheets/every_move_i_make.chordpro) |
 | Every rose has its thorn | Poison | [every_rose_has_its_thorn-poison.chordpro](sheets/every_rose_has_its_thorn-poison.chordpro) |
+| Everybody's Waitin' for the Man with the Bag | Kay Starr | [everybodys_waitin_for_the_man_with_the_bag-kay_starr.chordpro](sheets/everybodys_waitin_for_the_man_with_the_bag-kay_starr.chordpro) |
 | Everything | Michael Buble | [everything-michael_buble.chordpro](sheets/everything-michael_buble.chordpro) |
 | Exalt the Lord | Psalm 99:5 | [exalt_the_lord.chordpro](sheets/exalt_the_lord.chordpro) |
 | Faith Is the Victory |  | [faith_is_the_victory.chordpro](sheets/faith_is_the_victory.chordpro) |
@@ -161,6 +165,7 @@
 | It's All About Jesus |  | [its_all_about_jesus.chordpro](sheets/its_all_about_jesus.chordpro) |
 | Its Good To Be King | Tom Petty | [its_good_to_be_king-tom_petty.chordpro](sheets/its_good_to_be_king-tom_petty.chordpro) |
 | Jambalaya (On the Bayou) | Hank Williams | [jambalaya_on_the_bayou-hank_williams.chordpro](sheets/jambalaya_on_the_bayou-hank_williams.chordpro) |
+| Jessica | The Allman Brothers Band | [jessica-allman_brothers_band.chordpro](sheets/jessica-allman_brothers_band.chordpro) |
 | Jesus Lead On |  | [jesus_lead_on.chordpro](sheets/jesus_lead_on.chordpro) |
 | Jesus You're Everything |  | [jesus_youre_everything.chordpro](sheets/jesus_youre_everything.chordpro) |
 | Jesus' Blood |  | [jesus_blood.chordpro](sheets/jesus_blood.chordpro) |
@@ -195,12 +200,14 @@
 | Lord, Your Name is Holy |  | [lord_your_name_is_holy.chordpro](sheets/lord_your_name_is_holy.chordpro) |
 | Love Is All Around | The Troggs | [love_is_all_around-the_troggs.chordpro](sheets/love_is_all_around-the_troggs.chordpro) |
 | Lover of My Soul |  | [lover_of_my_soul.chordpro](sheets/lover_of_my_soul.chordpro) |
+| Lyin' Eyes | Eagles | [lyin_eyes-eagles.chordpro](sheets/lyin_eyes-eagles.chordpro) |
 | Majesty |  | [majesty.chordpro](sheets/majesty.chordpro) |
 | Make Us a Prayer |  | [make_us_a_prayer.chordpro](sheets/make_us_a_prayer.chordpro) |
 | Meet With Me |  | [meet_with_me.chordpro](sheets/meet_with_me.chordpro) |
 | Mercy |  | [mercy.chordpro](sheets/mercy.chordpro) |
 | Mercy Is Falling |  | [mercy_is_falling.chordpro](sheets/mercy_is_falling.chordpro) |
 | Mercy Mercy |  | [mercy_mercy.chordpro](sheets/mercy_mercy.chordpro) |
+| Mexican Hat Dance | Traditional (arr. J. Latulippe) | [mexican_hat_dance.chordpro](sheets/mexican_hat_dance.chordpro) |
 | Moon Dance | Van Morrison | [moon_dance-van_morrison.chordpro](sheets/moon_dance-van_morrison.chordpro) |
 | More Like You |  | [more_like_you.chordpro](sheets/more_like_you.chordpro) |
 | More Love, More Power |  | [more_love_more_power.chordpro](sheets/more_love_more_power.chordpro) |
@@ -229,6 +236,7 @@
 | Open The Eyes of My Heart Lord |  | [open_the_eyes_of_my_heart.chordpro](sheets/open_the_eyes_of_my_heart.chordpro) |
 | Operator (That's Not the Way It Feels) | Jim Croce | [operator-jim_croce.chordpro](sheets/operator-jim_croce.chordpro) |
 | Our God Reigns |  | [our_god_reigns.chordpro](sheets/our_god_reigns.chordpro) |
+| Over The Rainbow | Harold Arlen / E. Y. Harburg | [over_the_rainbow-harold_arlen.chordpro](sheets/over_the_rainbow-harold_arlen.chordpro) |
 | Peace |  | [peace.chordpro](sheets/peace.chordpro) |
 | Peaceful Easy Feeling | Eagles | [peaceful_easy_feeling-eagles.chordpro](sheets/peaceful_easy_feeling-eagles.chordpro) |
 | Pour Out My Heart |  | [pour_out_my_heart.chordpro](sheets/pour_out_my_heart.chordpro) |
@@ -239,6 +247,7 @@
 | Psalm 9 | Sally Beck | [psalm_9.chordpro](sheets/psalm_9.chordpro) |
 | Psalm 94 |  | [psalm_94.chordpro](sheets/psalm_94.chordpro) |
 | Psalm 99 |  | [psalm_99.chordpro](sheets/psalm_99.chordpro) |
+| Reach Out I'll Be There | Four Tops | [reach_out_ill_be_there-four_tops.chordpro](sheets/reach_out_ill_be_there-four_tops.chordpro) |
 | Refiner's Fire |  | [refiners_fire.chordpro](sheets/refiners_fire.chordpro) |
 | Remember Mercy | Habakkuk 3:2 | [remember_mercy.chordpro](sheets/remember_mercy.chordpro) |
 | Resonate |  | [resonate.chordpro](sheets/resonate.chordpro) |
@@ -294,6 +303,7 @@
 | Wanted Dead Or Alive (HARD) | Bon Jovi | [wanted_dead_or_alive-bon_jovi-hard.chordpro](sheets/wanted_dead_or_alive-bon_jovi-hard.chordpro) |
 | We Believe in You |  | [we_believe_in_you.chordpro](sheets/we_believe_in_you.chordpro) |
 | We Bow Down |  | [we_bow_down.chordpro](sheets/we_bow_down.chordpro) |
+| We Can Work It Out | The Beatles | [we_can_work_it_out-beatles.chordpro](sheets/we_can_work_it_out-beatles.chordpro) |
 | We Fall Down | Chris Tomlin | [we_fall_down.chordpro](sheets/we_fall_down.chordpro) |
 | We Shall Assemble |  | [hall_assemble.chordpro](sheets/hall_assemble.chordpro) |
 | We Three Kings Of Orient Are | John Henry Hopkins Jr. | [we_three_kings_of_orient_are.chordpro](sheets/we_three_kings_of_orient_are.chordpro) |
