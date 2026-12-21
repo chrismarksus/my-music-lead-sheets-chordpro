@@ -78,7 +78,13 @@ jobs:
           done
           kill "$smoke_pid" >/dev/null 2>&1 || true
           wait "$smoke_pid" >/dev/null 2>&1 || true
-          rm -rf "$smoke_dir"
+          # Chrome can keep the profile directory busy for a moment after exit.
+          # A leftover temp dir must not fail the job under `set -e`.
+          for _ in $(seq 1 10); do
+            rm -rf "$smoke_dir" && break
+            sleep 0.15
+          done
+          rm -rf "$smoke_dir" || true
           if [ "$ready" -ne 1 ]; then
             echo "Chrome DevTools smoke check failed" >&2
             cat /tmp/chrome-smoke.log >&2 || true
