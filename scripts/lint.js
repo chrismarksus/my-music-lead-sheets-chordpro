@@ -21,6 +21,8 @@
 //  12. stacked-chords  - a plain chord-only line above a lyric line with no [Chord]
 //                        brackets, outside {sot}/{eot}. Legacy sheets still written
 //                        that way emit a warning and do not fail CI.
+//  13. tempo           - optional {tempo: N} or {meta: tempo N}: integer BPM from
+//                        30 to 240. Sheets that omit either directive are fine.
 //
 // Run with --fix to auto-rewrite long-form directives (rule 3) to short-form in place before
 // linting. It's the only rule that's a pure mechanical rewrite; every other failure still
@@ -188,6 +190,60 @@ function readSheetMeta(content) {
     }
   }
   return { tags, played };
+}
+
+const TEMPO_MIN = 30;
+const TEMPO_MAX = 240;
+
+function parseTempoValue(raw) {
+  if (raw == null) return null;
+  const match = String(raw).trim().match(/^(\d{1,3})(?:\s*bpm)?$/i);
+  if (!match) return null;
+  const n = Number(match[1]);
+  if (!Number.isInteger(n) || n < TEMPO_MIN || n > TEMPO_MAX) return null;
+  return n;
+}
+
+function tempoDirectiveMatches(line) {
+  const matches = [];
+  const shortRe = /\{tempo:\s*([^}]*)\}/gi;
+  for (const match of line.matchAll(shortRe)) {
+    matches.push({ raw: match[1], form: '{tempo:}' });
+  }
+  for (const match of directiveMatches(line, 'tempo')) {
+    matches.push({ raw: match[1], form: '{meta: tempo}' });
+  }
+  return matches;
+}
+
+// First valid {tempo:} or {meta: tempo} value in the sheet. Invalid or missing
+// directives return null so the site can fall back to the default BPM.
+function readSongTempo(content) {
+  const lines = String(content).split(/\r\n|\r|\n/);
+  for (const line of lines) {
+    for (const match of tempoDirectiveMatches(line)) {
+      const n = parseTempoValue(match.raw);
+      if (n != null) return n;
+    }
+  }
+  return null;
+}
+
+function checkOptionalTempo(filename, content, errors) {
+  const lines = String(content).split(/\r\n|\r|\n/);
+  lines.forEach((line, idx) => {
+    const lineNo = idx + 1;
+    for (const match of tempoDirectiveMatches(line)) {
+      const raw = match.raw == null ? '' : String(match.raw).trim();
+      if (!raw) {
+        errors.push(`${filename}:${lineNo}: ${match.form} must be an integer BPM from ${TEMPO_MIN} to ${TEMPO_MAX}`);
+        continue;
+      }
+      if (parseTempoValue(raw) == null) {
+        errors.push(`${filename}:${lineNo}: invalid tempo "${raw}" (must be an integer BPM from ${TEMPO_MIN} to ${TEMPO_MAX})`);
+      }
+    }
+  });
 }
 
 function checkOptionalMeta(filename, content, errors) {
@@ -437,6 +493,7 @@ function lintFile(filename) {
   }
 
   checkOptionalMeta(filename, content, errors);
+  checkOptionalTempo(filename, content, errors);
 
   lines.forEach((line, idx) => {
     for (const { long, short } of LONG_FORM_DIRECTIVES) {
@@ -533,8 +590,13 @@ module.exports = {
   checkPartialTabBlocks,
   checkStackedChordLines,
   readSheetMeta,
+  readSongTempo,
+  parseTempoValue,
   isRealCalendarDate,
   checkOptionalMeta,
+  checkOptionalTempo,
   canonicalTagSpellings,
   tagCasingErrors,
+  TEMPO_MIN,
+  TEMPO_MAX,
 };
