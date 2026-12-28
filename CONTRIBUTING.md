@@ -17,6 +17,9 @@ when it fails.
   site's filter pills stay together. `played` is a comma-separated list of real
   calendar dates in `YYYY-MM-DD` form (`{meta: played 2026-12-20}` or
   `{meta: played 2026-12-20, 2027-04-18}`). Sheets that omit either directive are fine.
+- **`{tempo:}` is optional.** Use `{tempo: 114}` (or `{meta: tempo 114}`) to pre-fill
+  the song page metronome. The value must be an integer BPM from 30 to 240. Sheets
+  that omit it start the metronome at 100 BPM.
 - **Directives must open and close on the same line.** A `{gc:...}` or `{c:...}` comment
   can't have a line break in the middle of it — the ChordPro parser reads directives
   line-by-line.
@@ -157,6 +160,7 @@ Read the failing line from the Actions log or the PR check annotation — it's i
 | `filename must be snake_case` | Rename the file to lowercase, underscore-separated words (hyphen-joined segments are OK for `song-artist` disambiguation). |
 | `{meta: tags ...}` empty, duplicate, or inconsistent casing | List each tag once, non-empty after trimming. Use the casing the message names (for example `LBC`, not `lbc`) so every sheet shares one filter pill. |
 | `invalid played date` or empty `{meta: played ...}` | Use real calendar dates as comma-separated `YYYY-MM-DD` values, such as `2026-12-20` or `2026-12-20, 2027-04-18`. `2026-02-30` is rejected. |
+| `invalid tempo` or empty `{tempo:}` / `{meta: tempo}` | Use an integer BPM from 30 to 240, such as `{tempo: 114}`. Omit the directive if the song has no set tempo. |
 | `{sot} tab system is missing string(s)` | Rewrite the labeled tab as a full 6-string staff (`e|`, `B|`, `G|`, `D|`, `A|`, `E|`). Unused strings stay as dashed lines. Legend lines and chord-label headers inside the block are fine. |
 | `stacked chord-over-lyric lines` (warning) | Inline the chords as `[Chord]` in the lyric line. This currently warns on two legacy sheets and does not fail CI. |
 | `INDEX.md: missing a row linking to X.chordpro` | Run `npm run generate-index` and commit the result. |
@@ -197,7 +201,12 @@ Search and the tag pills rely on `data-title`/`data-artist`/`data-tags`/`data-pl
 attributes written on each `<li>` at build time — if you add a new metadata field to search
 on, extend both the `entries` extraction in `main()` and the `data-*` attributes in
 `buildIndexPage()`. Tags and played dates also show on the song page next to the genre
-and key.
+and key. A `{tempo:}` value also shows as a BPM badge and pre-fills the metronome.
+
+Song pages have a **Keep awake** toggle (Screen Wake Lock) and a compact metronome
+in the bottom toolbar: start/stop, BPM `-`/`+` and direct input, tap tempo, and an
+optional beat-1 accent. Keep-awake stays on across songs via `localStorage`. Per-song
+BPM tweaks are remembered the same way. Both controls hide when printing.
 
 Practice notes and a per-song status (`Needs work` / `Stage-ready`) are stored in
 `localStorage` under `lead-sheets-practice`, keyed by song slug so they survive a site

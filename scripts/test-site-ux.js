@@ -2,8 +2,8 @@
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
 // alphabetical chord-diagram card order, wrapping of long {c:} notes,
-// responsive song-page / tab layout, and the partial-tab / stacked-chord
-// lint rules.
+// responsive song-page / tab layout, the partial-tab / stacked-chord
+// lint rules, practice notes, Screen Wake Lock, and the song-page metronome.
 'use strict';
 
 const assert = require('assert');
@@ -25,6 +25,8 @@ const {
   linkChordproReferences,
   separateSectionDirectives,
   clampFontScale,
+  clampBpm,
+  bpmFromTapTimes,
   installChordTooltips,
   CHROME_CSS,
   CHORD_TOOLTIP_SCRIPT,
@@ -37,11 +39,17 @@ const {
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
+  WAKE_SCRIPT,
+  METRONOME_SCRIPT,
+  BPM_DEFAULT,
 } = require('./build-site');
 const {
   readSheetMeta,
+  readSongTempo,
+  parseTempoValue,
   isRealCalendarDate,
   checkOptionalMeta,
+  checkOptionalTempo,
   tagCasingErrors,
   canonicalTagSpellings,
   listSongFiles,
@@ -770,7 +778,7 @@ async function withChrome(run) {
   }
 }
 
-async function openSongPage(cdp, fileUrl, viewport, media) {
+async function openSongPage(cdp, fileUrl, viewport, media, initScript) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   await cdp.send('Page.enable', {}, sessionId);
@@ -782,6 +790,9 @@ async function openSongPage(cdp, fileUrl, viewport, media) {
     mobile: viewport.width <= 420,
   }, sessionId);
   if (media) await cdp.send('Emulation.setEmulatedMedia', { media }, sessionId);
+  if (initScript) {
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: initScript }, sessionId);
+  }
   await cdp.send('Page.navigate', { url: fileUrl }, sessionId);
   await new Promise((resolve) => setTimeout(resolve, 800));
   return { sessionId, targetId };
@@ -1568,6 +1579,352 @@ async function testPracticeNotesAndFilters() {
   }
 }
 
+function testTempoAndMetronomeHelpers() {
+  assert.strictEqual(parseTempoValue('114'), 114);
+  assert.strictEqual(parseTempoValue(' 72 bpm '), 72);
+  assert.strictEqual(parseTempoValue('29'), null);
+  assert.strictEqual(parseTempoValue('241'), null);
+  assert.strictEqual(parseTempoValue('fast'), null);
+  assert.strictEqual(readSongTempo('{t:X}\n{tempo: 114}\n'), 114);
+  assert.strictEqual(readSongTempo('{t:X}\n{meta: tempo 96}\n'), 96);
+  assert.strictEqual(readSongTempo('{t:X}\n{meta: genre Hymn}\n'), null);
+  assert.strictEqual(clampBpm(100), 100);
+  assert.strictEqual(clampBpm(12), 30);
+  assert.strictEqual(clampBpm(300), 240);
+  assert.strictEqual(clampBpm('nope'), BPM_DEFAULT);
+  assert.strictEqual(bpmFromTapTimes([0, 500, 1000, 1500]), 120);
+  assert.strictEqual(bpmFromTapTimes([0]), null);
+
+  const tempoErrors = [];
+  checkOptionalTempo('x.chordpro', '{t:Plain}\n', tempoErrors);
+  assert.deepStrictEqual(tempoErrors, []);
+  checkOptionalTempo('x.chordpro', '{tempo:}\n{tempo: fast}\n{meta: tempo 12}\n', tempoErrors);
+  assert.ok(tempoErrors.some((message) => message.includes('must be an integer BPM')));
+  assert.ok(tempoErrors.some((message) => message.includes('invalid tempo "fast"')));
+  assert.ok(tempoErrors.some((message) => message.includes('invalid tempo "12"')));
+
+  const badge = songBadgeHtml('Rock', 'D', [], [], 114);
+  assert.ok(badge.includes('tempo-badge'));
+  assert.ok(badge.includes('114 BPM'));
+  assert.ok(!songBadgeHtml('Hymn', 'G', [], []).includes('tempo-badge'));
+
+  assert.ok(WAKE_SCRIPT.includes('visibilitychange'));
+  assert.ok(WAKE_SCRIPT.includes('pagehide'));
+  assert.ok(WAKE_SCRIPT.includes('wakeLock'));
+  assert.ok(METRONOME_SCRIPT.includes('AudioContext'));
+  assert.ok(METRONOME_SCRIPT.includes('SCHEDULE_AHEAD'));
+  assert.match(CHROME_CSS, /\.metronome-bar/);
+  assert.match(CHROME_CSS, /#wake-lock-toggle/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /\.song-control-bars/);
+  assert.match(printCss, /\.metronome-bar/);
+  assert.match(printCss, /#wake-lock-toggle/);
+}
+
+const WAKE_LOCK_MOCK = `(() => {
+  window.__wake = { requests: 0, releases: 0, lastType: null };
+  const locks = [];
+  Object.defineProperty(navigator, 'wakeLock', {
+    configurable: true,
+    value: {
+      request(type) {
+        window.__wake.requests += 1;
+        window.__wake.lastType = type;
+        const listeners = [];
+        const lock = {
+          released: false,
+          type,
+          release() {
+            if (!this.released) {
+              this.released = true;
+              window.__wake.releases += 1;
+              listeners.forEach((fn) => fn());
+            }
+            return Promise.resolve();
+          },
+          addEventListener(name, fn) {
+            if (name === 'release') listeners.push(fn);
+          },
+        };
+        locks.push(lock);
+        window.__wake.releaseCurrent = () => lock.release();
+        return Promise.resolve(lock);
+      },
+    },
+  });
+})();`;
+
+const WAKE_LOCK_UNSUPPORTED = `(() => {
+  try { delete navigator.wakeLock; } catch (e) {}
+  Object.defineProperty(navigator, 'wakeLock', {
+    configurable: true,
+    get() { return undefined; },
+  });
+})();`;
+
+const WAKE_LOCK_REJECT = `(() => {
+  window.__wake = { requests: 0, releases: 0 };
+  Object.defineProperty(navigator, 'wakeLock', {
+    configurable: true,
+    value: {
+      request() {
+        window.__wake.requests += 1;
+        return Promise.reject(new DOMException('Wake lock was declined', 'NotAllowedError'));
+      },
+    },
+  });
+})();`;
+
+async function testWakeLockAndMetronome() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const graceFile = path.join(siteDir, 'songs', 'amazing_grace.html');
+  const cigarettesFile = path.join(siteDir, 'songs', 'cigarette_daydreams-cage_the_elephant.html');
+  assert.ok(fs.existsSync(graceFile), 'amazing_grace page missing');
+  assert.ok(fs.existsSync(cigarettesFile), 'cigarette daydreams page missing');
+  const graceHtml = fs.readFileSync(graceFile, 'utf8');
+  const cigarettesHtml = fs.readFileSync(cigarettesFile, 'utf8');
+  assert.ok(graceHtml.includes('id="wake-lock-toggle"'));
+  assert.ok(graceHtml.includes('class="metronome-bar"'));
+  assert.ok(graceHtml.includes('data-default-bpm="100"'));
+  assert.ok(cigarettesHtml.includes('data-default-bpm="114"'));
+  assert.ok(cigarettesHtml.includes('tempo-badge'));
+  assert.ok(cigarettesHtml.includes('114 BPM'));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+
+  try {
+    await withChrome(async (cdp) => {
+      const desktop = { width: 1280, height: 900 };
+      const song = await openSongPage(
+        cdp,
+        `${origin}/songs/amazing_grace.html`,
+        desktop,
+        'screen',
+        `${WAKE_LOCK_MOCK}\nlocalStorage.removeItem('lead-sheets-wake-lock');`,
+      );
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("wake-lock-toggle") && !document.getElementById("wake-lock-toggle").hidden', 'wake lock button');
+
+      const initial = await evaluate(cdp, song.sessionId, `(() => {
+        const wake = document.getElementById('wake-lock-toggle');
+        const metro = document.getElementById('metronome-toggle');
+        const bpm = document.getElementById('metronome-bpm');
+        const accent = document.getElementById('metronome-accent');
+        return {
+          wakeHidden: wake.hidden,
+          wakeDisabled: wake.disabled,
+          wakePressed: wake.getAttribute('aria-pressed'),
+          wakeLabel: wake.getAttribute('aria-label'),
+          metroPressed: metro.getAttribute('aria-pressed'),
+          metroLabel: metro.getAttribute('aria-label'),
+          bpm: bpm.value,
+          accentPressed: accent.getAttribute('aria-pressed'),
+          requests: window.__wake.requests,
+        };
+      })()`);
+      assert.strictEqual(initial.wakeHidden, false);
+      assert.strictEqual(initial.wakeDisabled, false);
+      assert.strictEqual(initial.wakePressed, 'false');
+      assert.strictEqual(initial.metroPressed, 'false');
+      assert.strictEqual(initial.bpm, '100');
+      assert.strictEqual(initial.accentPressed, 'true');
+      assert.strictEqual(initial.requests, 0);
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('wake-lock-toggle').click()`);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("wake-lock-toggle").getAttribute("aria-pressed") === "true"', 'wake lock acquired');
+      const acquired = await evaluate(cdp, song.sessionId, `({
+        pressed: document.getElementById('wake-lock-toggle').getAttribute('aria-pressed'),
+        text: document.getElementById('wake-lock-toggle').textContent,
+        stored: localStorage.getItem('lead-sheets-wake-lock'),
+        requests: window.__wake.requests,
+        type: window.__wake.lastType,
+      })`);
+      assert.strictEqual(acquired.pressed, 'true');
+      assert.strictEqual(acquired.text, 'Screen awake');
+      assert.strictEqual(acquired.stored, '1');
+      assert.strictEqual(acquired.requests, 1);
+      assert.strictEqual(acquired.type, 'screen');
+
+      await evaluate(cdp, song.sessionId, `window.__wake.releaseCurrent()`);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("wake-lock-toggle").getAttribute("aria-pressed") === "false"', 'wake lock released by browser');
+      await evaluate(cdp, song.sessionId, `(() => {
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get() { return window.__vis || 'visible'; } });
+        window.__vis = 'hidden';
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.__vis = 'visible';
+        document.dispatchEvent(new Event('visibilitychange'));
+      })()`);
+      await waitFor(cdp, song.sessionId, 'window.__wake.requests >= 2 && document.getElementById("wake-lock-toggle").getAttribute("aria-pressed") === "true"', 'wake lock re-acquired after visibilitychange');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('wake-lock-toggle').click()`);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("wake-lock-toggle").getAttribute("aria-pressed") === "false" && window.__wake.releases >= 1', 'wake lock toggled off');
+      const released = await evaluate(cdp, song.sessionId, `localStorage.getItem('lead-sheets-wake-lock')`);
+      assert.strictEqual(released, '0');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-toggle').click()`);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("metronome-toggle").getAttribute("aria-pressed") === "true"', 'metronome started');
+      const started = await evaluate(cdp, song.sessionId, `({
+        label: document.getElementById('metronome-toggle').getAttribute('aria-label'),
+        text: document.getElementById('metronome-toggle').textContent,
+      })`);
+      assert.strictEqual(started.label, 'Stop metronome');
+      assert.strictEqual(started.text, 'Stop');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-faster').click()`);
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-faster').click()`);
+      const faster = await evaluate(cdp, song.sessionId, `document.getElementById('metronome-bpm').value`);
+      assert.strictEqual(faster, '102');
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-slower').click()`);
+      const slower = await evaluate(cdp, song.sessionId, `document.getElementById('metronome-bpm').value`);
+      assert.strictEqual(slower, '101');
+
+      await evaluate(cdp, song.sessionId, `(() => {
+        const input = document.getElementById('metronome-bpm');
+        input.value = '12';
+        input.dispatchEvent(new Event('change'));
+      })()`);
+      assert.strictEqual(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-bpm').value`), '30');
+      await evaluate(cdp, song.sessionId, `(() => {
+        const input = document.getElementById('metronome-bpm');
+        input.value = '300';
+        input.dispatchEvent(new Event('change'));
+      })()`);
+      assert.strictEqual(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-bpm').value`), '240');
+      assert.strictEqual(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-faster').disabled`), true);
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-accent').click()`);
+      assert.strictEqual(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-accent').getAttribute('aria-pressed')`), 'false');
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-accent').click()`);
+      assert.strictEqual(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-accent').getAttribute('aria-pressed')`), 'true');
+
+      await evaluate(cdp, song.sessionId, `(() => {
+        const input = document.getElementById('metronome-bpm');
+        input.value = '100';
+        input.dispatchEvent(new Event('change'));
+      })()`);
+      for (let i = 0; i < 4; i += 1) {
+        await evaluate(cdp, song.sessionId, `document.getElementById('metronome-tap').click()`);
+        if (i < 3) await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+      const tapped = Number(await evaluate(cdp, song.sessionId, `document.getElementById('metronome-bpm').value`));
+      assert.ok(tapped >= 110 && tapped <= 130, `tap tempo should land near 120 BPM, got ${tapped}`);
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('metronome-toggle').click()`);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("metronome-toggle").getAttribute("aria-pressed") === "false"', 'metronome stopped');
+
+      await evaluate(cdp, song.sessionId, `(() => {
+        const input = document.getElementById('metronome-bpm');
+        input.value = '88';
+        input.dispatchEvent(new Event('change'));
+      })()`);
+      const storedBpm = await evaluate(cdp, song.sessionId, `localStorage.getItem('lead-sheets-bpm:amazing_grace')`);
+      assert.strictEqual(storedBpm, '88');
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printHidden = await evaluate(cdp, song.sessionId, `({
+        bars: getComputedStyle(document.querySelector('.song-control-bars')).display,
+        metro: getComputedStyle(document.querySelector('.metronome-bar')).display,
+        wake: getComputedStyle(document.getElementById('wake-lock-toggle')).display,
+      })`);
+      assert.strictEqual(printHidden.bars, 'none', 'song controls should hide in print');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const persist = await openSongPage(
+        cdp,
+        `${origin}/songs/amazing_grace.html`,
+        desktop,
+        'screen',
+        WAKE_LOCK_MOCK,
+      );
+      await waitFor(cdp, persist.sessionId, 'document.getElementById("metronome-bpm") && document.getElementById("metronome-bpm").value === "88"', 'per-song BPM override');
+      await cdp.send('Target.closeTarget', { targetId: persist.targetId });
+
+      const tempoPage = await openSongPage(
+        cdp,
+        `${origin}/songs/cigarette_daydreams-cage_the_elephant.html`,
+        desktop,
+        'screen',
+      );
+      await waitFor(cdp, tempoPage.sessionId, 'document.getElementById("metronome-bpm") && document.getElementById("metronome-bpm").value === "114"', '{tempo:} pre-fill');
+      const tempoBadge = await evaluate(cdp, tempoPage.sessionId, `document.querySelector('.tempo-badge') && document.querySelector('.tempo-badge').textContent`);
+      assert.strictEqual(tempoBadge, '114 BPM');
+      await cdp.send('Target.closeTarget', { targetId: tempoPage.targetId });
+
+      const unsupported = await openSongPage(
+        cdp,
+        `${origin}/songs/amazing_grace.html`,
+        desktop,
+        'screen',
+        WAKE_LOCK_UNSUPPORTED,
+      );
+      await waitFor(cdp, unsupported.sessionId, '!!document.getElementById("wake-lock-toggle")', 'unsupported wake lock button');
+      const unsupportedState = await evaluate(cdp, unsupported.sessionId, `(() => {
+        const btn = document.getElementById('wake-lock-toggle');
+        return { hidden: btn.hidden, disabled: btn.disabled, title: btn.title };
+      })()`);
+      assert.strictEqual(unsupportedState.hidden, false);
+      assert.strictEqual(unsupportedState.disabled, true);
+      assert.match(unsupportedState.title, /not supported/i);
+      await cdp.send('Target.closeTarget', { targetId: unsupported.targetId });
+
+      const rejected = await openSongPage(
+        cdp,
+        `${origin}/songs/amazing_grace.html`,
+        desktop,
+        'screen',
+        `${WAKE_LOCK_REJECT}\nlocalStorage.setItem('lead-sheets-wake-lock', '0');`,
+      );
+      await waitFor(cdp, rejected.sessionId, '!!document.getElementById("wake-lock-toggle") && !document.getElementById("wake-lock-toggle").disabled', 'rejectable wake lock button');
+      await evaluate(cdp, rejected.sessionId, `document.getElementById('wake-lock-toggle').click()`);
+      await waitFor(cdp, rejected.sessionId, 'window.__wake.requests >= 1', 'rejected wake lock request');
+      const rejectedState = await evaluate(cdp, rejected.sessionId, `({
+        pressed: document.getElementById('wake-lock-toggle').getAttribute('aria-pressed'),
+        stored: localStorage.getItem('lead-sheets-wake-lock'),
+        title: document.getElementById('wake-lock-toggle').title,
+      })`);
+      assert.strictEqual(rejectedState.pressed, 'false');
+      assert.strictEqual(rejectedState.stored, '1');
+      assert.match(rejectedState.title, /retry|declined/i);
+      await cdp.send('Target.closeTarget', { targetId: rejected.targetId });
+
+      const mobile = await openSongPage(
+        cdp,
+        `${origin}/songs/amazing_grace.html`,
+        { width: 390, height: 844 },
+        'screen',
+      );
+      await waitFor(cdp, mobile.sessionId, '!!document.querySelector(".metronome-bar")', 'mobile metronome');
+      const mobileLayout = await evaluate(cdp, mobile.sessionId, `({
+        bars: getComputedStyle(document.querySelector('.song-control-bars')).display,
+        metro: getComputedStyle(document.querySelector('.metronome-bar')).display,
+        overflow: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      })`);
+      assert.notStrictEqual(mobileLayout.bars, 'none');
+      assert.notStrictEqual(mobileLayout.metro, 'none');
+      assert.strictEqual(mobileLayout.overflow, true, 'mobile song page should not overflow horizontally');
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' }, mobile.sessionId);
+      await evaluate(cdp, mobile.sessionId, `document.documentElement.setAttribute('data-theme', 'dark')`);
+      const dark = await evaluate(cdp, mobile.sessionId, `({
+        theme: document.documentElement.getAttribute('data-theme'),
+        metroColor: getComputedStyle(document.getElementById('metronome-toggle')).color,
+        visible: getComputedStyle(document.querySelector('.metronome-bar')).display !== 'none',
+      })`);
+      assert.strictEqual(dark.theme, 'dark');
+      assert.strictEqual(dark.visible, true);
+      await cdp.send('Target.closeTarget', { targetId: mobile.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -1582,9 +1939,11 @@ async function main() {
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
+  testTempoAndMetronomeHelpers();
   await testCommentQuoteWrapping();
   await testResponsiveSongAndTabLayout();
   await testPracticeNotesAndFilters();
+  await testWakeLockAndMetronome();
   console.log('test-site-ux: ok');
 }
 

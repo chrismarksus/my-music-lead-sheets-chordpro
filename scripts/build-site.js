@@ -21,7 +21,7 @@ const fs = require('fs');
 const path = require('path');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
 const { buildChordDiagrams, parseDefinesFromSheet } = require('./chord-diagrams');
-const { readSheetMeta } = require('./lint');
+const { readSheetMeta, readSongTempo } = require('./lint');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHEETS_DIR = path.join(ROOT, 'sheets');
@@ -248,13 +248,13 @@ h2.subtitle { font-family: var(--font-body); font-style: italic; font-weight: 40
    title line box (descenders sat on the chips). With a subtitle, this collapses
    with the subtitle's bottom margin to the larger of the two. */
 .song-badges { margin: 18px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.genre-badge, .key-badge, .tag-badge, .played-badge {
+.genre-badge, .key-badge, .tag-badge, .played-badge, .tempo-badge {
   margin: 0; display: inline-block; font-family: var(--font-body); font-size: 11.5px;
   font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text);
   background: rgba(182, 130, 53, 0.14); border-radius: 999px; padding: 4px 12px;
 }
 .tag-badge, .played-badge { text-transform: none; letter-spacing: 0.03em; }
-.key-badge, .played-badge { background: transparent; border: 1px solid var(--divider); }
+.key-badge, .played-badge, .tempo-badge { background: transparent; border: 1px solid var(--divider); }
 .spotify-link { margin: -10px 0 20px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .spotify-link a {
   display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-heading);
@@ -440,21 +440,43 @@ main.has-transpose { padding-bottom: 104px; }
 #autoscroll-speed-range { width: 88px; accent-color: var(--accent); }
 #autoscroll-speed-label { font-family: var(--font-heading); font-weight: 600; font-size: 13px; color: var(--muted); min-width: 24px; }
 
-#transpose-down, #transpose-up, #transpose-reset, #font-smaller, #font-larger, #wake-lock-toggle {
+#transpose-down, #transpose-up, #transpose-reset, #font-smaller, #font-larger, #wake-lock-toggle,
+#metronome-toggle, #metronome-slower, #metronome-faster, #metronome-tap, #metronome-accent {
   flex: none; min-width: 32px; height: 32px; padding: 0 8px; display: inline-flex;
   align-items: center; justify-content: center; background: var(--accent); color: #fff;
   border: none; border-radius: 999px; font-family: var(--font-heading); font-weight: 600;
   font-size: 15px; cursor: pointer;
 }
 #transpose-down:hover, #transpose-up:hover, #transpose-reset:hover,
-#font-smaller:hover, #font-larger:hover, #wake-lock-toggle:hover { opacity: 0.88; }
-#transpose-down:disabled, #transpose-up:disabled { opacity: 0.4; cursor: default; }
+#font-smaller:hover, #font-larger:hover, #wake-lock-toggle:hover,
+#metronome-toggle:hover, #metronome-slower:hover, #metronome-faster:hover,
+#metronome-tap:hover, #metronome-accent:hover { opacity: 0.88; }
+#transpose-down:disabled, #transpose-up:disabled, #wake-lock-toggle:disabled { opacity: 0.4; cursor: default; }
 #transpose-reset { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px; }
 #font-smaller, #font-larger { background: transparent; color: var(--text); border: 1px solid var(--divider); font-size: 14px; padding: 0 10px; }
-#wake-lock-toggle { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 12px; }
-#wake-lock-toggle[aria-pressed="true"] { background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text); }
+#wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent {
+  background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 12px;
+}
+#wake-lock-toggle[aria-pressed="true"], #metronome-toggle[aria-pressed="true"], #metronome-accent[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
+#metronome-slower, #metronome-faster {
+  background: transparent; color: var(--text); border: 1px solid var(--divider); font-size: 14px; padding: 0 10px;
+}
+#metronome-bpm {
+  width: 46px; height: 32px; padding: 0 4px; border: 1px solid var(--divider); border-radius: 999px;
+  background: var(--bg); color: var(--text); font-family: var(--font-heading); font-weight: 600;
+  font-size: 14px; text-align: center; -moz-appearance: textfield;
+}
+#metronome-bpm::-webkit-outer-spin-button, #metronome-bpm::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.metronome-pulse {
+  flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--divider);
+  box-shadow: 0 0 0 0 rgba(182, 130, 53, 0);
+}
+.metronome-pulse.is-beat { background: var(--accent); }
+.metronome-pulse.is-accent { background: var(--accent-text); box-shadow: 0 0 0 4px rgba(182, 130, 53, 0.22); }
 #transpose-readout { font-family: var(--font-heading); font-weight: 600; font-size: 14px; color: var(--muted); min-width: 26px; text-align: center; }
-.font-size-bar, .transpose-bar, .autoscroll-bar { display: flex; flex: none; align-items: center; gap: 12px; }
+.font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar { display: flex; flex: none; align-items: center; gap: 8px; }
 .spotify-link:not(:has(a)):not(:has(.capo-fret-pill:not([hidden]))) { display: none; }
 body.transpose-active .chord-sheet .chord.has-diagram { cursor: default; text-decoration: none; }
 body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
@@ -467,13 +489,15 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
   .song-list .artist { max-width: 38%; }
   .song-control-bars { bottom: 12px; }
   .song-control-bar { padding: 6px 12px 6px 6px; gap: 8px; }
-  .autoscroll-bar, .transpose-bar, .font-size-bar { gap: 8px; }
+  .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar { gap: 6px; }
+  #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
+  #metronome-bpm { width: 42px; }
   #autoscroll-speed-range { width: 68px; }
   .chord-sheet .tab-block { font-size: 11px; padding: 10px 12px; }
 }
 
 @media print {
-  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .practice-panel, .song-nav, .spotify-link, .song-control-bars { display: none !important; }
+  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .practice-panel, .song-nav, .spotify-link, .song-control-bars, .metronome-bar, #wake-lock-toggle { display: none !important; }
   .song-list .practice-status-badge, .song-list .practice-notes-badge { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
@@ -1036,13 +1060,46 @@ const FONT_SCRIPT = `<script>
 </script>`;
 
 const WAKE_LOCK_KEY = 'lead-sheets-wake-lock';
+const BPM_MIN = 30;
+const BPM_MAX = 240;
+const BPM_DEFAULT = 100;
+const BPM_STORAGE_PREFIX = 'lead-sheets-bpm:';
+const METRONOME_ACCENT_KEY = 'lead-sheets-metronome-accent';
+const TAP_RESET_MS = 2000;
+
+function clampBpm(value) {
+  const n = Math.round(Number(value));
+  if (!Number.isFinite(n)) return BPM_DEFAULT;
+  return Math.min(BPM_MAX, Math.max(BPM_MIN, n));
+}
+
+function bpmFromTapTimes(times) {
+  if (!Array.isArray(times) || times.length < 2) return null;
+  const recent = times.slice(-5);
+  const intervals = [];
+  for (let i = 1; i < recent.length; i += 1) {
+    const dt = recent[i] - recent[i - 1];
+    if (!(dt > 0)) return null;
+    intervals.push(dt);
+  }
+  const avg = intervals.reduce((sum, dt) => sum + dt, 0) / intervals.length;
+  return clampBpm(60000 / avg);
+}
 
 const WAKE_SCRIPT = `<script>
 (function () {
   var btn = document.getElementById('wake-lock-toggle');
   if (!btn) return;
-  if (!('wakeLock' in navigator)) return;
   btn.hidden = false;
+  var supported = !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function');
+  if (!supported) {
+    btn.disabled = true;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', 'Keep the screen awake');
+    btn.title = 'Screen wake lock is not supported in this browser';
+    return;
+  }
+  btn.disabled = false;
   var KEY = ${JSON.stringify(WAKE_LOCK_KEY)};
   var sentinel = null;
   var wanted = localStorage.getItem(KEY) === '1';
@@ -1052,10 +1109,18 @@ const WAKE_SCRIPT = `<script>
     btn.setAttribute('aria-pressed', String(on));
     btn.textContent = on ? 'Screen awake' : 'Keep awake';
     btn.setAttribute('aria-label', on ? 'Allow the screen to sleep' : 'Keep the screen awake');
+    if (wanted && !on) btn.title = 'Keep the screen awake. Tap to retry if the browser declined the last request.';
+    else if (on) btn.title = 'Screen is being kept awake';
+    else btn.title = 'Keep the screen awake while this song is open';
   }
 
   function requestLock() {
+    if (!wanted) return Promise.resolve();
     return navigator.wakeLock.request('screen').then(function (lock) {
+      if (!wanted) {
+        sentinel = null;
+        return lock.release().catch(function () {});
+      }
       sentinel = lock;
       lock.addEventListener('release', function () {
         if (sentinel === lock) sentinel = null;
@@ -1064,8 +1129,6 @@ const WAKE_SCRIPT = `<script>
       render();
     }).catch(function () {
       sentinel = null;
-      wanted = false;
-      localStorage.setItem(KEY, '0');
       render();
     });
   }
@@ -1089,8 +1152,205 @@ const WAKE_SCRIPT = `<script>
     if (document.visibilityState === 'visible' && wanted && !sentinel) requestLock();
   });
 
+  window.addEventListener('pagehide', function () {
+    releaseLock();
+  });
+
   render();
   if (wanted) requestLock();
+})();
+</script>`;
+
+const METRONOME_SCRIPT = `<script>
+(function () {
+  var bar = document.querySelector('.metronome-bar');
+  if (!bar) return;
+  var toggleBtn = document.getElementById('metronome-toggle');
+  var slowerBtn = document.getElementById('metronome-slower');
+  var fasterBtn = document.getElementById('metronome-faster');
+  var bpmInput = document.getElementById('metronome-bpm');
+  var tapBtn = document.getElementById('metronome-tap');
+  var accentBtn = document.getElementById('metronome-accent');
+  var pulse = document.getElementById('metronome-pulse');
+  if (!toggleBtn || !slowerBtn || !fasterBtn || !bpmInput || !tapBtn || !accentBtn || !pulse) return;
+
+  var MIN = ${BPM_MIN}, MAX = ${BPM_MAX}, DEFAULT = ${BPM_DEFAULT};
+  var PREFIX = ${JSON.stringify(BPM_STORAGE_PREFIX)};
+  var ACCENT_KEY = ${JSON.stringify(METRONOME_ACCENT_KEY)};
+  var TAP_RESET = ${TAP_RESET_MS};
+  var slug = document.body.getAttribute('data-slug') || '';
+  var sheetBpm = clamp(document.body.getAttribute('data-default-bpm'));
+  var storageKey = slug ? PREFIX + slug : '';
+  var bpm = sheetBpm;
+  var stored = storageKey ? parseInt(localStorage.getItem(storageKey), 10) : NaN;
+  if (!isNaN(stored)) bpm = clamp(stored);
+  var accent = localStorage.getItem(ACCENT_KEY) !== '0';
+  var running = false;
+  var ctx = null;
+  var nextNoteTime = 0;
+  var currentBeat = 0;
+  var timerId = null;
+  var pulseTimer = null;
+  var taps = [];
+  var LOOKAHEAD_MS = 25;
+  var SCHEDULE_AHEAD = 0.1;
+  var BEATS_PER_BAR = 4;
+
+  function clamp(value) {
+    var n = Math.round(Number(value));
+    if (!isFinite(n)) return DEFAULT;
+    return Math.min(MAX, Math.max(MIN, n));
+  }
+
+  function persistBpm() {
+    if (!storageKey) return;
+    if (bpm === sheetBpm) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey, String(bpm));
+  }
+
+  function renderBpm() {
+    bpmInput.value = String(bpm);
+    slowerBtn.disabled = bpm <= MIN;
+    fasterBtn.disabled = bpm >= MAX;
+  }
+
+  function renderAccent() {
+    accentBtn.setAttribute('aria-pressed', String(accent));
+    accentBtn.setAttribute('aria-label', accent ? 'Turn off beat 1 accent' : 'Accent beat 1');
+  }
+
+  function renderToggle() {
+    toggleBtn.setAttribute('aria-pressed', String(running));
+    toggleBtn.textContent = running ? 'Stop' : 'Click';
+    toggleBtn.setAttribute('aria-label', running ? 'Stop metronome' : 'Start metronome');
+  }
+
+  function setBpm(next) {
+    bpm = clamp(next);
+    persistBpm();
+    renderBpm();
+  }
+
+  function flashPulse(isAccent) {
+    pulse.classList.remove('is-beat', 'is-accent');
+    void pulse.offsetWidth;
+    pulse.classList.add(isAccent ? 'is-accent' : 'is-beat');
+    if (pulseTimer) clearTimeout(pulseTimer);
+    pulseTimer = setTimeout(function () {
+      pulse.classList.remove('is-beat', 'is-accent');
+    }, 90);
+  }
+
+  function ensureContext() {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    if (!ctx) ctx = new Ctor();
+    if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+    return ctx;
+  }
+
+  function scheduleClick(beatNumber, time) {
+    var isAccent = accent && beatNumber === 0;
+    var audio = ctx;
+    if (audio) {
+      var osc = audio.createOscillator();
+      var gain = audio.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(isAccent ? 1240 : 880, time);
+      gain.gain.setValueAtTime(isAccent ? 0.18 : 0.1, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.05);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start(time);
+      osc.stop(time + 0.06);
+    }
+    var delay = audio ? Math.max(0, (time - audio.currentTime) * 1000) : 0;
+    setTimeout(function () {
+      if (running) flashPulse(isAccent);
+    }, delay);
+  }
+
+  function nextNote() {
+    nextNoteTime += 60 / bpm;
+    currentBeat = (currentBeat + 1) % BEATS_PER_BAR;
+  }
+
+  function scheduler() {
+    if (!running) return;
+    var audio = ctx;
+    if (audio) {
+      while (nextNoteTime < audio.currentTime + SCHEDULE_AHEAD) {
+        scheduleClick(currentBeat, nextNoteTime);
+        nextNote();
+      }
+      timerId = setTimeout(scheduler, LOOKAHEAD_MS);
+      return;
+    }
+    scheduleClick(currentBeat, 0);
+    nextNote();
+    timerId = setTimeout(scheduler, Math.round(60000 / bpm));
+  }
+
+  function start() {
+    if (running) return;
+    running = true;
+    currentBeat = 0;
+    renderToggle();
+    var audio = ensureContext();
+    nextNoteTime = audio ? audio.currentTime + 0.05 : 0;
+    scheduler();
+  }
+
+  function stop() {
+    running = false;
+    if (timerId != null) clearTimeout(timerId);
+    timerId = null;
+    if (pulseTimer) clearTimeout(pulseTimer);
+    pulseTimer = null;
+    pulse.classList.remove('is-beat', 'is-accent');
+    renderToggle();
+  }
+
+  toggleBtn.addEventListener('click', function () {
+    if (running) stop();
+    else start();
+  });
+  slowerBtn.addEventListener('click', function () { setBpm(bpm - 1); });
+  fasterBtn.addEventListener('click', function () { setBpm(bpm + 1); });
+  bpmInput.addEventListener('change', function () { setBpm(bpmInput.value); });
+  bpmInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      setBpm(bpmInput.value);
+      bpmInput.blur();
+    }
+  });
+  accentBtn.addEventListener('click', function () {
+    accent = !accent;
+    localStorage.setItem(ACCENT_KEY, accent ? '1' : '0');
+    renderAccent();
+  });
+  tapBtn.addEventListener('click', function () {
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (taps.length && now - taps[taps.length - 1] > TAP_RESET) taps = [];
+    taps.push(now);
+    if (taps.length > 8) taps.shift();
+    if (taps.length < 2) return;
+    var recent = taps.slice(-5);
+    var intervals = [];
+    for (var i = 1; i < recent.length; i++) intervals.push(recent[i] - recent[i - 1]);
+    var avg = intervals.reduce(function (sum, dt) { return sum + dt; }, 0) / intervals.length;
+    setBpm(60000 / avg);
+  });
+
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && running) stop();
+  });
+
+  renderBpm();
+  renderAccent();
+  renderToggle();
 })();
 </script>`;
 
@@ -1698,7 +1958,7 @@ function injectChordData(html, diagrams) {
   });
 }
 
-function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug }) {
+function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm }) {
   const stylesheetHref = isSongPage ? '../style.css' : 'style.css';
   const homeHref = isSongPage ? '../index.html' : null;
   const header = isSongPage
@@ -1729,9 +1989,20 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug }
 </div>`
     : '';
   const wakeHtml = isSongPage
-    ? `<button id="wake-lock-toggle" type="button" hidden aria-pressed="false">Keep awake</button>`
+    ? `<button id="wake-lock-toggle" type="button" hidden aria-pressed="false" title="Keep the screen awake while this song is open">Keep awake</button>`
     : '';
-  const groups = [transposeBarHtml, fontBarHtml, wakeHtml, autoscrollBarHtml].filter(Boolean);
+  const metronomeHtml = isSongPage
+    ? `<div class="metronome-bar" role="group" aria-label="Metronome">
+<button id="metronome-toggle" type="button" aria-pressed="false" aria-label="Start metronome">Click</button>
+<span id="metronome-pulse" class="metronome-pulse" aria-hidden="true"></span>
+<button id="metronome-slower" type="button" aria-label="Decrease tempo">&minus;</button>
+<input id="metronome-bpm" type="number" min="${BPM_MIN}" max="${BPM_MAX}" step="1" inputmode="numeric" aria-label="Tempo in beats per minute" value="${clampBpm(defaultBpm)}">
+<button id="metronome-faster" type="button" aria-label="Increase tempo">&plus;</button>
+<button id="metronome-tap" type="button" aria-label="Tap tempo">Tap</button>
+<button id="metronome-accent" type="button" aria-pressed="true" aria-label="Turn off beat 1 accent">Accent</button>
+</div>`
+    : '';
+  const groups = [transposeBarHtml, fontBarHtml, wakeHtml, metronomeHtml, autoscrollBarHtml].filter(Boolean);
   const controlInner = groups.join('<span class="control-divider"></span>');
   const controlBarsHtml = isSongPage
     ? `<div class="song-control-bars"><div class="song-control-bar" role="group" aria-label="Song controls">${controlInner}</div></div>`
@@ -1740,10 +2011,10 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug }
     ? `<button id="setlist-toggle" type="button" aria-pressed="false" aria-label="Add this song to the setlist">&#9734;</button>`
     : '';
   const bodyAttrs = isSongPage
-    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}"`
+    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}"`
     : '';
   const songScripts = isSongPage
-    ? `${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
+    ? `${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
     : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
@@ -1814,12 +2085,13 @@ function letterFor(title) {
   return /[A-Z]/.test(ch) ? ch : '#';
 }
 
-function songBadgeHtml(genre, key, tags, played) {
+function songBadgeHtml(genre, key, tags, played, tempo) {
   const tagList = tags || [];
   const playedList = played || [];
   const badges = [
     genre ? `<span class="genre-badge">${escapeHtml(genre)}</span>` : '',
     key ? `<span class="key-badge">Key of ${escapeHtml(key)}</span>` : '',
+    tempo ? `<span class="tempo-badge">${escapeHtml(String(tempo))} BPM</span>` : '',
     ...tagList.map((tag) => `<span class="tag-badge">${escapeHtml(tag)}</span>`),
     playedList.length ? `<span class="played-badge">Played ${escapeHtml(playedList.join(', '))}</span>` : '',
   ].filter(Boolean).join('');
@@ -1975,6 +2247,8 @@ function main() {
     const genre = song.metadata.getSingle('genre') || '';
     const key = songKey(song);
     const { tags, played } = readSheetMeta(rawContent);
+    const tempo = readSongTempo(rawContent);
+    const defaultBpm = tempo || BPM_DEFAULT;
     // HtmlDivFormatter's own output already includes <h1 class="title"> (and
     // <h2 class="subtitle"> when present) ahead of the chord sheet, so we
     // only need to splice in the divider rather than render our own heading
@@ -2002,12 +2276,12 @@ function main() {
     const spotifyLinkHtml = (spotifyContentHtml || capoFretHtml)
       ? `<p class="spotify-link">${spotifyContentHtml}${capoFretHtml}</p>${spotify ? '<div class="spotify-embed" hidden></div>' : ''}`
       : '';
-    const badgeHtml = songBadgeHtml(genre, key, tags, played);
+    const badgeHtml = songBadgeHtml(genre, key, tags, played, tempo);
     const bodyHtml = chordSheetHtml.replace(
       '<div class="chord-sheet">',
       `${badgeHtml}${PRACTICE_PANEL_HTML}<hr class="song-divider">\n${spotifyLinkHtml}\n${diagramsStrip}\n<div class="chord-sheet">`
     );
-    entries.push({ title, artist, genre, key, slug, tags, played, bodyHtml, hasChords });
+    entries.push({ title, artist, genre, key, slug, tags, played, tempo, defaultBpm, bodyHtml, hasChords });
   });
 
   entries.sort((a, b) => a.title.localeCompare(b.title));
@@ -2029,6 +2303,7 @@ function main() {
         description,
         hasChords: entry.hasChords,
         slug: entry.slug,
+        defaultBpm: entry.defaultBpm,
       })
     );
   });
@@ -2053,6 +2328,8 @@ module.exports = {
   linkChordproReferences,
   separateSectionDirectives,
   clampFontScale,
+  clampBpm,
+  bpmFromTapTimes,
   sortKeys,
   installChordTooltips,
   CHROME_CSS,
@@ -2067,4 +2344,9 @@ module.exports = {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  WAKE_SCRIPT,
+  METRONOME_SCRIPT,
+  BPM_MIN,
+  BPM_MAX,
+  BPM_DEFAULT,
 };
