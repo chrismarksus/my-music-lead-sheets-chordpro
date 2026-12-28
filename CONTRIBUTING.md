@@ -199,6 +199,12 @@ on, extend both the `entries` extraction in `main()` and the `data-*` attributes
 `buildIndexPage()`. Tags and played dates also show on the song page next to the genre
 and key.
 
+Practice notes and a per-song status (`Needs work` / `Stage-ready`) are stored in
+`localStorage` under `lead-sheets-practice`, keyed by song slug so they survive a site
+rebuild. The index can filter by that status (and by songs that already have notes),
+and Export / Import moves the JSON between devices. Those controls stay client-side;
+nothing is written back into the ChordPro files.
+
 ### Chord diagrams
 
 [`scripts/chord-diagrams.js`](scripts/chord-diagrams.js) resolves each chord name a song

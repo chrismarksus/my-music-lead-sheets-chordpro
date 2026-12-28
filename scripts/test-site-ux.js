@@ -34,6 +34,9 @@ const {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  PRACTICE_KEY,
+  PRACTICE_PANEL_HTML,
+  PRACTICE_SCRIPT,
 } = require('./build-site');
 const {
   readSheetMeta,
@@ -1228,6 +1231,343 @@ async function testResponsiveSongAndTabLayout() {
   });
 }
 
+function testPracticeMarkup() {
+  assert.ok(PRACTICE_PANEL_HTML.includes('id="practice-notes"'));
+  assert.ok(PRACTICE_PANEL_HTML.includes('id="practice-notes-input"'));
+  assert.ok(PRACTICE_PANEL_HTML.includes('data-status="needs-work"'));
+  assert.ok(PRACTICE_PANEL_HTML.includes('data-status="stage-ready"'));
+  assert.ok(PRACTICE_SCRIPT.includes(PRACTICE_KEY));
+  assert.ok(PRACTICE_SCRIPT.includes('leadSheetsApplySongFilter'));
+  assert.match(CHROME_CSS, /\.practice-panel/);
+  assert.match(CHROME_CSS, /\.practice-filter/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /\.practice-panel/);
+  assert.match(printCss, /\.practice-filter/);
+  assert.match(printCss, /\.practice-io/);
+
+  const html = buildIndexPage([
+    { title: 'Behold Him', artist: 'Paul Baloche', genre: 'Worship/CCM', key: 'A', slug: 'behold_him', tags: ['LBC'], played: ['2026-12-20'] },
+    { title: 'Amazing Grace', artist: 'Traditional', genre: 'Hymn', key: 'G', slug: 'amazing_grace', tags: [], played: [] },
+  ]);
+  assert.ok(html.includes('aria-label="Filter by practice status"'));
+  assert.ok(html.includes('data-practice="needs-work"'));
+  assert.ok(html.includes('data-practice="stage-ready"'));
+  assert.ok(html.includes('data-practice="has-notes"'));
+  assert.ok(html.includes('id="practice-export"'));
+  assert.ok(html.includes('id="practice-import"'));
+  assert.ok(html.includes('id="practice-import-replace"'));
+  assert.ok(html.includes('data-practice=""'));
+  assert.ok(html.includes('practice-status-badge'));
+  assert.ok(html.includes('practice-notes-badge'));
+  assert.ok(html.includes('leadSheetsApplySongFilter'));
+  assert.ok(html.includes('data-practice-filter'));
+}
+
+function startSiteServer(rootDir) {
+  const mime = {
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+  };
+  const server = http.createServer((req, res) => {
+    const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    const relative = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+    const filePath = path.normalize(path.join(rootDir, relative));
+    if (!filePath.startsWith(rootDir)) {
+      res.writeHead(403);
+      res.end('forbidden');
+      return;
+    }
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end('not found');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': mime[path.extname(filePath)] || 'application/octet-stream' });
+      res.end(data);
+    });
+  });
+  return new Promise((resolve, reject) => {
+    server.listen(0, '127.0.0.1', () => resolve(server));
+    server.on('error', reject);
+  });
+}
+
+async function waitFor(cdp, sessionId, expression, label) {
+  let lastError = null;
+  for (let i = 0; i < 50; i += 1) {
+    try {
+      const value = await evaluate(cdp, sessionId, expression);
+      if (value) return value;
+    } catch (err) {
+      lastError = err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`timed out waiting for ${label}${lastError ? `: ${lastError.message}` : ''}`);
+}
+
+async function setFileInput(cdp, sessionId, selector, filePath) {
+  await cdp.send('DOM.enable', {}, sessionId);
+  const doc = await cdp.send('DOM.getDocument', { depth: 1 }, sessionId);
+  const found = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector }, sessionId);
+  assert.ok(found.nodeId, `missing file input ${selector}`);
+  await cdp.send('DOM.setFileInputFiles', { nodeId: found.nodeId, files: [filePath] }, sessionId);
+}
+
+async function testPracticeNotesAndFilters() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const songFile = path.join(siteDir, 'songs', 'amazing_grace.html');
+  const beholdFile = path.join(siteDir, 'songs', 'behold_him.html');
+  assert.ok(fs.existsSync(songFile), 'amazing_grace page missing');
+  assert.ok(fs.existsSync(path.join(siteDir, 'index.html')), 'index page missing');
+  const songHtml = fs.readFileSync(songFile, 'utf8');
+  assert.ok(songHtml.includes('class="practice-panel"'));
+  assert.ok(songHtml.includes('id="practice-notes-input"'));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'practice-ux-'));
+
+  try {
+    await withChrome(async (cdp) => {
+      const viewport = { width: 1100, height: 900 };
+      const song = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("practice-notes-input")', 'practice notes box');
+
+      const initial = await evaluate(cdp, song.sessionId, `(() => {
+        const details = document.getElementById('practice-notes');
+        const unmarked = document.querySelector('.practice-status button[data-status=""]');
+        return {
+          open: details.open,
+          cueHidden: document.getElementById('practice-notes-cue').hidden,
+          unmarked: unmarked.getAttribute('aria-pressed'),
+        };
+      })()`);
+      assert.strictEqual(initial.open, false, 'practice notes should start collapsed');
+      assert.strictEqual(initial.cueHidden, true, 'empty notes should not show the saved cue');
+      assert.strictEqual(initial.unmarked, 'true');
+
+      await evaluate(cdp, song.sessionId, `(() => {
+        const details = document.getElementById('practice-notes');
+        details.open = true;
+        const input = document.getElementById('practice-notes-input');
+        input.value = 'POD Go: Acoustic 1. Capo 2. Watch the last chorus.';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('.practice-status button[data-status="needs-work"]').click();
+        return true;
+      })()`);
+
+      const saved = await evaluate(cdp, song.sessionId, `(() => {
+        const store = JSON.parse(localStorage.getItem(${JSON.stringify(PRACTICE_KEY)}));
+        return {
+          notes: store.songs.amazing_grace.notes,
+          status: store.songs.amazing_grace.status,
+          cueHidden: document.getElementById('practice-notes-cue').hidden,
+          needsWork: document.querySelector('.practice-status button[data-status="needs-work"]').getAttribute('aria-pressed'),
+        };
+      })()`);
+      assert.strictEqual(saved.notes, 'POD Go: Acoustic 1. Capo 2. Watch the last chorus.');
+      assert.strictEqual(saved.status, 'needs-work');
+      assert.strictEqual(saved.cueHidden, false, 'saved notes should show a visual cue');
+      assert.strictEqual(saved.needsWork, 'true');
+
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, 'document.getElementById("practice-notes-input") && document.getElementById("practice-notes-input").value.indexOf("POD Go") !== -1', 'notes persisted after reload');
+      const reloaded = await evaluate(cdp, song.sessionId, `(() => ({
+        notes: document.getElementById('practice-notes-input').value,
+        cueHidden: document.getElementById('practice-notes-cue').hidden,
+        needsWork: document.querySelector('.practice-status button[data-status="needs-work"]').getAttribute('aria-pressed'),
+        open: document.getElementById('practice-notes').open,
+      }))()`);
+      assert.strictEqual(reloaded.notes, 'POD Go: Acoustic 1. Capo 2. Watch the last chorus.');
+      assert.strictEqual(reloaded.cueHidden, false);
+      assert.strictEqual(reloaded.needsWork, 'true');
+      assert.strictEqual(reloaded.open, false, 'notes stay collapsed after reload so the sheet stays clear');
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printHidden = await evaluate(cdp, song.sessionId, `getComputedStyle(document.querySelector('.practice-panel')).display`);
+      assert.strictEqual(printHidden, 'none', 'practice notes should stay out of print view');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const behold = await openSongPage(cdp, `${origin}/songs/behold_him.html`, viewport, 'screen');
+      await waitFor(cdp, behold.sessionId, '!!document.querySelector(".practice-status")', 'behold practice status');
+      await evaluate(cdp, behold.sessionId, `document.querySelector('.practice-status button[data-status="stage-ready"]').click()`);
+      const beholdStatus = await evaluate(cdp, behold.sessionId, `JSON.parse(localStorage.getItem(${JSON.stringify(PRACTICE_KEY)})).songs.behold_him.status`);
+      assert.strictEqual(beholdStatus, 'stage-ready');
+      await cdp.send('Target.closeTarget', { targetId: behold.targetId });
+
+      const index = await openSongPage(cdp, `${origin}/index.html`, viewport, 'screen');
+      await waitFor(cdp, index.sessionId, `(() => { const badge = document.querySelector('li[data-slug="amazing_grace"] .practice-status-badge'); return badge && !badge.hidden; })()`, 'needs-work badge');
+
+      const badges = await evaluate(cdp, index.sessionId, `(() => {
+        const grace = document.querySelector('li[data-slug="amazing_grace"]');
+        const behold = document.querySelector('li[data-slug="behold_him"]');
+        return {
+          graceStatus: grace.querySelector('.practice-status-badge').textContent,
+          graceNotesHidden: grace.querySelector('.practice-notes-badge').hidden,
+          beholdStatus: behold.querySelector('.practice-status-badge').textContent,
+          beholdNotesHidden: behold.querySelector('.practice-notes-badge').hidden,
+          needsCount: document.querySelector('.practice-filter button[data-practice="needs-work"] .n').textContent,
+          readyCount: document.querySelector('.practice-filter button[data-practice="stage-ready"] .n').textContent,
+          notesCount: document.querySelector('.practice-filter button[data-practice="has-notes"] .n').textContent,
+        };
+      })()`);
+      assert.strictEqual(badges.graceStatus, 'Needs work');
+      assert.strictEqual(badges.graceNotesHidden, false);
+      assert.strictEqual(badges.beholdStatus, 'Stage-ready');
+      assert.strictEqual(badges.beholdNotesHidden, true);
+      assert.strictEqual(badges.needsCount, '1');
+      assert.strictEqual(badges.readyCount, '1');
+      assert.strictEqual(badges.notesCount, '1');
+
+      await evaluate(cdp, index.sessionId, `document.querySelector('.practice-filter button[data-practice="needs-work"]').click()`);
+      const needsFilter = await evaluate(cdp, index.sessionId, `(() => {
+        const visible = [...document.querySelectorAll('#song-list li:not(.hidden)')].map((li) => li.dataset.slug);
+        return { visible, count: document.getElementById('song-count').textContent };
+      })()`);
+      assert.deepStrictEqual(needsFilter.visible, ['amazing_grace']);
+      assert.match(needsFilter.count, /^1 of \d+ songs\.$/);
+
+      await evaluate(cdp, index.sessionId, `(() => {
+        document.querySelector('.genre-filter button[data-genre="Hymn"]').click();
+        const search = document.getElementById('song-search');
+        search.value = 'amazing';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()`);
+      const combined = await evaluate(cdp, index.sessionId, `(() => {
+        const visible = [...document.querySelectorAll('#song-list li:not(.hidden)')].map((li) => li.dataset.slug);
+        return { visible, count: document.getElementById('song-count').textContent };
+      })()`);
+      assert.deepStrictEqual(combined.visible, ['amazing_grace']);
+      assert.match(combined.count, /^1 of \d+ songs\.$/);
+
+      await evaluate(cdp, index.sessionId, `(() => {
+        document.querySelector('.genre-filter button[data-genre="Hymn"]').click();
+        const search = document.getElementById('song-search');
+        search.value = '';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('.practice-filter button[data-practice="stage-ready"]').click();
+        return true;
+      })()`);
+      const readyFilter = await evaluate(cdp, index.sessionId, `[...document.querySelectorAll('#song-list li:not(.hidden)')].map((li) => li.dataset.slug)`);
+      assert.deepStrictEqual(readyFilter, ['behold_him']);
+
+      await evaluate(cdp, index.sessionId, `document.querySelector('.practice-filter button[data-practice="all"]').click()`);
+      const allCount = await evaluate(cdp, index.sessionId, `document.getElementById('song-count').textContent`);
+      assert.match(allCount, /^\d+ songs\.$/);
+
+      const exported = await evaluate(cdp, index.sessionId, `(() => {
+        const store = JSON.parse(localStorage.getItem(${JSON.stringify(PRACTICE_KEY)}));
+        return {
+          kind: 'practice',
+          version: 1,
+          songs: store.songs,
+        };
+      })()`);
+      assert.strictEqual(exported.songs.amazing_grace.status, 'needs-work');
+      assert.strictEqual(exported.songs.behold_him.status, 'stage-ready');
+
+      await evaluate(cdp, index.sessionId, `(() => {
+        window.__practiceExport = null;
+        const original = URL.createObjectURL.bind(URL);
+        URL.createObjectURL = function (blob) {
+          blob.text().then(function (text) { window.__practiceExport = text; });
+          return original(blob);
+        };
+        document.getElementById('practice-export').click();
+        return true;
+      })()`);
+      const exportText = await waitFor(cdp, index.sessionId, 'window.__practiceExport', 'practice export payload');
+      const exportJson = JSON.parse(exportText);
+      assert.strictEqual(exportJson.kind, 'practice');
+      assert.strictEqual(exportJson.songs.amazing_grace.notes.includes('POD Go'), true);
+      assert.strictEqual(exportJson.songs.behold_him.status, 'stage-ready');
+      const exportStatus = await evaluate(cdp, index.sessionId, `document.getElementById('practice-io-status').textContent`);
+      assert.match(exportStatus, /Exported practice notes/);
+
+      const invalidPath = path.join(tmpDir, 'invalid.json');
+      fs.writeFileSync(invalidPath, '{not json');
+      await setFileInput(cdp, index.sessionId, '#practice-import', invalidPath);
+      const invalidMessage = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const el = document.getElementById('practice-io-status'); return el.classList.contains('is-error') ? el.textContent : ''; })()`,
+        'invalid JSON message',
+      );
+      assert.match(invalidMessage, /not valid JSON/);
+      const stillThere = await evaluate(cdp, index.sessionId, `JSON.parse(localStorage.getItem(${JSON.stringify(PRACTICE_KEY)})).songs.amazing_grace.status`);
+      assert.strictEqual(stillThere, 'needs-work', 'invalid import must leave existing practice data alone');
+
+      const badShapePath = path.join(tmpDir, 'bad-shape.json');
+      fs.writeFileSync(badShapePath, JSON.stringify({ songs: { amazing_grace: { notes: 12, status: 'needs-work' } } }));
+      await setFileInput(cdp, index.sessionId, '#practice-import', badShapePath);
+      const badShapeMessage = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const el = document.getElementById('practice-io-status'); return /expected a JSON object/.test(el.textContent) ? el.textContent : ''; })()`,
+        'invalid shape message',
+      );
+      assert.match(badShapeMessage, /expected a JSON object/);
+
+      await evaluate(cdp, index.sessionId, `localStorage.removeItem(${JSON.stringify(PRACTICE_KEY)})`);
+      await cdp.send('Page.reload', { ignoreCache: true }, index.sessionId);
+      await waitFor(cdp, index.sessionId, `(() => { const badge = document.querySelector('li[data-slug="amazing_grace"] .practice-status-badge'); return !!(document.querySelector('.practice-filter') && badge && badge.hidden); })()`, 'cleared badges after reload');
+
+      const importPath = path.join(tmpDir, 'practice.json');
+      fs.writeFileSync(importPath, exportText);
+      await setFileInput(cdp, index.sessionId, '#practice-import', importPath);
+      await waitFor(
+        cdp,
+        index.sessionId,
+        `document.querySelector('li[data-slug="amazing_grace"] .practice-status-badge') && !document.querySelector('li[data-slug="amazing_grace"] .practice-status-badge').hidden`,
+        'imported needs-work badge',
+      );
+      const imported = await evaluate(cdp, index.sessionId, `(() => {
+        const store = JSON.parse(localStorage.getItem(${JSON.stringify(PRACTICE_KEY)}));
+        return {
+          grace: store.songs.amazing_grace,
+          behold: store.songs.behold_him.status,
+          status: document.getElementById('practice-io-status').textContent,
+          notesBadgeHidden: document.querySelector('li[data-slug="amazing_grace"] .practice-notes-badge').hidden,
+        };
+      })()`);
+      assert.strictEqual(imported.grace.status, 'needs-work');
+      assert.ok(imported.grace.notes.includes('POD Go'));
+      assert.strictEqual(imported.behold, 'stage-ready');
+      assert.strictEqual(imported.notesBadgeHidden, false);
+      assert.match(imported.status, /Imported practice data/);
+
+      await evaluate(cdp, index.sessionId, `document.querySelector('.practice-filter button[data-practice="has-notes"]').click()`);
+      const notesFilter = await evaluate(cdp, index.sessionId, `[...document.querySelectorAll('#song-list li:not(.hidden)')].map((li) => li.dataset.slug)`);
+      assert.deepStrictEqual(notesFilter, ['amazing_grace']);
+
+      await cdp.send('Page.reload', { ignoreCache: true }, index.sessionId);
+      await waitFor(cdp, index.sessionId, `(() => { const badge = document.querySelector('li[data-slug="behold_him"] .practice-status-badge'); return badge && !badge.hidden; })()`, 'status persisted on index reload');
+      await cdp.send('Target.closeTarget', { targetId: index.targetId });
+
+      const songAgain = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, songAgain.sessionId, 'document.getElementById("practice-notes-input") && document.getElementById("practice-notes-input").value.indexOf("POD Go") !== -1', 'imported notes on song page');
+      await cdp.send('Target.closeTarget', { targetId: songAgain.targetId });
+      assert.ok(fs.existsSync(beholdFile));
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -1241,8 +1581,10 @@ async function main() {
   testChordDiagramOrder();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
+  testPracticeMarkup();
   await testCommentQuoteWrapping();
   await testResponsiveSongAndTabLayout();
+  await testPracticeNotesAndFilters();
   console.log('test-site-ux: ok');
 }
 
