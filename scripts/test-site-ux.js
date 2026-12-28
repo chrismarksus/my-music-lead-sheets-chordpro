@@ -2,9 +2,9 @@
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
 // alphabetical chord-diagram card order, live-transposing diagrams,
-// wrapping of long {c:} notes, responsive song-page / tab layout, the
-// partial-tab / stacked-chord lint rules, practice notes, Screen Wake Lock,
-// and the song-page metronome.
+// Nashville numbers, wrapping of long {c:} notes, responsive song-page /
+// tab layout, the partial-tab / stacked-chord lint rules, practice notes,
+// Screen Wake Lock, and the song-page metronome.
 'use strict';
 
 const assert = require('assert');
@@ -42,6 +42,11 @@ const {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  NASHVILLE_SCRIPT,
+  NASHVILLE_KEY,
+  parseSongKey,
+  transposeSongKey,
+  nashvilleNumberForChord,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
@@ -667,6 +672,50 @@ function testDiagramCatalogRuntime() {
   assert.ok(runtime.includes('window.LeadSheetDiagrams'));
   assert.ok(runtime.includes('"G"'));
   assert.ok(runtime.length < 400000, `diagram runtime should stay compact, got ${runtime.length} bytes`);
+}
+
+function testNashvilleHelpers() {
+  assert.deepStrictEqual(parseSongKey('G'), { tonic: 'G', semitone: 7, minor: false, display: 'G' });
+  assert.strictEqual(parseSongKey('Am').minor, true);
+  assert.strictEqual(parseSongKey('Bb').semitone, 10);
+  assert.strictEqual(parseSongKey(''), null);
+  assert.strictEqual(parseSongKey('H'), null);
+  assert.strictEqual(transposeSongKey('F', 1), 'F#');
+  assert.strictEqual(transposeSongKey('Am', 2), 'Bm');
+  assert.strictEqual(transposeSongKey('Bb', -1), 'A');
+  assert.strictEqual(nashvilleNumberForChord('G', 'G'), '1');
+  assert.strictEqual(nashvilleNumberForChord('Am', 'G'), '2m');
+  assert.strictEqual(nashvilleNumberForChord('Bm', 'G'), '3m');
+  assert.strictEqual(nashvilleNumberForChord('C', 'G'), '4');
+  assert.strictEqual(nashvilleNumberForChord('D', 'G'), '5');
+  assert.strictEqual(nashvilleNumberForChord('Em', 'G'), '6m');
+  assert.strictEqual(nashvilleNumberForChord('F#dim', 'G'), '7dim');
+  assert.strictEqual(nashvilleNumberForChord('G/B', 'G'), '1/3');
+  assert.strictEqual(nashvilleNumberForChord('F/A', 'F'), '1/3');
+  assert.strictEqual(nashvilleNumberForChord('Bb', 'F'), '4');
+  assert.strictEqual(nashvilleNumberForChord('D/F#', 'F'), '6/♯1');
+  assert.strictEqual(nashvilleNumberForChord('F', 'G'), '♭7');
+  assert.strictEqual(nashvilleNumberForChord('Eb', 'G'), '♭6');
+  assert.strictEqual(nashvilleNumberForChord('Bb', 'G'), '♭3');
+  assert.strictEqual(nashvilleNumberForChord('C#', 'G'), '♯4');
+  assert.strictEqual(nashvilleNumberForChord('G7', 'G'), '17');
+  assert.strictEqual(nashvilleNumberForChord('Cmaj7', 'G'), '4maj7');
+  assert.strictEqual(nashvilleNumberForChord('Dsus4', 'G'), '5sus4');
+  assert.strictEqual(nashvilleNumberForChord('Aadd9', 'G'), '2add9');
+  assert.strictEqual(nashvilleNumberForChord('Caug', 'G'), '4aug');
+  assert.strictEqual(nashvilleNumberForChord('Am', 'Am'), '1m');
+  assert.strictEqual(nashvilleNumberForChord('C', 'Am'), '♭3');
+  assert.strictEqual(nashvilleNumberForChord('G', 'Am'), '♭7');
+  assert.strictEqual(nashvilleNumberForChord('N.C.', 'G'), 'N.C.');
+  assert.strictEqual(nashvilleNumberForChord('G', ''), 'G');
+  assert.ok(TRANSPOSE_SCRIPT.includes('data-sounding-chord'));
+  assert.ok(TRANSPOSE_SCRIPT.includes('transposeSongKey'));
+  assert.ok(TRANSPOSE_SCRIPT.includes('window.applyNashvilleDisplay'));
+  assert.ok(NASHVILLE_SCRIPT.includes(JSON.stringify(NASHVILLE_KEY)));
+  assert.ok(NASHVILLE_SCRIPT.includes('nashvilleNumberForChord'));
+  assert.match(CHROME_CSS, /#nashville-toggle/);
+  const badge = songBadgeHtml('Hymn', 'F', [], []);
+  assert.ok(badge.includes('data-original-key="F"'));
 }
 
 function chromeBinary() {
@@ -2151,6 +2200,156 @@ async function testLiveTransposingDiagrams() {
   }
 }
 
+async function testNashvilleNumbers() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const graceHtml = fs.readFileSync(path.join(siteDir, 'songs', 'amazing_grace.html'), 'utf8');
+  const noKeyHtml = fs.readFileSync(path.join(siteDir, 'songs', 'i_would_do_anything.html'), 'utf8');
+  const minorHtml = fs.readFileSync(path.join(siteDir, 'songs', 'california_dreamin.html'), 'utf8');
+  assert.ok(graceHtml.includes('id="nashville-toggle"'));
+  assert.ok(graceHtml.includes('data-key="F"'));
+  assert.ok(noKeyHtml.includes('id="nashville-toggle"'));
+  assert.ok(minorHtml.includes('data-key="Am"'));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const song = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("nashville-toggle") && !!window.LeadSheetDiagrams', 'nashville toggle');
+      await evaluate(cdp, song.sessionId, `localStorage.removeItem(${JSON.stringify(NASHVILLE_KEY)}); localStorage.removeItem('lead-sheets-transpose:amazing_grace');`);
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("nashville-toggle") && !!window.LeadSheetDiagrams', 'reloaded nashville toggle');
+
+      const initial = await evaluate(cdp, song.sessionId, `(() => {
+        const chords = [...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).map((el) => ({
+          original: el.dataset.chord,
+          shown: el.firstChild && el.firstChild.nodeValue,
+          sounding: el.getAttribute('data-sounding-chord'),
+        }));
+        return {
+          pressed: document.getElementById('nashville-toggle').getAttribute('aria-pressed'),
+          disabled: document.getElementById('nashville-toggle').disabled,
+          key: document.querySelector('.key-badge').textContent,
+          chords,
+          diagram: document.querySelector('.chord-diagram-card .chord-diagram-name') && document.querySelector('.chord-diagram-card .chord-diagram-name').textContent,
+        };
+      })()`);
+      assert.strictEqual(initial.pressed, 'false');
+      assert.strictEqual(initial.disabled, false);
+      assert.strictEqual(initial.key, 'Key of F');
+      assert.ok(initial.chords.some((chord) => chord.original === 'F' && chord.shown === 'F'));
+      assert.ok(initial.diagram);
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('nashville-toggle').click()`);
+      const numbered = await evaluate(cdp, song.sessionId, `(() => {
+        const byOriginal = {};
+        [...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).forEach((el) => {
+          byOriginal[el.dataset.chord] = {
+            shown: el.firstChild && el.firstChild.nodeValue,
+            sounding: el.getAttribute('data-sounding-chord'),
+            hasDiagram: el.classList.contains('has-diagram'),
+            tip: !!el.querySelector('.chord-tooltip'),
+          };
+        });
+        const cards = [...document.querySelectorAll('.chord-diagram-card .chord-diagram-name')].map((el) => el.textContent);
+        return {
+          pressed: document.getElementById('nashville-toggle').getAttribute('aria-pressed'),
+          stored: localStorage.getItem(${JSON.stringify(NASHVILLE_KEY)}),
+          byOriginal,
+          cards,
+        };
+      })()`);
+      assert.strictEqual(numbered.pressed, 'true');
+      assert.strictEqual(numbered.stored, '1');
+      assert.strictEqual(numbered.byOriginal.F.shown, '1');
+      assert.strictEqual(numbered.byOriginal.F.sounding, 'F');
+      assert.strictEqual(numbered.byOriginal.Bb.shown, '4');
+      assert.strictEqual(numbered.byOriginal.Dm.shown, '6m');
+      assert.strictEqual(numbered.byOriginal['F/A'].shown, '1/3');
+      assert.strictEqual(numbered.byOriginal.C.shown, '5');
+      assert.ok(numbered.cards.includes('F'), `diagram cards should keep sounding names, got ${numbered.cards.join(', ')}`);
+      assert.ok(!numbered.cards.includes('1'), 'diagram cards must not switch to Nashville numbers');
+      if (numbered.byOriginal.F.hasDiagram) {
+        assert.strictEqual(numbered.byOriginal.F.tip, true, 'inline tooltip should still resolve the sounding F chord');
+      }
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-up').click()`);
+      await waitFor(cdp, song.sessionId, `document.getElementById('transpose-readout').textContent === '+1'`, 'nashville transpose');
+      const transposed = await evaluate(cdp, song.sessionId, `(() => {
+        const fChord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild);
+        const cards = [...document.querySelectorAll('.chord-diagram-card .chord-diagram-name')].map((el) => el.textContent);
+        return {
+          key: document.querySelector('.key-badge').textContent,
+          shown: fChord.firstChild.nodeValue,
+          sounding: fChord.getAttribute('data-sounding-chord'),
+          cards,
+        };
+      })()`);
+      assert.strictEqual(transposed.key, 'Key of F#');
+      assert.strictEqual(transposed.sounding, 'F#');
+      assert.strictEqual(transposed.shown, '1', 'Nashville numbers stay relative to the transposed key');
+      assert.ok(transposed.cards.includes('F#'), `transposed diagrams should resolve F#, got ${transposed.cards.join(', ')}`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printed = await evaluate(cdp, song.sessionId, `(() => {
+        const fChord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild);
+        return fChord.firstChild.nodeValue;
+      })()`);
+      assert.strictEqual(printed, '1', 'print output should keep the active Nashville mode');
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' }, song.sessionId);
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const persist = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, persist.sessionId, 'document.getElementById("nashville-toggle") && document.getElementById("nashville-toggle").getAttribute("aria-pressed") === "true"', 'nashville preference persisted');
+      const persistedShown = await evaluate(cdp, persist.sessionId, `[...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild).firstChild.nodeValue`);
+      assert.strictEqual(persistedShown, '1');
+      await evaluate(cdp, persist.sessionId, `document.getElementById('nashville-toggle').click(); localStorage.removeItem('lead-sheets-transpose:amazing_grace');`);
+      await cdp.send('Target.closeTarget', { targetId: persist.targetId });
+
+      const minor = await openSongPage(cdp, `${origin}/songs/california_dreamin.html`, viewport, 'screen');
+      await waitFor(cdp, minor.sessionId, '!!document.getElementById("nashville-toggle")', 'minor key nashville toggle');
+      await evaluate(cdp, minor.sessionId, `localStorage.setItem(${JSON.stringify(NASHVILLE_KEY)}, '1')`);
+      await cdp.send('Page.reload', { ignoreCache: true }, minor.sessionId);
+      await waitFor(cdp, minor.sessionId, 'document.getElementById("nashville-toggle").getAttribute("aria-pressed") === "true"', 'minor nashville on');
+      const minorState = await evaluate(cdp, minor.sessionId, `(() => {
+        const names = [...new Set([...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).map((el) => el.dataset.chord + '=' + el.firstChild.nodeValue))];
+        return { key: document.querySelector('.key-badge').textContent, names };
+      })()`);
+      assert.strictEqual(minorState.key, 'Key of Am');
+      assert.ok(minorState.names.some((entry) => entry === 'Am=1m' || entry.startsWith('Am=1m')), `expected Am to become 1m, got ${minorState.names.join(', ')}`);
+      await cdp.send('Target.closeTarget', { targetId: minor.targetId });
+
+      const missing = await openSongPage(cdp, `${origin}/songs/i_would_do_anything.html`, viewport, 'screen');
+      await waitFor(cdp, missing.sessionId, '!!document.getElementById("nashville-toggle")', 'no-key nashville toggle');
+      const disabled = await evaluate(cdp, missing.sessionId, `(() => {
+        const btn = document.getElementById('nashville-toggle');
+        const chord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord && el.firstChild);
+        return {
+          disabled: btn.disabled,
+          title: btn.title,
+          shown: chord && chord.firstChild.nodeValue,
+          original: chord && chord.dataset.chord,
+        };
+      })()`);
+      assert.strictEqual(disabled.disabled, true);
+      assert.match(disabled.title, /key/i);
+      assert.strictEqual(disabled.shown, disabled.original);
+      await cdp.send('Target.closeTarget', { targetId: missing.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -2163,6 +2362,7 @@ async function main() {
   testChordTooltipBehavior();
   testChordDiagramOrder();
   testDiagramCatalogRuntime();
+  testNashvilleHelpers();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -2172,6 +2372,7 @@ async function main() {
   await testPracticeNotesAndFilters();
   await testWakeLockAndMetronome();
   await testLiveTransposingDiagrams();
+  await testNashvilleNumbers();
   console.log('test-site-ux: ok');
 }
 

@@ -230,7 +230,13 @@ chord names, still sorted alphabetically. Resetting transpose to `0` restores th
 diagrams, including any custom `{define:}` voicings from that sheet. A downward transpose
 still shows the capo-fret pill; the diagrams follow the chord shapes named on the page.
 If a transposed chord has no dictionary voicing, that card shows a short "No diagram"
-placeholder instead of dimming the whole strip.
+placeholder instead of dimming the whole strip. The key badge follows the transposed key.
+
+A **123** toggle beside the Transpose controls shows chords as Nashville numbers
+(`1`, `2m`, `4`, `1/3`, `♭7`, `♯4`) derived from the song's `{key:}` and the current
+transposed key. Diagrams and inline tooltips still resolve the sounding chord names.
+The preference is stored in `localStorage` under `lead-sheets-nashville`. Songs with
+no `{key:}` keep the toggle disabled and show a tooltip explaining why.
 
 Chord names that don't resolve — exotic alterations, malformed annotations, anything outside
 `chords-db`'s vocabulary — are silently skipped on the original-key page (no diagram, no

@@ -452,18 +452,24 @@ main.has-transpose { padding-bottom: 104px; }
 #autoscroll-speed-range { width: 88px; accent-color: var(--accent); }
 #autoscroll-speed-label { font-family: var(--font-heading); font-weight: 600; font-size: 13px; color: var(--muted); min-width: 24px; }
 
-#transpose-down, #transpose-up, #transpose-reset, #font-smaller, #font-larger, #wake-lock-toggle,
+#transpose-down, #transpose-up, #transpose-reset, #nashville-toggle, #font-smaller, #font-larger, #wake-lock-toggle,
 #metronome-toggle, #metronome-slower, #metronome-faster, #metronome-tap, #metronome-accent {
   flex: none; min-width: 32px; height: 32px; padding: 0 8px; display: inline-flex;
   align-items: center; justify-content: center; background: var(--accent); color: #fff;
   border: none; border-radius: 999px; font-family: var(--font-heading); font-weight: 600;
   font-size: 15px; cursor: pointer;
 }
-#transpose-down:hover, #transpose-up:hover, #transpose-reset:hover,
+#transpose-down:hover, #transpose-up:hover, #transpose-reset:hover, #nashville-toggle:hover,
 #font-smaller:hover, #font-larger:hover, #wake-lock-toggle:hover,
 #metronome-toggle:hover, #metronome-slower:hover, #metronome-faster:hover,
 #metronome-tap:hover, #metronome-accent:hover { opacity: 0.88; }
-#transpose-down:disabled, #transpose-up:disabled, #wake-lock-toggle:disabled { opacity: 0.4; cursor: default; }
+#transpose-down:disabled, #transpose-up:disabled, #nashville-toggle:disabled, #wake-lock-toggle:disabled { opacity: 0.4; cursor: default; }
+#nashville-toggle {
+  background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px;
+}
+#nashville-toggle[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
 #transpose-reset { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px; }
 #font-smaller, #font-larger { background: transparent; color: var(--text); border: 1px solid var(--divider); font-size: 14px; padding: 0 10px; }
 #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent {
@@ -500,7 +506,7 @@ main.has-transpose { padding-bottom: 104px; }
   .song-control-bars { bottom: 12px; }
   .song-control-bar { padding: 6px 12px 6px 6px; gap: 8px; }
   .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar { gap: 6px; }
-  #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
+  #nashville-toggle, #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
   #metronome-bpm { width: 42px; }
   #autoscroll-speed-range { width: 68px; }
   .chord-sheet .tab-block { font-size: 11px; padding: 10px 12px; }
@@ -939,9 +945,13 @@ function capoFretForOffset(offset) {
 // the shared catalog in chord-diagram-runtime.js so they stay accurate at
 // every transpose step. Offset 0 restores the original baked-in diagrams,
 // including any custom {define:} voicings from that song.
+const NASHVILLE_KEY = 'lead-sheets-nashville';
+
 const TRANSPOSE_SCRIPT = `<script>
 ${capoFretForOffset.toString()}
 ${transposeDisplayChordName.toString()}
+${parseSongKey.toString()}
+${transposeSongKey.toString()}
 (function () {
   var bar = document.querySelector('.transpose-bar');
   if (!bar) return;
@@ -984,8 +994,7 @@ ${transposeDisplayChordName.toString()}
   }
 
   function displayedChordName(el) {
-    if (el.firstChild && el.firstChild.nodeType === 3) return el.firstChild.nodeValue;
-    return el.dataset.chord || '';
+    return transposeDisplayChordName(el.dataset.chord || '', offset);
   }
 
   function setChordTooltip(el, svg) {
@@ -1106,8 +1115,10 @@ ${transposeDisplayChordName.toString()}
   function render() {
     if (window.closeChordTooltips) window.closeChordTooltips();
     chordEls.forEach(function (el) {
+      var sounding = transposeDisplayChordName(el.dataset.chord, offset);
+      el.setAttribute('data-sounding-chord', sounding);
       if (el.firstChild && el.firstChild.nodeType === 3) {
-        el.firstChild.nodeValue = transposeDisplayChordName(el.dataset.chord, offset);
+        el.firstChild.nodeValue = sounding;
       }
     });
     if (offset === 0) restoreOriginalDiagrams();
@@ -1121,6 +1132,13 @@ ${transposeDisplayChordName.toString()}
     resetBtn.hidden = offset === 0;
     downBtn.disabled = offset <= MIN_OFFSET;
     upBtn.disabled = offset >= MAX_OFFSET;
+    var originalKey = document.body.getAttribute('data-key') || '';
+    var keyBadge = document.querySelector('.key-badge');
+    if (keyBadge && originalKey) {
+      keyBadge.textContent = 'Key of ' + transposeSongKey(originalKey, offset);
+    }
+    window.leadSheetTransposeOffset = offset;
+    if (window.applyNashvilleDisplay) window.applyNashvilleDisplay();
   }
 
   function setOffset(n) {
@@ -1136,6 +1154,77 @@ ${transposeDisplayChordName.toString()}
   upBtn.addEventListener('click', function () { setOffset(offset + 1); });
   resetBtn.addEventListener('click', function () { setOffset(0); });
   render();
+})();
+</script>`;
+
+const NASHVILLE_SCRIPT = `<script>
+${parseSongKey.toString()}
+${transposeSongKey.toString()}
+${nashvilleDegreeLabel.toString()}
+${nashvilleNumberForChord.toString()}
+${transposeDisplayChordName.toString()}
+(function () {
+  var btn = document.getElementById('nashville-toggle');
+  if (!btn) return;
+  var KEY = ${JSON.stringify(NASHVILLE_KEY)};
+  var originalKey = document.body.getAttribute('data-key') || '';
+  var parsedKey = parseSongKey(originalKey);
+  var chordEls = Array.prototype.slice.call(document.querySelectorAll('.chord[data-chord]'));
+
+  function currentOffset() {
+    var n = parseInt(window.leadSheetTransposeOffset, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function currentKey() {
+    return transposeSongKey(originalKey, currentOffset());
+  }
+
+  function soundingName(el) {
+    return el.getAttribute('data-sounding-chord')
+      || transposeDisplayChordName(el.dataset.chord || '', currentOffset());
+  }
+
+  function applyNashvilleDisplay() {
+    var on = !btn.disabled && btn.getAttribute('aria-pressed') === 'true';
+    var key = currentKey();
+    document.body.classList.toggle('nashville-active', on);
+    chordEls.forEach(function (el) {
+      if (!(el.firstChild && el.firstChild.nodeType === 3)) return;
+      var sounding = soundingName(el);
+      el.setAttribute('data-sounding-chord', sounding);
+      el.firstChild.nodeValue = on ? nashvilleNumberForChord(sounding, key) : sounding;
+    });
+  }
+
+  window.applyNashvilleDisplay = applyNashvilleDisplay;
+
+  if (!parsedKey) {
+    btn.disabled = true;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = 'Nashville numbers need a {key:} on this song';
+    btn.setAttribute('aria-label', 'Nashville numbers unavailable without a song key');
+    applyNashvilleDisplay();
+    return;
+  }
+
+  btn.disabled = false;
+  btn.title = 'Show chords as Nashville numbers';
+  var stored = localStorage.getItem(KEY) === '1';
+  btn.setAttribute('aria-pressed', String(stored));
+  btn.setAttribute('aria-label', stored ? 'Show letter chord names' : 'Show Nashville numbers');
+
+  btn.addEventListener('click', function () {
+    if (btn.disabled) return;
+    var next = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', String(next));
+    btn.setAttribute('aria-label', next ? 'Show letter chord names' : 'Show Nashville numbers');
+    if (next) localStorage.setItem(KEY, '1');
+    else localStorage.removeItem(KEY);
+    applyNashvilleDisplay();
+  });
+
+  applyNashvilleDisplay();
 })();
 </script>`;
 
@@ -1979,6 +2068,90 @@ function songKey(song) {
   return String(value).trim();
 }
 
+// Nashville Number System helpers. Kept self-contained so the song-page
+// client script can stringify them without pulling in chordsheetjs.
+function parseSongKey(key) {
+  const raw = String(key || '').trim();
+  const match = /^([A-Ga-g])([#b]?)(.*)$/.exec(raw);
+  if (!match) return null;
+  const rest = match[3].trim().toLowerCase();
+  const minor = rest === 'm' || rest === 'min' || rest === 'minor';
+  if (rest && !minor) return null;
+  const NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const letter = match[1].toUpperCase();
+  let semitone = NOTE_TO_SEMITONE[letter];
+  if (match[2] === '#') semitone += 1;
+  if (match[2] === 'b') semitone -= 1;
+  return {
+    tonic: letter + match[2],
+    semitone: ((semitone % 12) + 12) % 12,
+    minor,
+    display: raw,
+  };
+}
+
+function transposeSongKey(key, delta) {
+  const parsed = parseSongKey(key);
+  if (!parsed) return String(key || '').trim();
+  const n = Number(delta) || 0;
+  if (!n) return parsed.display;
+  const SEMITONE_TO_KEY_DISPLAY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const next = SEMITONE_TO_KEY_DISPLAY[((parsed.semitone + n) % 12 + 12) % 12];
+  return parsed.minor ? `${next}m` : next;
+}
+
+function nashvilleDegreeLabel(offset, spelling) {
+  const n = ((Number(offset) % 12) + 12) % 12;
+  const sharp = String(spelling || '').includes('#');
+  const flat = String(spelling || '').includes('b');
+  if (n === 0) return '1';
+  if (n === 2) return '2';
+  if (n === 4) return '3';
+  if (n === 5) return '4';
+  if (n === 7) return '5';
+  if (n === 9) return '6';
+  if (n === 11) return '7';
+  if (n === 1) return sharp ? '♯1' : '♭2';
+  if (n === 3) return sharp ? '♯2' : '♭3';
+  if (n === 6) return flat ? '♭5' : '♯4';
+  if (n === 8) return sharp ? '♯5' : '♭6';
+  if (n === 10) return sharp ? '♯6' : '♭7';
+  return String(n);
+}
+
+function nashvilleNumberForChord(name, key) {
+  const raw = String(name || '').trim();
+  if (!raw || /^n\.?c\.?$/i.test(raw)) return raw;
+  const parsedKey = parseSongKey(key);
+  if (!parsedKey) return raw;
+  const match = /^([A-Ga-g])([#b]*)([^/]*)(?:\/([A-Ga-g][#b]*))?$/.exec(raw);
+  if (!match) return raw;
+  const NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteSemitone(note) {
+    const letter = note.charAt(0).toUpperCase();
+    if (!(letter in NOTE_TO_SEMITONE)) return null;
+    let semitone = NOTE_TO_SEMITONE[letter];
+    for (let i = 1; i < note.length; i += 1) {
+      const ch = note.charAt(i);
+      if (ch === '#') semitone += 1;
+      else if (ch === 'b') semitone -= 1;
+      else return null;
+    }
+    return ((semitone % 12) + 12) % 12;
+  }
+  const root = match[1].toUpperCase() + match[2];
+  const rootSemi = noteSemitone(root);
+  if (rootSemi == null) return raw;
+  const degree = nashvilleDegreeLabel((rootSemi - parsedKey.semitone + 12) % 12, root);
+  let result = degree + (match[3] || '');
+  if (match[4]) {
+    const bassSemi = noteSemitone(match[4]);
+    if (bassSemi == null) return raw;
+    result += `/${nashvilleDegreeLabel((bassSemi - parsedKey.semitone + 12) % 12, match[4])}`;
+  }
+  return result;
+}
+
 // Tab blocks ({sot}...{eot} / {start_of_tab}...{end_of_tab}) are ASCII string
 // diagrams — chordsheetjs's chord/lyric column layout would re-flow their
 // spacing and break alignment. Pull each block out before parsing (leaving a
@@ -2079,7 +2252,7 @@ function injectChordData(html, diagrams) {
   });
 }
 
-function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm }) {
+function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm, key }) {
   const stylesheetHref = isSongPage ? '../style.css' : 'style.css';
   const homeHref = isSongPage ? '../index.html' : null;
   const header = isSongPage
@@ -2101,6 +2274,7 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <span id="transpose-readout" aria-live="polite">0</span>
 <button id="transpose-up" type="button" aria-label="Transpose up one semitone">&plus;</button>
 <button id="transpose-reset" type="button" aria-label="Reset transpose to the original key" hidden>Reset</button>
+<button id="nashville-toggle" type="button" aria-pressed="false" aria-label="Show Nashville numbers">123</button>
 </div>`
     : '';
   const fontBarHtml = isSongPage
@@ -2132,10 +2306,10 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
     ? `<button id="setlist-toggle" type="button" aria-pressed="false" aria-label="Add this song to the setlist">&#9734;</button>`
     : '';
   const bodyAttrs = isSongPage
-    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}"`
+    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}" data-key="${escapeHtml(key || '')}"`
     : '';
   const songScripts = isSongPage
-    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
+    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
     : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
@@ -2211,7 +2385,7 @@ function songBadgeHtml(genre, key, tags, played, tempo) {
   const playedList = played || [];
   const badges = [
     genre ? `<span class="genre-badge">${escapeHtml(genre)}</span>` : '',
-    key ? `<span class="key-badge">Key of ${escapeHtml(key)}</span>` : '',
+    key ? `<span class="key-badge" data-original-key="${escapeHtml(key)}">Key of ${escapeHtml(key)}</span>` : '',
     tempo ? `<span class="tempo-badge">${escapeHtml(String(tempo))} BPM</span>` : '',
     ...tagList.map((tag) => `<span class="tag-badge">${escapeHtml(tag)}</span>`),
     playedList.length ? `<span class="played-badge">Played ${escapeHtml(playedList.join(', '))}</span>` : '',
@@ -2427,6 +2601,7 @@ function main() {
         hasChords: entry.hasChords,
         slug: entry.slug,
         defaultBpm: entry.defaultBpm,
+        key: entry.key,
       })
     );
   });
@@ -2469,7 +2644,12 @@ module.exports = {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  NASHVILLE_SCRIPT,
+  NASHVILLE_KEY,
   transposeDisplayChordName,
+  parseSongKey,
+  transposeSongKey,
+  nashvilleNumberForChord,
   WAKE_SCRIPT,
   METRONOME_SCRIPT,
   BPM_MIN,
