@@ -1,0 +1,69 @@
+{t:Till There Was You}
+{st:The Beatles}
+{key:F}
+{meta: genre Pop}
+{meta: tags Lessons}
+
+{c:4/4 time. Handwritten lesson sheet in F major (Meredith Willson / The Beatles arrangement). Penciled (Fmaj7) and (Bbmaj7) alternatives are noted where written on the sheet.}
+{define: Caug base-fret 1 frets x 3 2 1 1 x}
+
+{c:Intro}
+[F]  [F#dim]  [Gm7]  [Gm7/C]
+[F]  [F#dim]  [Gm7]  [Gm7/C]
+
+{c:Intro Melody (transcribed from treble clef)}
+{sot}
+e|--1-----------|--------------|1-----------|-----------------|
+B|----3---------|3-------------|---3--------|3----------------|
+G|------3-------|---3--0-------|-----3------|---3--0-----0--2-|
+D|---------4----|---------2----|--------4---|-----------------|
+A|--------------|--------------|------------|---------3-------|
+E|--------------|--------------|------------|-----------------|
+{eot}
+
+{c:Verse 1}
+There were [F]bells on the [F#dim]hill
+But I [Gm7]never heard them [Bbm7]ringing, no [Eb9]I
+[F]Never [Am7]heard them [Abm7]at [Gm7]all
+Till [C7/G]there was [Am7]you [Gm7] [C7/G]
+
+{c:Verse 2}
+There were [F]birds in the [F#dim]sky
+But I [Gm7]never saw them [Bbm7]winging, no [Eb9]I
+[F]Never [Am7]saw them [Abm7]at [Gm7]all
+Till [C7/G]there was [F]you
+
+{c:Bridge (marked *Chorus on sheet; Bb / Bbmaj7)}
+And there was [Bb]music and [Bdim7]wonderful [Fmaj7]roses
+They [D7]tell me in [Gm7]sweet fragrant [G9]meadows
+Of [Gm7]dawn and [Caug]dew
+
+{c:Verse 3}
+There was [Fmaj7]love all a-[F#dim7]round
+But I [Gm7]never heard it [Bbm7]singing, no [Eb9]I
+[Fmaj7]Never [Am7]heard it [Abm7]at [Gm7]all
+Till [C7/G]there was [Fmaj7]you [Gm7] [C7/G]
+
+{c:Guitar Solo (from handwritten notation & TAB; bar 6 chord labeled Gb7-10-5 on sheet, bar 8 labeled F7-9 leading back "And there was" to Chorus/Bridge)}
+{sot}
+e|----1----------------|----------------------|----5-3-5-3-5-3-|
+B|--1---3-1------------|---------4------------|----5-3-5-3-5-3-|
+G|----------3-2-0------|---2-5-----7-5-3-2----|--3-5-3-5-3-5-3-|
+D|----------------3----|-4--------------------|----------------|
+A|---------------------|----------------------|----------------|
+E|---------------------|----------------------|----------------|
+
+e|----6-8-6-8-6-8-6----|-------------8---7----|--6---5---------|
+B|------8-6-8-6-8-6----|---------10--10--9----|--8---5---------|
+G|--6---8-6-8-6-8-6----|-------10----9---8----|--7---3---------|
+D|---------------------|-----10---------------|------4---------|
+A|---------------------|---10-----------------|----------------|
+E|---------------------|-8----------8---------|----------------|
+
+e|----1-1--------------|---------------1------|
+B|--------1------------|-------------1--------|
+G|--2-------2----------|-----------2----------|
+D|---------------------|-----1-4---3-3-3------|
+A|-------------0-------|--3-------------------|
+E|---------------------|----------------------|
+{eot}

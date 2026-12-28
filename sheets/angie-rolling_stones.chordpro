@@ -1,0 +1,78 @@
+{t:Angie}
+{st:Rolling Stones}
+{meta: genre Rock}
+{meta: tags Lessons}
+{key:Am}
+
+{c:Source: scans_10.pdf page 15 (typed chord chart with harmonics tab and chord diagrams).}
+
+{define: Am base-fret 1 frets x 0 2 2 1 0}
+{define: C base-fret 1 frets x 3 2 0 1 0}
+{define: Dm base-fret 1 frets x x 0 2 3 1}
+{define: E7 base-fret 1 frets 0 2 0 1 0 0}
+{define: F base-fret 1 frets 1 3 3 2 1 1 fingers 1 3 4 2 1 1}
+{define: G base-fret 1 frets 3 2 0 0 0 3}
+{define: G/B base-fret 1 frets x 2 0 0 0 3}
+{define: Em7 base-fret 1 frets 0 2 0 0 0 0}
+
+{c:Verse 1}
+[Am]Angie, [E7]Angie [G]When will those [F]clouds all [C]disappear? [G/B]
+[Am]Angie, [E7]Angie [G]Where will it [F]lead us from [C]here?
+[G]With no loving in our souls and no [Dm]money in our [Am]coats
+[C]You can't [F]say we're [G]satisfied
+[Am]But [E7]Angie, [G]Angie [F]You can't say we [C]never tried
+
+{c:Verse 2}
+[Am]Angie, you're [E7]beautiful...[G]yeah but [F]ain't it time we [C]said goodbye
+[Am]Angie, I [E7]still love [G]you Remember [F]all those nights we [C]cried
+[G]All the dreams we held so [Dm]close Seem to [Am]all go up in smoke
+[C]Let me [F]whisper in your [G]ear
+{c:Whisper}
+[Am]Angie, [E7]Angie [G]Where will it [F]lead us from [C]here?
+
+{c:Piano Solo (Am, E7, G, F, Em7, Am)}
+[Am] [E7] [G] [F] [Em7] [Am]
+
+{c:Bridge}
+[G]Oh Angie don't you [Dm]weep All your [Am]kisses still taste sweet
+[C]I hate [F]that sadness in your [G]eyes
+[Am]but [E7]Angie, [G]Angie [F]Ain't it time we [C]said goodbye
+
+{c:Guitar Solo (Am, E7, G, F, Em7, Am) 2X}
+[Am] [E7] [G] [F] [Em7] [Am]
+
+{c:outro}
+[G]With no loving in our souls and no [Dm]money in our [Am]coats
+[C]You can't [F]say we're [G]satisfied but [Dm]Angie, I still [Am]love you baby
+[Dm]Every where I [Am]look I see your eyes
+[Dm]There ain't a woman that [Am]comes close to you [C]Come on baby [F]dry your
+[G]eyes
+[Am]Angie, [E7]Angie [G]Ain't it [F]good to be [C]alive
+[Am]Angie, [E7]Angie [G]They can't [F]say we never [Am]tried
+
+{c:Harmonics}
+{sot}
+  Harmonics          Am                              E
+e|----------------|--0---0---3^0-------|---------0-------------------|
+B|----------------|--1---1---1---------|------0---0---------0--------|
+G|----------------|--2---2---2---------|------1---------1---1--1-----|
+D|----------------|--2---2---2---------|----------------2-2----------|
+A|-------12-------|-------------------|------------------------------|
+E|----------------|-------------------|--0---------------------------|
+
+  G                    F             F                    C
+e|---------3-----------1-1-------|-1-----------1-----------------|
+B|------3---3----------1-1-------|---1---------------------------|
+G|----5---------5------3-2-------|-------2-------------0-0-------|
+D|-5-------------5-----3-3-------|-----3-------------3-2---------|
+A|-------------------------------|-----------------3-------------|
+E|-------------------------------|-------------------------------|
+
+  Em7              Am
+e|------------------------------|------------------------------|
+B|---------0---------0^1--------|------------------------------|
+G|-----------0-------2----------|------------------------------|
+D|-----0-------------2----------|------------------------------|
+A|--2----------------0----------|------------------------------|
+E|------------------------------|------------------------------|
+{eot}

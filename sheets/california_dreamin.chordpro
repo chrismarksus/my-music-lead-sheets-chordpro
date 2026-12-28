@@ -1,31 +1,77 @@
 {t:California Dreamin'}
-{st:John Phillips}
+{st:The Mamas & the Papas (John Phillips)}
 {meta: genre Rock}
 {meta: tags Lessons}
+{key:Am}
 
-{c:Source: lesson_scans_01.pdf page 16 (printed sheet music, book page 88, with handwritten pencil chord substitutions). Words and Music by JOHN PHILLIPS.}
-{c:Hand-drawn chord diagram at top right of the title: grid with three dots across the top fret shown (no chord name written). Handwritten page number marks at the top.}
-{c:Pencil marks re-read from contrast-enhanced crops: every handwritten substitution reads "Esus4" (written "Esus4", "E sus4" or "Esus"), and each one sits over a printed Bm7 that is crossed out with a diagonal slash.}
+{c:Capo: 4th fret (Am shapes sound in C# minor). Words and Music by John Phillips.}
+{c:Merged from existing repo chart (lesson_scans_01.pdf page 16) and Scans_7.pdf pages 10-11 (handwritten Capo 4 Intro & Break/Flute Solo tab, E7sus4 chord diagram, and clean lead sheet with E7sus4 substitutions and restored "I've been for a walk" lyric).}
 
-[Am]All the [G]leaves are [F]brown, [G]And the [Bm7]sky [E7]is grey. [F]
-[C]walk [E7][Am] on a [F]win-ter's [Fsus4]day.[Fsus2] [Am] [G]
-{c:Handwritten "E sus4" above the printed Bm7 in the first system ("And the sky is grey"); that printed Bm7 has a small slash through its diagram.}
-{c:The printed E7 and Am after C are circled in pencil; a handwritten "F" in parentheses is written above the printed F.}
-1. [F]I'd be safe and [G]warm, if [Bm7]I was in [E7]L. A.
-   {c:Handwritten "Esus4" followed by a small crossed pencil mark beside the printed Bm7 (Bm7 is crossed out) — play Esus4 in place of Bm7.}
-2. [F]If I did-n't tell [G]her, I [Bm7]could leave to-[E7]day.
-[Am] [G]Cal-i-for-nia Dream-in' [F] [G]
-{c:To Coda (printed at the end of the second system).}
+{define: E7sus4 base-fret 1 frets 0 2 0 2 0 0}
 
-[F]On such a [G]win-ter's [Bm7]day. [E7]Stopped [Am]in-to a [G]church, [F]I passed a-[G]long the
-{c:Handwritten "Esus4" beside the printed Bm7 (Bm7 is crossed out with a diagonal slash).}
-[Bm7]way. [E7]Oh, [F]I got [G]down on [E7]my [Am]knees, And I [F]pre-tend to [Fsus4]pray. [Fsus2] [Am7] [E7]
-{c:Handwritten "Esus" above the Bm7 at the start of this line (Bm7 crossed out). The printed E7 and Am are boxed in pencil. The word "pretend" is scribbled over in pencil. At the right end of this line, above the last chord diagram, a handwritten "bm6" is crossed out and "E7" is written beside it.}
-[F]You know the [Am]preach-er [G]likes the [F]cold, [G]He knows [Esus4]I'm gon-na [F]stay. [Fsus4]
-{c:Handwritten "Esus 4" with a small crossed pencil mark beside the printed Esus4 (same chord, written in). Handwritten "Esus4" under "I'm gon-na", above the printed Bm7 (Bm7 crossed out with a diagonal slash).}
-[F]Cal-i-for-nia [Am]Dream-in' [G]On such a [F]win-ter's [G]day. [Bm7]All the [E7]leaves are
-{c:D. S. al Coda (printed).}
+{c:Intro (Capo 4 — Scans_7 page 10 & top of page 11):}
+{sot}
+                                                               E7sus4
+e|----------------------|-----------0--1--0-----|--------------|---0---|
+B|------0-----3--1--0---|--------------------3--|--1--3--1--0--|---0---|
+G|----2-----------------|-----2-----------------|--------------|---2---|
+D|--2------2------------|--2--------------------|--------2--0--|---0---|
+A|----------------------|-----------------------|--------------|---2---|
+E|----------------------|-----------------------|--------------|---0---|
+{eot}
+
+[Am]All the [G]leaves are [F]brown, [G]and the [E7sus4]sky is [E7]grey. [F]I've been for a
+[C]walk [E7] [Am] [F]on a [E7sus4]winter's [E7]day.
+{c:1st & 2nd verses (repeat from "All the leaves are brown" on D.S. al Coda):}
+1. [Am]I'd be [G]safe and [F]warm, [G]if I [E7sus4]was in [E7]L.A.
+2. [Am]If I [G]didn't [F]tell her, [G]I could [E7sus4]leave to[E7]day.
+[Am]California [G]Dreamin' [F] [G]
+{c:To Coda}
+On such a [E7sus4]winter's [E7]day.
+
+Stopped in[Am]to a [G]church, [F]I passed a[G]long the
+[E7sus4]way. [E7]Oh, [F]I got [C]down on [E7]my [Am]knees, and I [F]began to [E7sus4]pray.
+{c:Note: lesson_scans_01 printed "pretend" (crossed out in pencil); Scans_7 page 11 prints "began".}
+[E7]You know the preacher [Am]likes the [G]cold, [F]he knows [G]I'm gonna [E7sus4]stay.
+[E7]California [Am]Dreamin' [G]on such a [F]winter's [G]day. [E7sus4] [E7]
+{c:D.S. al Coda (back to "All the leaves are brown")}
+
+{c:Break & Flute Solo Tab (Capo 4 — Scans_7 page 10):}
+{c:Strum arrows on Am: down-up, down-up, down-up. On Dm: down, up, down, up, then down on Dm(add9)/open high e.}
+{sot}
+    Am (strum)       (Am melody over D2/G2)           Am (strum)
+e|-----------------|--------------------------------|-----------------|
+B|--1--------------|------0----1----3----1----0-----|--1--------------|
+G|--2--------------|------2----2----2----2----2-----|--2--------------|
+D|--2--------------|------2----2----2----2----2-----|--2--------------|
+A|-----------------|--------------------------------|-----------------|
+E|-----------------|--------------------------------|-----------------|
+
+    Am                                 (walk-up)    Dm     Dm(open e)
+e|-----------------------------------|------------|---1---|---0---|
+B|------0----1----3----1----0--------|------------|---3---|---3---|
+G|------2----2----2----2----2--------|--0---1---2-|---2---|---2---|
+D|------2----2----2----2----2--------|--2---2---2-|-------|-------|
+A|-----------------------------------|------------|-------|-------|
+E|-----------------------------------|------------|-------|-------|
+
+    (Flute solo transcribed for guitar, Capo 4)
+e|------------|---0----------|---0----------|--------0--0--|---0----------|
+B|-----1---3--|------3--1--3-|------3--1--3-|--1--3--------|------3--1--3-|
+G|--2---------|--------------|--------------|--------------|--------------|
+D|------------|--------------|--------------|--------------|--------------|
+A|------------|--------------|--------------|--------------|--------------|
+E|------------|--------------|--------------|--------------|--------------|
+
+e|--0--0--3--0--|-----0--0-----|-----0--0-----|--------0--0--|------------|
+B|--------------|--3--------3--|--3--------3--|--1--3--------|--3---0-----|
+G|--------------|--------------|--------------|--------------|---------1--|
+D|--------------|--------------|--------------|--------------|------------|
+A|--------------|--------------|--------------|--------------|------------|
+E|--------------|--------------|--------------|--------------|------------|
+{eot}
 
 {c:Coda}
-[F]On such a [G]win-ter's [Am]day. [G]Cal-i-for-nia [F]Dream-in' [G]On such a [Am]win-ter's [G]day. Cal-i-for-nia Dream-in'
-[F]On such a [G]win-ter's day. [Fmaj7] [Am](fermata)
+[F]On such a [G]winter's [Am]day. [G]California [F]Dreamin' [G]on such a [Am]winter's [G]day.
+California Dreamin' [F]on such a [G]winter's [Fmaj7]day. [Am]
+{c:Hold final Am (fermata).}

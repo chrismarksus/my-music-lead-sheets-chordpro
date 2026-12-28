@@ -1,22 +1,58 @@
 {t:Silent Night}
+{st:Franz Gruber & Joseph Mohr}
+{key:C}
 {meta: genre Christmas}
-[A]Silent night!  Holy night!
-[E]All is calm, [A]all is bright
-[D]Round yon Virgin, [A]Mother and Child!
-[D]Holy infant, so [A]tender and mild,
-[E]Sleep in heavenly [A]pe - [F#m7]ace,
-[A]Sleep in [E]heavenly [A]peace.
+{meta: tags Lessons}
 
-Silent night!  Holy night!
-Shepherds quake at the sight;
-Glories stream from heaven afar,
-Heavn'ly hosts sing Alleluia;
-Christ, the Saviour, is born!
-Christ, the Saviour, is born!
+{c:3/4 time. Merged from existing repo chart (all 3 verses, previously in A major) and handwritten lesson sheet in C major (melody tab and chord diagrams).}
+{define: C base-fret 1 frets x 3 2 0 1 0}
+{define: G7 base-fret 1 frets 3 2 0 0 0 1}
+{define: F base-fret 1 frets x x 3 2 1 1}
 
-Silent night!  Holy night!
-Son of God, love's pure light
-Radiant beams from thy holy face,
-With the dawn of redeeming grace,
-Jesus, Lord, at thy birth!
-Jesus, Lord, at thy birth!
+{c:Verse 1}
+[C]Silent night! Holy night!
+[G7]All is calm, [C]all is bright
+[F]Round yon Virgin, [C]Mother and Child!
+[F]Holy infant, so [C]tender and mild,
+[G7]Sleep in heavenly [C]peace,
+Sleep in [G7]heavenly [C]peace.
+
+{c:Verse 2}
+[C]Silent night! Holy night!
+[G7]Shepherds quake [C]at the sight;
+[F]Glories stream from [C]heaven afar,
+[F]Heav'nly hosts sing [C]Alleluia;
+[G7]Christ, the Saviour, is [C]born!
+Christ, the [G7]Saviour, is [C]born!
+
+{c:Verse 3}
+[C]Silent night! Holy night!
+[G7]Son of God, [C]love's pure light
+[F]Radiant beams from [C]thy holy face,
+[F]With the dawn of re-[C]deeming grace,
+[G7]Jesus, Lord, at thy [C]birth!
+Jesus, [G7]Lord, at thy [C]birth!
+
+{c:Melody Tab (transcribed from treble clef, Key of C, 3/4 time)}
+{sot}
+e|---------|------|---------|------|-------|------|-------|------|
+B|---------|------|---------|------|3---3--|0-----|1---1--|------|
+G|0--2-0---|------|0--2-0---|------|-------|------|-------|0-----|
+D|---------|2-----|---------|2-----|-------|------|-------|------|
+A|---------|------|---------|------|-------|------|-------|------|
+E|---------|------|---------|------|-------|------|-------|------|
+
+e|------|---------|---------|------|------|---------|---------|------|
+B|------|1--0-----|---------|------|------|1--0-----|---------|------|
+G|2---2-|------2--|0--2-0---|------|2---2-|------2--|0--2-0---|------|
+D|------|---------|---------|2-----|------|---------|---------|2-----|
+A|------|---------|---------|------|------|---------|---------|------|
+E|------|---------|---------|------|------|---------|---------|------|
+
+e|------|1------|-----|0-----|---------|----------|-----|-----|
+B|3---3-|---3-0-|1----|------|1--------|----------|-----|-----|
+G|------|-------|-----|------|---0-----|0---------|-----|-----|
+D|------|-------|-----|------|------2--|---3--0---|-----|-----|
+A|------|-------|-----|------|---------|----------|3----|3----|
+E|------|-------|-----|------|---------|----------|-----|-----|
+{eot}

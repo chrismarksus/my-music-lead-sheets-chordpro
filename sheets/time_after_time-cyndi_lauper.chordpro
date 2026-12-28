@@ -1,6 +1,14 @@
 {t:Time After Time}
 {st:Cyndi Lauper}
 {meta: genre Pop}
+{meta: tags Lessons}
+
+{c:Merged candidate from scans_10.pdf page 1 and existing sheets/time_after_time-cyndi_lauper.chordpro. Not a separate _ii file.}
+{c:Verse 1 lyric difference: the lesson scan reads "Turning in circles confusion is nothing new"; the repo reads "caught up in circles confusion-- is nothing new". Repo verse 1 wording kept below.}
+{c:Chorus chord difference: the lesson scan prints Am; the repo uses Am7. Repo Am7 kept.}
+
+{c:Intro}
+[F] [G] [Em] [F] [F] [G] [Em] [F]
 
 {c:VERSE 1}
 [F6]Lying[C] in my b[F6]ed I [C]hear the c[F6]lock t[C]ick,
@@ -13,13 +21,10 @@ c[F6]aught [C]up in [F6]circl[C]es c[F6]onfusi[C]on--
 [F6]time [G]after--
 
 {c:VERSE 2}
-sometimes you picture me--
-I'm walking too far ahead
-you're calling to me, I can't hear
-what you've said--
-Then you say--go slow--
-I fall behind--
-the second hand unwinds
+[F6]Sometimes [C]you [F6]picture [C]me I'm [F6]walkin' [C]too far [F6]ahead [C]
+[F6]You're [C]calling [F6]to me, [C]I [F6]can't [C]hear what [F6]you've [C]said
+[F]And [G]You [Em]say [F]go [G]slow I [Em]fallen behind
+[F]The [G]second [Em]hand [F]unwinds
 
 {c:CHORUS}
 {soc}
@@ -29,10 +34,18 @@ if you f[G]all I will catch you--I'll [Am7]be waiting
 [F]time a[G]fter t[C]ime
 {eoc}
 
+{c:Instrumental}
+[F] [G] [Em] [F]
+
 {c:VERSE 3}
-After my picture fades and darkness has
-turned to gray
-watching through windows--you're wondering
-if I'm OK
-secrets stolen from deep inside
-the drum beats out of time--
+[F6]After [C]my [F6]picture [C]fades [F6]and [C]darkness [F6]has [C]turned to grey
+[F6]Watchin' [C]through [F6]windows [C]you're [F6]wondering [C]if [F6]I'm [C]okay
+[F]Secrets [G]stolen [Em]from [F]deep [G]inside [Em]
+[F]The [G]drum [Em]beats [F]out of time
+
+{c:Chorus (2x)}
+{soc}
+[F]Time [G]after [C]time...
+[F]Time [G]after [C]time...
+[F]Time [G]after [C]time...
+{eoc}
