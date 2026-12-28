@@ -52,6 +52,10 @@ const {
   PERFORMANCE_KEY,
   COLUMNS_KEY,
   VIEW_SCRIPT,
+  parseSetlistParam,
+  SETLIST_KEY,
+  SETLIST_SCRIPT,
+  buildSetlistPage,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
@@ -738,6 +742,34 @@ function testPerformanceViewHelpers() {
   assert.match(CHROME_CSS, /break-inside:\s*avoid/);
   const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
   assert.match(printCss, /html\.columns-2 \.chord-sheet \{ column-count: 1; \}/);
+}
+
+function testSetlistShareHelpers() {
+  assert.deepStrictEqual(parseSetlistParam('amazing_grace,behold_him'), ['amazing_grace', 'behold_him']);
+  assert.deepStrictEqual(parseSetlistParam(' amazing_grace, nope!, behold_him '), ['amazing_grace', 'behold_him']);
+  assert.deepStrictEqual(parseSetlistParam(''), []);
+  assert.ok(SETLIST_SCRIPT.includes('parseSetlistParam'));
+  assert.ok(SETLIST_SCRIPT.includes('setlist-copy'));
+  assert.ok(SETLIST_SCRIPT.includes('Save to my setlist') || SETLIST_SCRIPT.includes('setlist-import'));
+  const html = buildIndexPage([
+    { title: 'Amazing Grace', artist: '', genre: 'Hymn', key: 'F', slug: 'amazing_grace', tags: [], played: [] },
+    { title: 'Behold Him', artist: '', genre: 'Worship/CCM', key: 'A', slug: 'behold_him', tags: [], played: [] },
+  ]);
+  assert.ok(html.includes('id="setlist-copy"'));
+  assert.ok(html.includes('id="setlist-print"'));
+  assert.ok(html.includes('id="setlist-shared"'));
+  assert.ok(html.includes('id="setlist-import"'));
+  const printPage = buildSetlistPage([
+    { title: 'Amazing Grace', artist: '', slug: 'amazing_grace' },
+    { title: 'Behold Him', artist: '', slug: 'behold_him' },
+  ]);
+  assert.ok(printPage.includes('songs/'));
+  assert.ok(printPage.includes('setlist-print-song'));
+  assert.match(CHROME_CSS, /break-before:\s*page/);
+  assert.match(CHROME_CSS, /page-break-before:\s*always/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /\.setlist-print-bar/);
+  assert.match(printCss, /\.setlist-panel/);
 }
 
 function chromeBinary() {
@@ -2499,6 +2531,126 @@ async function testPerformanceAndColumns() {
   }
 }
 
+async function testShareablePrintableSetlists() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  assert.ok(fs.existsSync(path.join(siteDir, 'setlist.html')), 'printable setlist page missing');
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const index = await openSongPage(cdp, `${origin}/index.html`, viewport, 'screen');
+      await waitFor(cdp, index.sessionId, '!!document.getElementById("setlist-filter")', 'setlist filter');
+      await evaluate(cdp, index.sessionId, `localStorage.setItem(${JSON.stringify(SETLIST_KEY)}, JSON.stringify(['amazing_grace']));`);
+      await cdp.send('Page.reload', { ignoreCache: true }, index.sessionId);
+      await waitFor(cdp, index.sessionId, 'document.getElementById("setlist-count").textContent === "1"', 'local setlist restored');
+
+      await evaluate(cdp, index.sessionId, `document.querySelector('.setlist-star[data-slug="behold_him"]').click()`);
+      await evaluate(cdp, index.sessionId, `document.getElementById('setlist-filter').click()`);
+      await waitFor(cdp, index.sessionId, '!document.getElementById("setlist-panel").hidden', 'setlist panel open');
+      await evaluate(cdp, index.sessionId, `navigator.clipboard.writeText = function () { return Promise.resolve(); };`);
+      await evaluate(cdp, index.sessionId, `document.getElementById('setlist-copy').click()`);
+      const copied = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const status = document.getElementById('setlist-copy-status'); return status && !status.hidden ? status.textContent : ''; })()`,
+        'copy feedback',
+      );
+      assert.match(copied, /copied/i);
+      const shareUrl = await evaluate(cdp, index.sessionId, `document.getElementById('setlist-copy').getAttribute('data-share-url')`);
+      assert.match(shareUrl, /[?&]setlist=amazing_grace(?:%2C|,)behold_him/);
+      const printHref = await evaluate(cdp, index.sessionId, `document.getElementById('setlist-print').getAttribute('href')`);
+      assert.match(printHref, /^setlist\.html\?setlist=/);
+      await evaluate(cdp, index.sessionId, `localStorage.setItem(${JSON.stringify(SETLIST_KEY)}, JSON.stringify(['amazing_grace']));`);
+      await cdp.send('Target.closeTarget', { targetId: index.targetId });
+
+      const shared = await openSongPage(
+        cdp,
+        `${origin}/index.html?setlist=behold_him,california_dreamin`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, shared.sessionId, '!document.getElementById("setlist-shared").hidden', 'shared setlist banner');
+      const sharedState = await evaluate(cdp, shared.sessionId, `(() => {
+        return {
+          local: JSON.parse(localStorage.getItem(${JSON.stringify(SETLIST_KEY)})),
+          banner: document.getElementById('setlist-shared-text').textContent,
+          order: [...document.querySelectorAll('#setlist-list li')].map((li) => li.getAttribute('data-slug')),
+        };
+      })()`);
+      assert.deepStrictEqual(sharedState.local, ['amazing_grace'], 'opening a shared link must not wipe the local setlist');
+      assert.deepStrictEqual(sharedState.order, ['behold_him', 'california_dreamin']);
+      assert.match(sharedState.banner, /Shared setlist/);
+
+      await evaluate(cdp, shared.sessionId, `document.getElementById('setlist-import').click()`);
+      const imported = await evaluate(cdp, shared.sessionId, `JSON.parse(localStorage.getItem(${JSON.stringify(SETLIST_KEY)}))`);
+      assert.deepStrictEqual(imported, ['amazing_grace', 'behold_him', 'california_dreamin']);
+      await cdp.send('Target.closeTarget', { targetId: shared.targetId });
+
+      const printed = await openSongPage(
+        cdp,
+        `${origin}/setlist.html?setlist=behold_him,amazing_grace`,
+        viewport,
+        'screen',
+      );
+      await waitFor(
+        cdp,
+        printed.sessionId,
+        'document.querySelectorAll(".setlist-print-song").length === 2',
+        'printable setlist songs',
+      );
+      const printState = await evaluate(cdp, printed.sessionId, `(() => {
+        const songs = [...document.querySelectorAll('.setlist-print-song')];
+        return {
+          order: songs.map((song) => song.getAttribute('data-slug')),
+          titles: songs.map((song) => song.querySelector('h1.title') && song.querySelector('h1.title').textContent),
+          sheets: songs.map((song) => !!song.querySelector('.chord-sheet')),
+          breakBefore: getComputedStyle(songs[1]).breakBefore,
+          pageBreakBefore: getComputedStyle(songs[1]).pageBreakBefore,
+        };
+      })()`);
+      assert.deepStrictEqual(printState.order, ['behold_him', 'amazing_grace']);
+      assert.deepStrictEqual(printState.titles, ['Behold Him', 'Amazing Grace']);
+      assert.deepStrictEqual(printState.sheets, [true, true]);
+      assert.ok(
+        printState.breakBefore === 'page' || printState.pageBreakBefore === 'always',
+        `expected page break between songs, got ${printState.breakBefore} / ${printState.pageBreakBefore}`,
+      );
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, printed.sessionId);
+      const printHidden = await evaluate(cdp, printed.sessionId, `({
+        header: getComputedStyle(document.querySelector('.site-header')).display,
+        bar: getComputedStyle(document.querySelector('.setlist-print-bar')).display,
+      })`);
+      assert.strictEqual(printHidden.header, 'none');
+      assert.strictEqual(printHidden.bar, 'none');
+      await cdp.send('Target.closeTarget', { targetId: printed.targetId });
+
+      const subpath = await openSongPage(
+        cdp,
+        `${origin}/index.html?setlist=amazing_grace`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, subpath.sessionId, '!document.getElementById("setlist-shared").hidden', 'subpath-safe shared setlist');
+      const relativePrint = await evaluate(cdp, subpath.sessionId, `document.getElementById('setlist-print').getAttribute('href')`);
+      assert.strictEqual(relativePrint, 'setlist.html?setlist=amazing_grace');
+      await cdp.send('Target.closeTarget', { targetId: subpath.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -2513,6 +2665,7 @@ async function main() {
   testDiagramCatalogRuntime();
   testNashvilleHelpers();
   testPerformanceViewHelpers();
+  testSetlistShareHelpers();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -2524,6 +2677,7 @@ async function main() {
   await testLiveTransposingDiagrams();
   await testNashvilleNumbers();
   await testPerformanceAndColumns();
+  await testShareablePrintableSetlists();
   console.log('test-site-ux: ok');
 }
 

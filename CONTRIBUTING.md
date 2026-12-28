@@ -220,6 +220,12 @@ rebuild. The index can filter by that status (and by songs that already have not
 and Export / Import moves the JSON between devices. Those controls stay client-side;
 nothing is written back into the ChordPro files.
 
+The starred setlist lives in `localStorage` under `lead-sheets-setlist`. **Copy link**
+encodes that order as `?setlist=slug1,slug2`. Opening a shared link shows the incoming
+set without overwriting the device setlist until **Save to my setlist** or **Replace
+my setlist**. **Print / PDF** opens `setlist.html`, which loads each song in order
+with a page break between songs.
+
 ### Chord diagrams
 
 [`scripts/chord-diagrams.js`](scripts/chord-diagrams.js) resolves each chord name a song

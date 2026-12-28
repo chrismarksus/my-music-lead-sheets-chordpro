@@ -190,12 +190,23 @@ h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 3
 .setlist-panel h2 {
   font-family: var(--font-heading); font-weight: 600; font-size: 20px; margin: 0;
 }
-.setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.setlist-head button {
+.setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.setlist-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.setlist-head button, .setlist-shared button, .setlist-print-bar button, .setlist-print-bar a {
   font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
   background: transparent; border: 1px solid var(--divider); border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center;
 }
-.setlist-head button:hover { border-color: var(--accent); color: var(--accent-text); }
+.setlist-head button:hover, .setlist-shared button:hover, .setlist-print-bar button:hover, .setlist-print-bar a:hover { border-color: var(--accent); color: var(--accent-text); }
+.setlist-shared {
+  margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: rgba(182, 130, 53, 0.1);
+}
+.setlist-shared p { margin: 0 0 8px; color: var(--text); font-size: 14px; }
+.setlist-shared-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#setlist-copy-status, #setlist-print-status { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.setlist-print-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 18px; }
+.setlist-print-song { margin: 0 0 28px; }
+.setlist-print-song + .setlist-print-song { break-before: page; page-break-before: always; }
 #setlist-list { list-style: none; margin: 0; padding: 0; }
 #setlist-list li {
   display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--divider);
@@ -561,7 +572,8 @@ html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
 }
 
 @media print {
-  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .practice-panel, .song-nav, .spotify-link, .song-control-bars, .metronome-bar, #wake-lock-toggle { display: none !important; }
+  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .setlist-shared, .setlist-print-bar, .practice-panel, .song-nav, .spotify-link, .song-control-bars, .metronome-bar, #wake-lock-toggle { display: none !important; }
+  .setlist-print-song + .setlist-print-song { break-before: page; page-break-before: always; }
   .song-list .practice-status-badge, .song-list .practice-notes-badge { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
@@ -1663,9 +1675,19 @@ const METRONOME_SCRIPT = `<script>
 
 const SETLIST_KEY = 'lead-sheets-setlist';
 
+function parseSetlistParam(value) {
+  return String(value || '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter((slug) => /^[a-z0-9][a-z0-9_-]*$/.test(slug));
+}
+
 const SETLIST_SCRIPT = `<script>
+${parseSetlistParam.toString()}
 (function () {
   var KEY = ${JSON.stringify(SETLIST_KEY)};
+  var sharedSlugs = [];
+  var viewingShared = false;
 
   function read() {
     try {
@@ -1700,11 +1722,27 @@ const SETLIST_SCRIPT = `<script>
     return { title: slug.replace(/_/g, ' '), href: 'songs/' + slug + '.html' };
   }
 
+  function currentSlugs() {
+    return viewingShared ? sharedSlugs.slice() : read();
+  }
+
+  function shareUrl(slugs) {
+    var url = new URL(window.location.href);
+    url.hash = '';
+    if (slugs.length) url.searchParams.set('setlist', slugs.join(','));
+    else url.searchParams.delete('setlist');
+    return url.toString();
+  }
+
+  function printUrl(slugs) {
+    return 'setlist.html?setlist=' + encodeURIComponent(slugs.join(','));
+  }
+
   function renderPanel(slugs) {
     var list = document.getElementById('setlist-list');
     var empty = document.getElementById('setlist-empty');
     var count = document.getElementById('setlist-count');
-    if (count) count.textContent = String(slugs.length);
+    if (count) count.textContent = String(read().length);
     if (!list) return;
     if (empty) empty.hidden = slugs.length !== 0;
     list.innerHTML = slugs.map(function (slug, index) {
@@ -1715,11 +1753,11 @@ const SETLIST_SCRIPT = `<script>
         ? '<a href="' + href + '">' + title + '</a>'
         : '<span>' + title + '</span>';
       return '<li data-slug="' + slug.replace(/"/g, '&quot;') + '">' + label +
-        '<span class="setlist-moves">' +
+        (viewingShared ? '' : ('<span class="setlist-moves">' +
         '<button type="button" data-move="up" aria-label="Move up"' + (index === 0 ? ' disabled' : '') + '>&#8593;</button>' +
         '<button type="button" data-move="down" aria-label="Move down"' + (index === slugs.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
         '<button type="button" data-move="remove" aria-label="Remove from setlist">&#10005;</button>' +
-        '</span></li>';
+        '</span>')) + '</li>';
     }).join('');
   }
 
@@ -1743,7 +1781,15 @@ const SETLIST_SCRIPT = `<script>
       var pageName = document.body.getAttribute('data-title') || 'this song';
       pageStar.setAttribute('aria-label', (onPage ? 'Remove ' : 'Add ') + pageName + (onPage ? ' from the setlist' : ' to the setlist'));
     }
-    renderPanel(slugs);
+    renderPanel(viewingShared ? sharedSlugs : slugs);
+    var copyBtn = document.getElementById('setlist-copy');
+    var printLink = document.getElementById('setlist-print');
+    var active = viewingShared ? sharedSlugs : slugs;
+    if (copyBtn) copyBtn.disabled = active.length === 0;
+    if (printLink) {
+      printLink.setAttribute('href', active.length ? printUrl(active) : 'setlist.html');
+      printLink.setAttribute('aria-disabled', active.length === 0 ? 'true' : 'false');
+    }
   }
 
   function toggleSlug(slug) {
@@ -1776,7 +1822,7 @@ const SETLIST_SCRIPT = `<script>
     if (!panel || !filterBtn) return;
     panel.hidden = !open;
     filterBtn.setAttribute('aria-pressed', String(open));
-    if (open) history.replaceState(null, '', '#setlist');
+    if (open) history.replaceState(null, '', location.pathname + location.search + '#setlist');
     else if (location.hash === '#setlist') history.replaceState(null, '', location.pathname + location.search);
   }
   if (filterBtn && panel) {
@@ -1788,7 +1834,109 @@ const SETLIST_SCRIPT = `<script>
 
   var clearBtn = document.getElementById('setlist-clear');
   if (clearBtn) {
-    clearBtn.addEventListener('click', function () { write([]); });
+    clearBtn.addEventListener('click', function () {
+      viewingShared = false;
+      write([]);
+    });
+  }
+
+  function knownSlug(slug) {
+    return !!document.querySelector('.song-list li[data-slug="' + slug.replace(/"/g, '') + '"]');
+  }
+
+  function readSharedFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    if (!params.has('setlist')) return [];
+    return parseSetlistParam(params.get('setlist')).filter(knownSlug);
+  }
+
+  function setSharedBanner(open) {
+    var banner = document.getElementById('setlist-shared');
+    var text = document.getElementById('setlist-shared-text');
+    if (!banner) return;
+    banner.hidden = !open;
+    if (open && text) {
+      text.textContent = sharedSlugs.length
+        ? ('Shared setlist with ' + sharedSlugs.length + ' song' + (sharedSlugs.length === 1 ? '' : 's') + '. Save it to keep it on this device.')
+        : 'This shared setlist link did not match any songs.';
+    }
+  }
+
+  var copyBtn = document.getElementById('setlist-copy');
+  var copyStatus = document.getElementById('setlist-copy-status');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var slugs = currentSlugs();
+      if (!slugs.length) return;
+      var url = shareUrl(slugs);
+      copyBtn.setAttribute('data-share-url', url);
+      function copied() {
+        if (copyStatus) {
+          copyStatus.hidden = false;
+          copyStatus.textContent = 'Setlist link copied.';
+        }
+        copyBtn.textContent = 'Copied';
+        setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(copied).catch(function () {
+          window.prompt('Copy this setlist link', url);
+          copied();
+        });
+      } else {
+        window.prompt('Copy this setlist link', url);
+        copied();
+      }
+    });
+  }
+
+  var importBtn = document.getElementById('setlist-import');
+  if (importBtn) {
+    importBtn.addEventListener('click', function () {
+      var local = read();
+      var merged = local.slice();
+      sharedSlugs.forEach(function (slug) {
+        if (merged.indexOf(slug) < 0) merged.push(slug);
+      });
+      viewingShared = false;
+      setSharedBanner(false);
+      write(merged);
+      if (copyStatus) {
+        copyStatus.hidden = false;
+        copyStatus.textContent = local.length
+          ? 'Shared songs added to your setlist.'
+          : 'Shared setlist saved on this device.';
+      }
+    });
+  }
+
+  var replaceBtn = document.getElementById('setlist-replace');
+  if (replaceBtn) {
+    replaceBtn.addEventListener('click', function () {
+      viewingShared = false;
+      setSharedBanner(false);
+      write(sharedSlugs.slice());
+      if (copyStatus) {
+        copyStatus.hidden = false;
+        copyStatus.textContent = 'Your setlist was replaced with the shared setlist.';
+      }
+    });
+  }
+
+  var dismissBtn = document.getElementById('setlist-dismiss-shared');
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', function () {
+      viewingShared = false;
+      setSharedBanner(false);
+      render();
+    });
+  }
+
+  sharedSlugs = readSharedFromUrl();
+  if (new URLSearchParams(window.location.search).has('setlist')) {
+    viewingShared = true;
+    setSharedBanner(true);
+    if (filterBtn && panel) setPanelOpen(true);
   }
 
   var list = document.getElementById('setlist-list');
@@ -1798,6 +1946,7 @@ const SETLIST_SCRIPT = `<script>
       if (!btn || !list.contains(btn)) return;
       var li = btn.closest('li');
       if (!li) return;
+      if (viewingShared) return;
       var slug = li.getAttribute('data-slug');
       var slugs = read();
       var index = slugs.indexOf(slug);
@@ -2615,7 +2764,16 @@ ${buildTagFilterHtml(entries)}<div class="key-filter" role="group" aria-label="F
 <button type="button" id="setlist-filter" aria-pressed="false" aria-controls="setlist-panel">Setlist <span class="n" id="setlist-count">0</span></button>
 </div>
 <section id="setlist-panel" class="setlist-panel" hidden>
-<div class="setlist-head"><h2>Setlist</h2><button type="button" id="setlist-clear">Clear</button></div>
+<div class="setlist-head"><h2>Setlist</h2><div class="setlist-actions"><button type="button" id="setlist-copy">Copy link</button><a id="setlist-print" href="setlist.html">Print / PDF</a><button type="button" id="setlist-clear">Clear</button></div></div>
+<div id="setlist-shared" class="setlist-shared" hidden>
+<p id="setlist-shared-text">Shared setlist</p>
+<div class="setlist-shared-actions">
+<button type="button" id="setlist-import">Save to my setlist</button>
+<button type="button" id="setlist-replace">Replace my setlist</button>
+<button type="button" id="setlist-dismiss-shared">Dismiss</button>
+</div>
+</div>
+<p id="setlist-copy-status" role="status" hidden></p>
 <p id="setlist-empty">Star songs to build a Sunday set. Order here is your running order.</p>
 <ol id="setlist-list"></ol>
 </section>
@@ -2628,6 +2786,148 @@ ${groupsHtml}`;
     isSongPage: false,
     description: `${entries.length} personal chord/lyric lead sheets, searchable by title, artist, tag, or play date and filterable by genre, tag, key, and practice status.`,
   });
+}
+
+function buildSetlistPage(entries) {
+  const catalog = {};
+  entries.forEach((entry) => {
+    catalog[entry.slug] = { title: entry.title, artist: entry.artist || '' };
+  });
+  const bodyHtml = `<div class="setlist-print-bar">
+<a href="index.html">&larr; Song list</a>
+<button type="button" id="setlist-print-now">Print / PDF</button>
+<p id="setlist-print-status" role="status">Loading setlist&hellip;</p>
+</div>
+<div id="setlist-print-root"></div>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print setlist</title>
+<meta name="description" content="Printable lead-sheet setlist.">
+<link rel="icon" href="${FAVICON_HREF}">
+<link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  var stored = localStorage.getItem('theme');
+  if (stored === 'dark' || stored === 'light') {
+    document.documentElement.setAttribute('data-theme', stored);
+  }
+})();
+</script>
+</head>
+<body data-setlist-print="true">
+<header class="site-header">
+<a class="back" href="index.html">&larr; Song list</a>
+<button id="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+</header>
+<main>
+${bodyHtml}
+</main>
+<script>
+${parseSetlistParam.toString()}
+(function () {
+  var CATALOG = ${JSON.stringify(catalog)};
+  var KEY = ${JSON.stringify(SETLIST_KEY)};
+  var root = document.getElementById('setlist-print-root');
+  var status = document.getElementById('setlist-print-status');
+  var printBtn = document.getElementById('setlist-print-now');
+
+  function localSetlist() {
+    try {
+      var value = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(value) ? value.filter(function (slug) { return typeof slug === 'string' && slug; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function requestedSlugs() {
+    var params = new URLSearchParams(window.location.search);
+    var fromUrl = params.has('setlist') ? parseSetlistParam(params.get('setlist')) : [];
+    var slugs = fromUrl.length ? fromUrl : localSetlist();
+    return slugs.filter(function (slug) { return !!CATALOG[slug]; });
+  }
+
+  function songUrl(slug) {
+    return 'songs/' + encodeURIComponent(slug) + '.html';
+  }
+
+  function renderSong(slug, html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var article = document.createElement('article');
+    article.className = 'setlist-print-song';
+    article.setAttribute('data-slug', slug);
+    var title = doc.querySelector('h1.title');
+    var subtitle = doc.querySelector('h2.subtitle');
+    var keyBadge = doc.querySelector('.key-badge');
+    var sheet = doc.querySelector('.chord-sheet');
+    if (title) article.appendChild(title.cloneNode(true));
+    if (subtitle) article.appendChild(subtitle.cloneNode(true));
+    if (keyBadge) {
+      var badges = document.createElement('p');
+      badges.className = 'song-badges';
+      badges.appendChild(keyBadge.cloneNode(true));
+      article.appendChild(badges);
+    }
+    if (sheet) article.appendChild(sheet.cloneNode(true));
+    else {
+      var missing = document.createElement('p');
+      missing.textContent = 'Could not load this song.';
+      article.appendChild(missing);
+    }
+    return article;
+  }
+
+  var slugs = requestedSlugs();
+  if (!slugs.length) {
+    status.textContent = 'No songs in this setlist.';
+    return;
+  }
+  status.textContent = 'Loading ' + slugs.length + ' song' + (slugs.length === 1 ? '' : 's') + '…';
+  Promise.all(slugs.map(function (slug) {
+    return fetch(songUrl(slug)).then(function (response) {
+      if (!response.ok) throw new Error('missing');
+      return response.text();
+    }).then(function (html) {
+      return { slug: slug, html: html };
+    }).catch(function () {
+      return { slug: slug, html: '' };
+    });
+  })).then(function (songs) {
+    songs.forEach(function (song) {
+      root.appendChild(renderSong(song.slug, song.html));
+    });
+    status.textContent = songs.length + ' song' + (songs.length === 1 ? '' : 's') + ' in setlist order.';
+  });
+
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+})();
+</script>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  var ICONS = ${JSON.stringify(THEME_TOGGLE_ICONS)};
+  function effectiveTheme() {
+    return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function render() {
+    btn.innerHTML = effectiveTheme() === 'dark' ? ICONS.sun : ICONS.moon;
+  }
+  render();
+  btn.addEventListener('click', function () {
+    var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    render();
+  });
+})();
+</script>
+</body>
+</html>
+`;
 }
 
 function songNavHtml(prev, next) {
@@ -2730,6 +3030,7 @@ function main() {
   });
 
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), buildIndexPage(entries));
+  fs.writeFileSync(path.join(OUT_DIR, 'setlist.html'), buildSetlistPage(entries));
   const diagramCatalog = buildDiagramPositionCatalog(collectTransposedChordNames([...catalogChordNames]));
   fs.writeFileSync(path.join(OUT_DIR, 'chord-diagram-runtime.js'), buildClientDiagramRuntime(diagramCatalog));
 
@@ -2759,6 +3060,10 @@ module.exports = {
   CHORD_TOOLTIP_SCRIPT,
   songBadgeHtml,
   buildIndexPage,
+  buildSetlistPage,
+  parseSetlistParam,
+  SETLIST_KEY,
+  SETLIST_SCRIPT,
   buildTagFilterHtml,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
