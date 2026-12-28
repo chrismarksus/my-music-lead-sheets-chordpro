@@ -8,6 +8,8 @@
 //    content with commentary. Keep the two in sync if you tune tokens.
 //  - Index groups songs under A–Z letter headers with a jump strip, per request.
 //  - Search matches title, artist, tags, play-date years, and exact played dates.
+//  - Practice notes, status, and the index practice filter live in localStorage
+//    (keyed by song slug) so GitHub Pages stays fully static.
 //  - Light/dark toggle kept, restyled to the new palette.
 //  - Tab blocks ({sot}...{eot}) are pulled out before chordsheetjs parses and
 //    re-injected as a monospace plate after formatting, so ASCII string
@@ -150,18 +152,31 @@ h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 3
 .az-jump a:hover { background: rgba(182, 130, 53, 0.14); color: var(--accent-text); }
 .az-jump span { color: var(--muted); opacity: 0.4; }
 
-.genre-filter, .tag-filter, .key-filter, .setlist-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
-.genre-filter button, .tag-filter button, .key-filter button, .setlist-bar button {
+.genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+.genre-filter button, .tag-filter button, .key-filter button, .practice-filter button, .practice-io button, .practice-io .practice-import-btn, .setlist-bar button {
   font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
   background: var(--surface); border: 1px solid var(--divider); border-radius: 999px;
   padding: 5px 12px; cursor: pointer;
 }
-.genre-filter button:hover, .tag-filter button:hover, .key-filter button:hover, .setlist-bar button:hover { border-color: var(--accent); color: var(--accent-text); }
-.genre-filter button[aria-pressed="true"], .tag-filter button[aria-pressed="true"], .key-filter button[aria-pressed="true"], .setlist-bar button[aria-pressed="true"] {
+.genre-filter button:hover, .tag-filter button:hover, .key-filter button:hover, .practice-filter button:hover, .practice-io button:hover, .practice-io .practice-import-btn:hover, .setlist-bar button:hover { border-color: var(--accent); color: var(--accent-text); }
+.genre-filter button[aria-pressed="true"], .tag-filter button[aria-pressed="true"], .key-filter button[aria-pressed="true"], .practice-filter button[aria-pressed="true"], .setlist-bar button[aria-pressed="true"] {
   background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
 }
-.genre-filter button .n, .tag-filter button .n, .key-filter button .n, .setlist-bar button .n { opacity: 0.7; font-weight: 400; }
-.key-filter { margin-bottom: 18px; }
+.genre-filter button .n, .tag-filter button .n, .key-filter button .n, .practice-filter button .n, .setlist-bar button .n { opacity: 0.7; font-weight: 400; }
+.key-filter { margin-bottom: 12px; }
+.practice-io { margin-bottom: 18px; }
+.practice-io .practice-import-btn { display: inline-flex; align-items: center; }
+.practice-io input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.practice-replace {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer;
+}
+.practice-replace input { accent-color: var(--accent); }
+#practice-io-status { flex: 1 1 100%; margin: 2px 2px 0; color: var(--muted); font-size: 13px; }
+#practice-io-status.is-error { color: #9b3a2f; }
+:root[data-theme="dark"] #practice-io-status.is-error { color: #e8a399; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #practice-io-status.is-error { color: #e8a399; }
+}
 .setlist-panel {
   margin: 0 0 22px; padding: 12px 14px 8px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface);
 }
@@ -215,6 +230,16 @@ ul.song-list { list-style: none; margin: 0; padding: 0; }
 .song-list .key, .song-list .tag { color: var(--accent-text); }
 .song-list .tag, .song-list .played { font-size: 11.5px; letter-spacing: 0.04em; }
 .song-list .played { color: var(--muted); letter-spacing: 0.02em; white-space: nowrap; }
+.song-list .practice-status-badge, .song-list .practice-notes-badge {
+  font-size: 11.5px; letter-spacing: 0.04em; font-weight: 600;
+}
+.song-list .practice-status-badge[data-status="needs-work"] { color: #9b3a2f; }
+.song-list .practice-status-badge[data-status="stage-ready"] { color: var(--accent-text); }
+.song-list .practice-notes-badge { color: var(--muted); font-weight: 400; }
+:root[data-theme="dark"] .song-list .practice-status-badge[data-status="needs-work"] { color: #e8a399; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .song-list .practice-status-badge[data-status="needs-work"] { color: #e8a399; }
+}
 .song-list .artist { color: var(--muted); font-size: 13.5px; text-align: right; flex: none; max-width: 45%; }
 
 h1.title { font-family: var(--font-heading); font-weight: 600; font-size: 32px; line-height: 1.2; letter-spacing: -0.01em; margin: 6px 0 0; }
@@ -253,6 +278,48 @@ h2.subtitle { font-family: var(--font-body); font-style: italic; font-weight: 40
 .spotify-embed:not([hidden]) { margin: -10px 0 20px; }
 .spotify-embed iframe { display: block; }
 .song-divider { height: 1px; border: 0; background: var(--divider); margin: 0 0 22px; }
+
+.practice-panel {
+  margin: 0 0 20px; padding: 12px 14px 10px; border: 1px solid var(--divider); border-radius: 10px; background: var(--surface);
+}
+.practice-status { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.practice-status button {
+  font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--divider); border-radius: 999px;
+  padding: 5px 12px; cursor: pointer;
+}
+.practice-status button:hover { border-color: var(--accent); color: var(--accent-text); }
+.practice-status button[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
+.practice-notes { margin: 0; }
+.practice-notes summary {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
+  font-family: var(--font-heading); font-weight: 600; font-size: 16px; color: var(--text);
+}
+.practice-notes summary::-webkit-details-marker { display: none; }
+.practice-notes summary::before {
+  content: ""; width: 0.45em; height: 0.45em; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); flex: none; margin-top: -2px;
+}
+.practice-notes[open] summary::before { transform: rotate(45deg); margin-top: -4px; }
+.practice-notes.has-notes summary { color: var(--accent-text); }
+.practice-notes-cue {
+  font-family: var(--font-body); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--accent-text); background: rgba(182, 130, 53, 0.14); border-radius: 999px; padding: 2px 8px;
+}
+#practice-notes-input {
+  display: block; width: 100%; box-sizing: border-box; margin: 10px 0 6px; padding: 10px 12px;
+  font: inherit; font-size: 15px; line-height: 1.5; color: var(--text); background: var(--bg);
+  border: 1px solid var(--divider); border-radius: 8px; resize: vertical; min-height: 5.5em;
+}
+#practice-notes-input:focus-visible { border-color: var(--accent); outline-offset: 0; }
+#practice-notes-input::placeholder { color: var(--muted); }
+.practice-notes-hint { margin: 0; color: var(--muted); font-size: 12.5px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 
 .chord-diagrams { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 6px; transition: opacity 0.15s; }
 .chord-diagrams-note { display: none; color: var(--muted); font-size: 12px; font-style: italic; margin: 0 0 22px; }
@@ -406,7 +473,8 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
 }
 
 @media print {
-  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .setlist-bar, .setlist-panel, .setlist-star, .song-nav, .spotify-link, .song-control-bars { display: none !important; }
+  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .practice-panel, .song-nav, .spotify-link, .song-control-bars { display: none !important; }
+  .song-list .practice-status-badge, .song-list .practice-notes-badge { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
   a { color: #000; text-decoration: none; }
@@ -478,6 +546,15 @@ const SEARCH_SCRIPT = `<script>
     if (!attr) return false;
     return attr.split(',').indexOf(tag) !== -1;
   }
+  function matchesPractice(li) {
+    var practice = document.body.getAttribute('data-practice-filter') || 'all';
+    if (!practice || practice === 'all') return true;
+    if (practice === 'needs-work') return li.dataset.practice === 'needs-work';
+    if (practice === 'stage-ready') return li.dataset.practice === 'stage-ready';
+    if (practice === 'has-notes') return li.dataset.notes === '1';
+    if (practice === 'unmarked') return !li.dataset.practice;
+    return true;
+  }
   function filter() {
     var q = input.value.trim().toLowerCase();
     var visible = 0;
@@ -488,7 +565,7 @@ const SEARCH_SCRIPT = `<script>
       var matchesGenre = !activeGenre || li.dataset.genre === activeGenre;
       var matchesTag = hasTag(li.dataset.tags, activeTag);
       var matchesKey = !activeKey || li.dataset.key === activeKey;
-      var match = matchesText && matchesGenre && matchesTag && matchesKey;
+      var match = matchesText && matchesGenre && matchesTag && matchesKey && matchesPractice(li);
       li.classList.toggle('hidden', !match);
       if (match) visible++;
     });
@@ -496,7 +573,8 @@ const SEARCH_SCRIPT = `<script>
       var anyVisible = g.querySelector('li:not(.hidden)');
       g.style.display = anyVisible ? '' : 'none';
     });
-    var filtering = !!(q || activeGenre || activeTag || activeKey);
+    var practice = document.body.getAttribute('data-practice-filter') || 'all';
+    var filtering = !!(q || activeGenre || activeTag || activeKey || (practice && practice !== 'all'));
     countEl.textContent = filtering ? (visible + ' of ' + total + ' songs.') : (total + ' songs.');
     if (visible === 0) {
       noResultsEl.textContent = 'No songs match your search.';
@@ -505,6 +583,7 @@ const SEARCH_SCRIPT = `<script>
       noResultsEl.style.display = 'none';
     }
   }
+  window.leadSheetsApplySongFilter = filter;
   input.addEventListener('input', filter);
   genreButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1176,6 +1255,294 @@ const SETLIST_SCRIPT = `<script>
 })();
 </script>`;
 
+const PRACTICE_KEY = 'lead-sheets-practice';
+
+const PRACTICE_PANEL_HTML = `<section class="practice-panel" aria-label="Practice">
+<div class="practice-status" role="group" aria-label="Practice status">
+<button type="button" data-status="" aria-pressed="true">Unmarked</button>
+<button type="button" data-status="needs-work" aria-pressed="false">Needs work</button>
+<button type="button" data-status="stage-ready" aria-pressed="false">Stage-ready</button>
+</div>
+<details class="practice-notes" id="practice-notes">
+<summary><span>Practice notes</span><span class="practice-notes-cue" id="practice-notes-cue" hidden>Saved</span></summary>
+<label class="visually-hidden" for="practice-notes-input">Practice notes for this song</label>
+<textarea id="practice-notes-input" rows="4" placeholder="POD Go patch, capo, tone, strum pattern, or lesson focus&hellip;"></textarea>
+<p class="practice-notes-hint">Saved automatically on this device.</p>
+</details>
+</section>`;
+
+// Notes and status are stored as one JSON blob keyed by song slug so a rebuild
+// (or a GitHub Pages deploy) does not drop personal reminders. The same blob
+// is what Export / Import moves between a PC, tablet, and phone.
+const PRACTICE_SCRIPT = `<script>
+(function () {
+  var KEY = ${JSON.stringify(PRACTICE_KEY)};
+  var STATUS_LABELS = { 'needs-work': 'Needs work', 'stage-ready': 'Stage-ready' };
+
+  function emptyStore() {
+    return { version: 1, songs: {} };
+  }
+
+  function normalizeStatus(value) {
+    if (value == null || value === '' || value === 'unmarked') return '';
+    if (value === 'needs-work' || value === 'needs work' || value === 'Needs work') return 'needs-work';
+    if (value === 'stage-ready' || value === 'stage ready' || value === 'Stage-ready') return 'stage-ready';
+    return null;
+  }
+
+  function songFromEntry(entry, strict) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return strict ? null : { notes: '', status: '' };
+    var notes = entry.notes;
+    if (notes == null) notes = '';
+    if (typeof notes !== 'string') return strict ? null : { notes: '', status: '' };
+    var status = normalizeStatus(entry.status);
+    if (status === null) return strict ? null : { notes: notes.trim() ? notes : '', status: '' };
+    if (!notes.trim()) notes = '';
+    return { notes: notes, status: status };
+  }
+
+  function sanitizeStore(parsed, strict) {
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    var songsIn = parsed.songs;
+    if (songsIn == null) {
+      if (parsed.version != null || parsed.kind != null || parsed.app != null || parsed.exportedAt != null) return null;
+      songsIn = parsed;
+    }
+    if (!songsIn || typeof songsIn !== 'object' || Array.isArray(songsIn)) return null;
+    var songs = {};
+    var keys = Object.keys(songsIn);
+    for (var i = 0; i < keys.length; i++) {
+      var slug = keys[i];
+      if (!slug) continue;
+      var song = songFromEntry(songsIn[slug], strict);
+      if (!song) return null;
+      if (song.notes || song.status) songs[slug] = song;
+    }
+    return { version: 1, songs: songs };
+  }
+
+  function readStore() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return emptyStore();
+      return sanitizeStore(JSON.parse(raw), false) || emptyStore();
+    } catch (e) {
+      return emptyStore();
+    }
+  }
+
+  function writeStore(store) {
+    localStorage.setItem(KEY, JSON.stringify(store));
+  }
+
+  function songRecord(store, slug) {
+    return (store.songs && store.songs[slug]) || { notes: '', status: '' };
+  }
+
+  function setSong(slug, patch) {
+    if (!slug) return { notes: '', status: '' };
+    var store = readStore();
+    var current = songRecord(store, slug);
+    var next = {
+      notes: patch.notes != null ? String(patch.notes) : current.notes,
+      status: patch.status != null ? (normalizeStatus(patch.status) || '') : current.status,
+    };
+    if (!next.notes.trim()) next.notes = '';
+    if (!next.notes && !next.status) delete store.songs[slug];
+    else store.songs[slug] = next;
+    writeStore(store);
+    return next;
+  }
+
+  function renderSongPage() {
+    var slug = document.body.getAttribute('data-slug');
+    var panel = document.querySelector('.practice-panel');
+    if (!slug || !panel) return;
+    var record = songRecord(readStore(), slug);
+    panel.querySelectorAll('.practice-status button').forEach(function (btn) {
+      var status = btn.getAttribute('data-status') || '';
+      btn.setAttribute('aria-pressed', String(status === (record.status || '')));
+    });
+    var input = document.getElementById('practice-notes-input');
+    if (input && document.activeElement !== input) input.value = record.notes || '';
+    var hasNotes = !!(record.notes && record.notes.trim());
+    var cue = document.getElementById('practice-notes-cue');
+    var details = document.getElementById('practice-notes');
+    if (cue) cue.hidden = !hasNotes;
+    if (details) details.classList.toggle('has-notes', hasNotes);
+  }
+
+  function bindSongPage() {
+    var slug = document.body.getAttribute('data-slug');
+    var panel = document.querySelector('.practice-panel');
+    if (!slug || !panel) return;
+    panel.querySelectorAll('.practice-status button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        setSong(slug, { status: btn.getAttribute('data-status') || '' });
+        renderSongPage();
+      });
+    });
+    var input = document.getElementById('practice-notes-input');
+    if (input) {
+      input.addEventListener('input', function () {
+        setSong(slug, { notes: input.value });
+        var hasNotes = !!input.value.trim();
+        var cue = document.getElementById('practice-notes-cue');
+        var details = document.getElementById('practice-notes');
+        if (cue) cue.hidden = !hasNotes;
+        if (details) details.classList.toggle('has-notes', hasNotes);
+      });
+    }
+    renderSongPage();
+  }
+
+  function applyIndexBadges() {
+    var store = readStore();
+    var counts = { 'needs-work': 0, 'stage-ready': 0, 'has-notes': 0, unmarked: 0, all: 0 };
+    document.querySelectorAll('.song-list li').forEach(function (li) {
+      var slug = li.getAttribute('data-slug');
+      var record = songRecord(store, slug);
+      var status = record.status || '';
+      var hasNotes = !!(record.notes && record.notes.trim());
+      li.dataset.practice = status;
+      li.dataset.notes = hasNotes ? '1' : '';
+      counts.all += 1;
+      if (status === 'needs-work') counts['needs-work'] += 1;
+      else if (status === 'stage-ready') counts['stage-ready'] += 1;
+      else counts.unmarked += 1;
+      if (hasNotes) counts['has-notes'] += 1;
+      var badge = li.querySelector('.practice-status-badge');
+      var notesBadge = li.querySelector('.practice-notes-badge');
+      if (badge) {
+        if (status && STATUS_LABELS[status]) {
+          badge.hidden = false;
+          badge.textContent = STATUS_LABELS[status];
+          badge.setAttribute('data-status', status);
+        } else {
+          badge.hidden = true;
+          badge.textContent = '';
+          badge.removeAttribute('data-status');
+        }
+      }
+      if (notesBadge) notesBadge.hidden = !hasNotes;
+    });
+    document.querySelectorAll('.practice-filter button').forEach(function (btn) {
+      var key = btn.getAttribute('data-practice');
+      var n = btn.querySelector('.n');
+      if (n && counts[key] != null) n.textContent = String(counts[key]);
+    });
+  }
+
+  function setPracticeFilter(next) {
+    var value = next || 'all';
+    document.body.setAttribute('data-practice-filter', value);
+    document.querySelectorAll('.practice-filter button').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String((btn.getAttribute('data-practice') || 'all') === value));
+    });
+    if (typeof window.leadSheetsApplySongFilter === 'function') window.leadSheetsApplySongFilter();
+  }
+
+  function setIoStatus(message, isError) {
+    var el = document.getElementById('practice-io-status');
+    if (!el) return;
+    el.hidden = !message;
+    el.textContent = message || '';
+    el.classList.toggle('is-error', !!isError);
+  }
+
+  function importPracticeText(text) {
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (e) {
+      setIoStatus('Could not import practice data: the file is not valid JSON.', true);
+      return false;
+    }
+    var incoming = sanitizeStore(parsed, true);
+    if (!incoming) {
+      setIoStatus('Could not import practice data: expected a JSON object of song notes and statuses.', true);
+      return false;
+    }
+    var replace = document.getElementById('practice-import-replace');
+    var store = replace && replace.checked ? emptyStore() : readStore();
+    Object.keys(incoming.songs).forEach(function (slug) {
+      store.songs[slug] = incoming.songs[slug];
+    });
+    writeStore(store);
+    applyIndexBadges();
+    if (typeof window.leadSheetsApplySongFilter === 'function') window.leadSheetsApplySongFilter();
+    var count = Object.keys(incoming.songs).length;
+    var noun = count === 1 ? 'song' : 'songs';
+    setIoStatus(replace && replace.checked
+      ? ('Replaced practice data with ' + count + ' ' + noun + '.')
+      : ('Imported practice data for ' + count + ' ' + noun + '.'));
+    return true;
+  }
+
+  function bindIndex() {
+    if (!document.getElementById('song-search')) return;
+    document.body.setAttribute('data-practice-filter', document.body.getAttribute('data-practice-filter') || 'all');
+    applyIndexBadges();
+    document.querySelectorAll('.practice-filter button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var value = btn.getAttribute('data-practice') || 'all';
+        var current = document.body.getAttribute('data-practice-filter') || 'all';
+        if (value !== 'all' && current === value) value = 'all';
+        setPracticeFilter(value);
+      });
+    });
+
+    var exportBtn = document.getElementById('practice-export');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', function () {
+        var store = readStore();
+        var payload = {
+          app: 'my-music-lead-sheets-chordpro',
+          kind: 'practice',
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          songs: store.songs,
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2) + '\\n'], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'lead-sheets-practice.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        setIoStatus('Exported practice notes and statuses.');
+      });
+    }
+
+    var importInput = document.getElementById('practice-import');
+    var importBtn = document.getElementById('practice-import-btn');
+    if (importBtn && importInput) {
+      importBtn.addEventListener('click', function () { importInput.click(); });
+      importInput.addEventListener('change', function () {
+        var file = importInput.files && importInput.files[0];
+        importInput.value = '';
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          importPracticeText(String(reader.result || ''));
+        };
+        reader.onerror = function () {
+          setIoStatus('Could not read that file.', true);
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    window.leadSheetsImportPracticeText = importPracticeText;
+  }
+
+  bindSongPage();
+  bindIndex();
+})();
+</script>`;
+
 function listSongFiles() {
   return fs.readdirSync(SHEETS_DIR)
     .filter((f) => f.endsWith('.chordpro'))
@@ -1376,8 +1743,8 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug }
     ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}"`
     : '';
   const songScripts = isSongPage
-    ? `${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}`
-    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}`;
+    ? `${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
+    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -1498,8 +1865,10 @@ function buildIndexPage(entries) {
             key ? `<span class="key">Key ${escapeHtml(key)}</span>` : '',
             ...tagList.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`),
             playedList.length ? `<span class="played">${escapeHtml(`Played ${playedList.join(', ')}`)}</span>` : '',
+            `<span class="practice-status-badge" hidden></span>`,
+            `<span class="practice-notes-badge" hidden>Notes</span>`,
           ].filter(Boolean).join('');
-          return `<li data-title="${escapeHtml(title.toLowerCase())}" data-artist="${escapeHtml(artist.toLowerCase())}" data-genre="${escapeHtml(genre)}" data-key="${escapeHtml(key || '')}" data-tags="${escapeHtml(tagList.join(','))}" data-played="${escapeHtml(playedList.join(','))}" data-slug="${escapeHtml(slug)}"><button type="button" class="setlist-star" data-slug="${escapeHtml(slug)}" data-label="${escapeHtml(title)}" aria-pressed="false" aria-label="Add ${escapeHtml(title)} to the setlist">&#9734;</button><a href="songs/${slug}.html"><span class="title-wrap"><span class="title">${escapeHtml(title)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}</span>${artist ? `<span class="artist">${escapeHtml(artist)}</span>` : ''}</a></li>`;
+          return `<li data-title="${escapeHtml(title.toLowerCase())}" data-artist="${escapeHtml(artist.toLowerCase())}" data-genre="${escapeHtml(genre)}" data-key="${escapeHtml(key || '')}" data-tags="${escapeHtml(tagList.join(','))}" data-played="${escapeHtml(playedList.join(','))}" data-slug="${escapeHtml(slug)}" data-practice="" data-notes=""><button type="button" class="setlist-star" data-slug="${escapeHtml(slug)}" data-label="${escapeHtml(title)}" aria-pressed="false" aria-label="Add ${escapeHtml(title)} to the setlist">&#9734;</button><a href="songs/${slug}.html"><span class="title-wrap"><span class="title">${escapeHtml(title)}</span>${meta ? `<span class="meta">${meta}</span>` : ''}</span>${artist ? `<span class="artist">${escapeHtml(artist)}</span>` : ''}</a></li>`;
         })
         .join('\n');
       const anchorId = letter === '#' ? 'num' : letter;
@@ -1539,6 +1908,19 @@ ${rows}
 </div>
 <div class="genre-filter" role="group" aria-label="Filter by genre">${genreFilterHtml}</div>
 ${buildTagFilterHtml(entries)}<div class="key-filter" role="group" aria-label="Filter by key">${keyFilterHtml}</div>
+<div class="practice-filter" role="group" aria-label="Filter by practice status">
+<button type="button" data-practice="all" aria-pressed="true">All</button>
+<button type="button" data-practice="needs-work" aria-pressed="false">Needs work <span class="n">0</span></button>
+<button type="button" data-practice="stage-ready" aria-pressed="false">Stage-ready <span class="n">0</span></button>
+<button type="button" data-practice="has-notes" aria-pressed="false">Has notes <span class="n">0</span></button>
+</div>
+<div class="practice-io">
+<button type="button" id="practice-export">Export practice data</button>
+<button type="button" class="practice-import-btn" id="practice-import-btn">Import practice data</button>
+<input type="file" id="practice-import" accept="application/json,.json" aria-label="Import practice data JSON">
+<label class="practice-replace"><input type="checkbox" id="practice-import-replace"> Replace existing</label>
+<p id="practice-io-status" role="status" hidden></p>
+</div>
 <div class="setlist-bar">
 <button type="button" id="setlist-filter" aria-pressed="false" aria-controls="setlist-panel">Setlist <span class="n" id="setlist-count">0</span></button>
 </div>
@@ -1554,7 +1936,7 @@ ${groupsHtml}`;
     title: 'Song Index',
     bodyHtml,
     isSongPage: false,
-    description: `${entries.length} personal chord/lyric lead sheets, searchable by title, artist, tag, or play date and filterable by genre, tag, and key.`,
+    description: `${entries.length} personal chord/lyric lead sheets, searchable by title, artist, tag, or play date and filterable by genre, tag, key, and practice status.`,
   });
 }
 
@@ -1623,7 +2005,7 @@ function main() {
     const badgeHtml = songBadgeHtml(genre, key, tags, played);
     const bodyHtml = chordSheetHtml.replace(
       '<div class="chord-sheet">',
-      `${badgeHtml}<hr class="song-divider">\n${spotifyLinkHtml}\n${diagramsStrip}\n<div class="chord-sheet">`
+      `${badgeHtml}${PRACTICE_PANEL_HTML}<hr class="song-divider">\n${spotifyLinkHtml}\n${diagramsStrip}\n<div class="chord-sheet">`
     );
     entries.push({ title, artist, genre, key, slug, tags, played, bodyHtml, hasChords });
   });
@@ -1678,6 +2060,9 @@ module.exports = {
   songBadgeHtml,
   buildIndexPage,
   buildTagFilterHtml,
+  PRACTICE_KEY,
+  PRACTICE_PANEL_HTML,
+  PRACTICE_SCRIPT,
   compareChordDiagramNames,
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
