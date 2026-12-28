@@ -2536,6 +2536,13 @@ async function testPerformanceAndColumns() {
           assert.ok(Math.abs(col.chordLeft - col.lyricLeft) < 2, 'chord and lyric should stay aligned in a column');
         }
       });
+      const overflow = await evaluate(cdp, song.sessionId, `({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        overflowingRows: [...document.querySelectorAll('.chord-sheet .row')].filter((row) => row.scrollWidth > row.clientWidth + 2).length,
+      })`);
+      assert.ok(overflow.scrollWidth <= overflow.clientWidth + 1, `2-column layout overflowed: ${overflow.scrollWidth} > ${overflow.clientWidth}`);
+      assert.strictEqual(overflow.overflowingRows, 0, '2-column rows should stay inside their column');
 
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: 375, height: 812, deviceScaleFactor: 1, mobile: true,

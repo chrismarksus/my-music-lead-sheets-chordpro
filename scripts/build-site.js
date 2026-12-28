@@ -194,12 +194,12 @@ h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 3
 }
 .setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .setlist-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.setlist-head button, .setlist-shared button, .setlist-print-bar button, .setlist-print-bar a {
+.setlist-head button, .setlist-actions a, .setlist-shared button, .setlist-print-bar button, .setlist-print-bar a {
   font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
   background: transparent; border: 1px solid var(--divider); border-radius: 999px; padding: 4px 12px; cursor: pointer;
   text-decoration: none; display: inline-flex; align-items: center;
 }
-.setlist-head button:hover, .setlist-shared button:hover, .setlist-print-bar button:hover, .setlist-print-bar a:hover { border-color: var(--accent); color: var(--accent-text); }
+.setlist-head button:hover, .setlist-actions a:hover, .setlist-shared button:hover, .setlist-print-bar button:hover, .setlist-print-bar a:hover { border-color: var(--accent); color: var(--accent-text); }
 .setlist-shared {
   margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: rgba(182, 130, 53, 0.1);
 }
@@ -517,7 +517,8 @@ html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
   html.columns-2 .chord-sheet {
     column-count: 2;
     column-gap: 28px;
-    overflow-x: visible;
+    overflow-x: hidden;
+    font-size: calc(15px * var(--song-font-scale, 1));
   }
   html.columns-2 .chord-sheet .paragraph,
   html.columns-2 .chord-sheet .row,
@@ -529,6 +530,15 @@ html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
     width: 100%;
     min-width: 0;
     max-width: 100%;
+    flex-wrap: wrap;
+  }
+  html.columns-2 .chord-sheet .column {
+    min-width: 0;
+    max-width: 100%;
+  }
+  html.columns-2 .chord-sheet .lyrics {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }
 #transpose-reset { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px; }
