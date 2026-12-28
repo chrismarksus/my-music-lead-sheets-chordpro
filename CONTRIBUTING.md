@@ -208,11 +208,30 @@ in the bottom toolbar: start/stop, BPM `-`/`+` and direct input, tap tempo, and 
 optional beat-1 accent. Keep-awake stays on across songs via `localStorage`. Per-song
 BPM tweaks are remembered the same way. Both controls hide when printing.
 
+**Perform** hides tab blocks, long `{c:}` notes, practice notes, diagrams, and other
+chrome so the page is mostly chords and lyrics. **2 col** uses a two-column layout
+on viewports 768px and wider, keeping each chord/lyric row together; phones stay
+one column. Both view choices are stored per device in `localStorage`. Print stays
+single-column.
+
 Practice notes and a per-song status (`Needs work` / `Stage-ready`) are stored in
 `localStorage` under `lead-sheets-practice`, keyed by song slug so they survive a site
 rebuild. The index can filter by that status (and by songs that already have notes),
 and Export / Import moves the JSON between devices. Those controls stay client-side;
 nothing is written back into the ChordPro files.
+
+The starred setlist lives in `localStorage` under `lead-sheets-setlist`. **Copy link**
+encodes that order as `?setlist=slug1,slug2`. Opening a shared link shows the incoming
+set without overwriting the device setlist until **Save to my setlist** or **Replace
+my setlist**. **Print / PDF** opens `setlist.html`, which loads each song in order
+with a page break between songs.
+
+The built site is an installable PWA. `manifest.webmanifest`, `icon-192.png`,
+`icon-512.png`, and `sw.js` are generated into `_site/` with relative paths so
+GitHub Pages project URLs keep working. The service worker precaches every song
+page plus the shared CSS/JS, and a content-hashed cache name drops the previous
+cache after a redeploy. An Offline / Cached pill appears when the browser is
+offline or a navigation is served from that cache.
 
 ### Chord diagrams
 
@@ -230,7 +249,13 @@ chord names, still sorted alphabetically. Resetting transpose to `0` restores th
 diagrams, including any custom `{define:}` voicings from that sheet. A downward transpose
 still shows the capo-fret pill; the diagrams follow the chord shapes named on the page.
 If a transposed chord has no dictionary voicing, that card shows a short "No diagram"
-placeholder instead of dimming the whole strip.
+placeholder instead of dimming the whole strip. The key badge follows the transposed key.
+
+A **123** toggle beside the Transpose controls shows chords as Nashville numbers
+(`1`, `2m`, `4`, `1/3`, `♭7`, `♯4`) derived from the song's `{key:}` and the current
+transposed key. Diagrams and inline tooltips still resolve the sounding chord names.
+The preference is stored in `localStorage` under `lead-sheets-nashville`. Songs with
+no `{key:}` keep the toggle disabled and show a tooltip explaining why.
 
 Chord names that don't resolve — exotic alterations, malformed annotations, anything outside
 `chords-db`'s vocabulary — are silently skipped on the original-key page (no diagram, no

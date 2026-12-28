@@ -19,6 +19,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
 const {
   buildChordDiagrams,
@@ -190,12 +192,23 @@ h1.page-title { font-family: var(--font-heading); font-weight: 600; font-size: 3
 .setlist-panel h2 {
   font-family: var(--font-heading); font-weight: 600; font-size: 20px; margin: 0;
 }
-.setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.setlist-head button {
+.setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.setlist-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.setlist-head button, .setlist-actions a, .setlist-shared button, .setlist-print-bar button, .setlist-print-bar a {
   font-family: var(--font-body); font-size: 12.5px; font-weight: 600; color: var(--muted);
   background: transparent; border: 1px solid var(--divider); border-radius: 999px; padding: 4px 12px; cursor: pointer;
+  text-decoration: none; display: inline-flex; align-items: center;
 }
-.setlist-head button:hover { border-color: var(--accent); color: var(--accent-text); }
+.setlist-head button:hover, .setlist-actions a:hover, .setlist-shared button:hover, .setlist-print-bar button:hover, .setlist-print-bar a:hover { border-color: var(--accent); color: var(--accent-text); }
+.setlist-shared {
+  margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; background: rgba(182, 130, 53, 0.1);
+}
+.setlist-shared p { margin: 0 0 8px; color: var(--text); font-size: 14px; }
+.setlist-shared-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#setlist-copy-status, #setlist-print-status { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.setlist-print-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 18px; }
+.setlist-print-song { margin: 0 0 28px; }
+.setlist-print-song + .setlist-print-song { break-before: page; page-break-before: always; }
 #setlist-list { list-style: none; margin: 0; padding: 0; }
 #setlist-list li {
   display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--divider);
@@ -452,18 +465,82 @@ main.has-transpose { padding-bottom: 104px; }
 #autoscroll-speed-range { width: 88px; accent-color: var(--accent); }
 #autoscroll-speed-label { font-family: var(--font-heading); font-weight: 600; font-size: 13px; color: var(--muted); min-width: 24px; }
 
-#transpose-down, #transpose-up, #transpose-reset, #font-smaller, #font-larger, #wake-lock-toggle,
+#transpose-down, #transpose-up, #transpose-reset, #nashville-toggle, #font-smaller, #font-larger, #wake-lock-toggle,
 #metronome-toggle, #metronome-slower, #metronome-faster, #metronome-tap, #metronome-accent {
   flex: none; min-width: 32px; height: 32px; padding: 0 8px; display: inline-flex;
   align-items: center; justify-content: center; background: var(--accent); color: #fff;
   border: none; border-radius: 999px; font-family: var(--font-heading); font-weight: 600;
   font-size: 15px; cursor: pointer;
 }
-#transpose-down:hover, #transpose-up:hover, #transpose-reset:hover,
+#transpose-down:hover, #transpose-up:hover, #transpose-reset:hover, #nashville-toggle:hover,
 #font-smaller:hover, #font-larger:hover, #wake-lock-toggle:hover,
 #metronome-toggle:hover, #metronome-slower:hover, #metronome-faster:hover,
 #metronome-tap:hover, #metronome-accent:hover { opacity: 0.88; }
-#transpose-down:disabled, #transpose-up:disabled, #wake-lock-toggle:disabled { opacity: 0.4; cursor: default; }
+#transpose-down:disabled, #transpose-up:disabled, #nashville-toggle:disabled, #wake-lock-toggle:disabled { opacity: 0.4; cursor: default; }
+#nashville-toggle {
+  background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px;
+}
+#nashville-toggle[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
+#performance-toggle, #columns-toggle {
+  flex: none; min-width: 32px; height: 32px; padding: 0 10px; display: inline-flex;
+  align-items: center; justify-content: center; background: transparent; color: var(--muted);
+  border: 1px solid var(--divider); border-radius: 999px; font-family: var(--font-heading);
+  font-weight: 600; font-size: 12px; cursor: pointer;
+}
+#performance-toggle:hover, #columns-toggle:hover { border-color: var(--accent); color: var(--accent-text); }
+#performance-toggle[aria-pressed="true"], #columns-toggle[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
+.view-bar { display: flex; flex: none; align-items: center; gap: 8px; }
+html.performance-mode .chord-sheet .tab,
+html.performance-mode .chord-sheet .comment-note,
+html.performance-mode .practice-panel,
+html.performance-mode .spotify-link,
+html.performance-mode .spotify-embed,
+html.performance-mode .chord-diagrams,
+html.performance-mode .chord-diagrams-note,
+html.performance-mode .song-nav,
+html.performance-mode .genre-badge,
+html.performance-mode .tag-badge,
+html.performance-mode .played-badge,
+html.performance-mode .tempo-badge {
+  display: none !important;
+}
+html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
+@media (min-width: 768px) {
+  html.columns-2 body[data-slug] main {
+    width: min(100%, 76rem);
+    max-width: min(100%, 76rem);
+  }
+  html.columns-2 .chord-sheet {
+    column-count: 2;
+    column-gap: 28px;
+    overflow-x: hidden;
+    font-size: calc(15px * var(--song-font-scale, 1));
+  }
+  html.columns-2 .chord-sheet .paragraph,
+  html.columns-2 .chord-sheet .row,
+  html.columns-2 .chord-sheet .tab {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  html.columns-2 .chord-sheet .row {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  html.columns-2 .chord-sheet .column {
+    min-width: 0;
+    max-width: 100%;
+  }
+  html.columns-2 .chord-sheet .lyrics {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
 #transpose-reset { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px; }
 #font-smaller, #font-larger { background: transparent; color: var(--text); border: 1px solid var(--divider); font-size: 14px; padding: 0 10px; }
 #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent {
@@ -488,7 +565,7 @@ main.has-transpose { padding-bottom: 104px; }
 .metronome-pulse.is-beat { background: var(--accent); }
 .metronome-pulse.is-accent { background: var(--accent-text); box-shadow: 0 0 0 4px rgba(182, 130, 53, 0.22); }
 #transpose-readout { font-family: var(--font-heading); font-weight: 600; font-size: 14px; color: var(--muted); min-width: 26px; text-align: center; }
-.font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar { display: flex; flex: none; align-items: center; gap: 8px; }
+.font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar, .view-bar { display: flex; flex: none; align-items: center; gap: 8px; }
 .spotify-link:not(:has(a)):not(:has(.capo-fret-pill:not([hidden]))) { display: none; }
 
 @media (max-width: 420px) {
@@ -499,15 +576,16 @@ main.has-transpose { padding-bottom: 104px; }
   .song-list .artist { max-width: 38%; }
   .song-control-bars { bottom: 12px; }
   .song-control-bar { padding: 6px 12px 6px 6px; gap: 8px; }
-  .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar { gap: 6px; }
-  #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
+  .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar, .view-bar { gap: 6px; }
+  #nashville-toggle, #performance-toggle, #columns-toggle, #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
   #metronome-bpm { width: 42px; }
   #autoscroll-speed-range { width: 68px; }
   .chord-sheet .tab-block { font-size: 11px; padding: 10px 12px; }
 }
 
 @media print {
-  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .practice-panel, .song-nav, .spotify-link, .song-control-bars, .metronome-bar, #wake-lock-toggle { display: none !important; }
+  .site-header, .search-wrap, .az-jump, .genre-filter, .tag-filter, .key-filter, .practice-filter, .practice-io, .setlist-bar, .setlist-panel, .setlist-star, .setlist-shared, .setlist-print-bar, .practice-panel, .song-nav, .spotify-link, .song-control-bars, .metronome-bar, #wake-lock-toggle { display: none !important; }
+  .setlist-print-song + .setlist-print-song { break-before: page; page-break-before: always; }
   .song-list .practice-status-badge, .song-list .practice-notes-badge { display: none !important; }
   .chord-sheet { overflow: visible; }
   body { background: #fff; color: #000; font-size: 12pt; }
@@ -526,7 +604,16 @@ main.has-transpose { padding-bottom: 104px; }
   .chord-sheet .chord-tooltip { display: none !important; }
   .chord-diagrams, .chord-diagram-card { opacity: 1; }
   .chord-diagrams-note.is-visible { display: block; }
+  html.columns-2 .chord-sheet { column-count: 1; }
+  html.performance-mode .chord-diagrams, html.performance-mode .chord-diagrams-note { display: none !important; }
+  .offline-indicator { display: none !important; }
   @page { margin: 1.2cm; }
+}
+.offline-indicator {
+  position: fixed; right: 14px; bottom: 78px; z-index: 25;
+  font-family: var(--font-heading); font-weight: 600; font-size: 12px; letter-spacing: 0.04em;
+  color: var(--accent-text); background: var(--surface); border: 1px solid var(--accent);
+  border-radius: 999px; padding: 5px 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 `;
 
@@ -939,9 +1026,13 @@ function capoFretForOffset(offset) {
 // the shared catalog in chord-diagram-runtime.js so they stay accurate at
 // every transpose step. Offset 0 restores the original baked-in diagrams,
 // including any custom {define:} voicings from that song.
+const NASHVILLE_KEY = 'lead-sheets-nashville';
+
 const TRANSPOSE_SCRIPT = `<script>
 ${capoFretForOffset.toString()}
 ${transposeDisplayChordName.toString()}
+${parseSongKey.toString()}
+${transposeSongKey.toString()}
 (function () {
   var bar = document.querySelector('.transpose-bar');
   if (!bar) return;
@@ -984,8 +1075,7 @@ ${transposeDisplayChordName.toString()}
   }
 
   function displayedChordName(el) {
-    if (el.firstChild && el.firstChild.nodeType === 3) return el.firstChild.nodeValue;
-    return el.dataset.chord || '';
+    return transposeDisplayChordName(el.dataset.chord || '', offset);
   }
 
   function setChordTooltip(el, svg) {
@@ -1106,8 +1196,10 @@ ${transposeDisplayChordName.toString()}
   function render() {
     if (window.closeChordTooltips) window.closeChordTooltips();
     chordEls.forEach(function (el) {
+      var sounding = transposeDisplayChordName(el.dataset.chord, offset);
+      el.setAttribute('data-sounding-chord', sounding);
       if (el.firstChild && el.firstChild.nodeType === 3) {
-        el.firstChild.nodeValue = transposeDisplayChordName(el.dataset.chord, offset);
+        el.firstChild.nodeValue = sounding;
       }
     });
     if (offset === 0) restoreOriginalDiagrams();
@@ -1121,6 +1213,13 @@ ${transposeDisplayChordName.toString()}
     resetBtn.hidden = offset === 0;
     downBtn.disabled = offset <= MIN_OFFSET;
     upBtn.disabled = offset >= MAX_OFFSET;
+    var originalKey = document.body.getAttribute('data-key') || '';
+    var keyBadge = document.querySelector('.key-badge');
+    if (keyBadge && originalKey) {
+      keyBadge.textContent = 'Key of ' + transposeSongKey(originalKey, offset);
+    }
+    window.leadSheetTransposeOffset = offset;
+    if (window.applyNashvilleDisplay) window.applyNashvilleDisplay();
   }
 
   function setOffset(n) {
@@ -1136,6 +1235,124 @@ ${transposeDisplayChordName.toString()}
   upBtn.addEventListener('click', function () { setOffset(offset + 1); });
   resetBtn.addEventListener('click', function () { setOffset(0); });
   render();
+})();
+</script>`;
+
+const NASHVILLE_SCRIPT = `<script>
+${parseSongKey.toString()}
+${transposeSongKey.toString()}
+${nashvilleDegreeLabel.toString()}
+${nashvilleNumberForChord.toString()}
+${transposeDisplayChordName.toString()}
+(function () {
+  var btn = document.getElementById('nashville-toggle');
+  if (!btn) return;
+  var KEY = ${JSON.stringify(NASHVILLE_KEY)};
+  var originalKey = document.body.getAttribute('data-key') || '';
+  var parsedKey = parseSongKey(originalKey);
+  var chordEls = Array.prototype.slice.call(document.querySelectorAll('.chord[data-chord]'));
+
+  function currentOffset() {
+    var n = parseInt(window.leadSheetTransposeOffset, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function currentKey() {
+    return transposeSongKey(originalKey, currentOffset());
+  }
+
+  function soundingName(el) {
+    return el.getAttribute('data-sounding-chord')
+      || transposeDisplayChordName(el.dataset.chord || '', currentOffset());
+  }
+
+  function applyNashvilleDisplay() {
+    var on = !btn.disabled && btn.getAttribute('aria-pressed') === 'true';
+    var key = currentKey();
+    document.body.classList.toggle('nashville-active', on);
+    chordEls.forEach(function (el) {
+      if (!(el.firstChild && el.firstChild.nodeType === 3)) return;
+      var sounding = soundingName(el);
+      el.setAttribute('data-sounding-chord', sounding);
+      el.firstChild.nodeValue = on ? nashvilleNumberForChord(sounding, key) : sounding;
+    });
+  }
+
+  window.applyNashvilleDisplay = applyNashvilleDisplay;
+
+  if (!parsedKey) {
+    btn.disabled = true;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.title = 'Nashville numbers need a {key:} on this song';
+    btn.setAttribute('aria-label', 'Nashville numbers unavailable without a song key');
+    applyNashvilleDisplay();
+    return;
+  }
+
+  btn.disabled = false;
+  btn.title = 'Show chords as Nashville numbers';
+  var stored = localStorage.getItem(KEY) === '1';
+  btn.setAttribute('aria-pressed', String(stored));
+  btn.setAttribute('aria-label', stored ? 'Show letter chord names' : 'Show Nashville numbers');
+
+  btn.addEventListener('click', function () {
+    if (btn.disabled) return;
+    var next = btn.getAttribute('aria-pressed') !== 'true';
+    btn.setAttribute('aria-pressed', String(next));
+    btn.setAttribute('aria-label', next ? 'Show letter chord names' : 'Show Nashville numbers');
+    if (next) localStorage.setItem(KEY, '1');
+    else localStorage.removeItem(KEY);
+    applyNashvilleDisplay();
+  });
+
+  applyNashvilleDisplay();
+})();
+</script>`;
+
+const PERFORMANCE_KEY = 'lead-sheets-performance';
+const COLUMNS_KEY = 'lead-sheets-columns';
+
+const VIEW_SCRIPT = `<script>
+(function () {
+  var performanceBtn = document.getElementById('performance-toggle');
+  var columnsBtn = document.getElementById('columns-toggle');
+  if (!performanceBtn && !columnsBtn) return;
+  var PERFORMANCE_KEY = ${JSON.stringify(PERFORMANCE_KEY)};
+  var COLUMNS_KEY = ${JSON.stringify(COLUMNS_KEY)};
+  var root = document.documentElement;
+
+  function apply() {
+    var performanceOn = localStorage.getItem(PERFORMANCE_KEY) === '1';
+    var columnsOn = localStorage.getItem(COLUMNS_KEY) === '1';
+    root.classList.toggle('performance-mode', performanceOn);
+    root.classList.toggle('columns-2', columnsOn);
+    if (performanceBtn) {
+      performanceBtn.setAttribute('aria-pressed', String(performanceOn));
+      performanceBtn.setAttribute('aria-label', performanceOn ? 'Exit performance mode' : 'Enter performance mode');
+    }
+    if (columnsBtn) {
+      columnsBtn.setAttribute('aria-pressed', String(columnsOn));
+      columnsBtn.setAttribute('aria-label', columnsOn ? 'Use one-column layout' : 'Use two-column layout');
+    }
+  }
+
+  if (performanceBtn) {
+    performanceBtn.addEventListener('click', function () {
+      var next = localStorage.getItem(PERFORMANCE_KEY) !== '1';
+      if (next) localStorage.setItem(PERFORMANCE_KEY, '1');
+      else localStorage.removeItem(PERFORMANCE_KEY);
+      apply();
+    });
+  }
+  if (columnsBtn) {
+    columnsBtn.addEventListener('click', function () {
+      var next = localStorage.getItem(COLUMNS_KEY) !== '1';
+      if (next) localStorage.setItem(COLUMNS_KEY, '1');
+      else localStorage.removeItem(COLUMNS_KEY);
+      apply();
+    });
+  }
+  apply();
 })();
 </script>`;
 
@@ -1477,9 +1694,19 @@ const METRONOME_SCRIPT = `<script>
 
 const SETLIST_KEY = 'lead-sheets-setlist';
 
+function parseSetlistParam(value) {
+  return String(value || '')
+    .split(',')
+    .map((slug) => slug.trim())
+    .filter((slug) => /^[a-z0-9][a-z0-9_-]*$/.test(slug));
+}
+
 const SETLIST_SCRIPT = `<script>
+${parseSetlistParam.toString()}
 (function () {
   var KEY = ${JSON.stringify(SETLIST_KEY)};
+  var sharedSlugs = [];
+  var viewingShared = false;
 
   function read() {
     try {
@@ -1514,11 +1741,27 @@ const SETLIST_SCRIPT = `<script>
     return { title: slug.replace(/_/g, ' '), href: 'songs/' + slug + '.html' };
   }
 
+  function currentSlugs() {
+    return viewingShared ? sharedSlugs.slice() : read();
+  }
+
+  function shareUrl(slugs) {
+    var url = new URL(window.location.href);
+    url.hash = '';
+    if (slugs.length) url.searchParams.set('setlist', slugs.join(','));
+    else url.searchParams.delete('setlist');
+    return url.toString();
+  }
+
+  function printUrl(slugs) {
+    return 'setlist.html?setlist=' + encodeURIComponent(slugs.join(','));
+  }
+
   function renderPanel(slugs) {
     var list = document.getElementById('setlist-list');
     var empty = document.getElementById('setlist-empty');
     var count = document.getElementById('setlist-count');
-    if (count) count.textContent = String(slugs.length);
+    if (count) count.textContent = String(read().length);
     if (!list) return;
     if (empty) empty.hidden = slugs.length !== 0;
     list.innerHTML = slugs.map(function (slug, index) {
@@ -1529,11 +1772,11 @@ const SETLIST_SCRIPT = `<script>
         ? '<a href="' + href + '">' + title + '</a>'
         : '<span>' + title + '</span>';
       return '<li data-slug="' + slug.replace(/"/g, '&quot;') + '">' + label +
-        '<span class="setlist-moves">' +
+        (viewingShared ? '' : ('<span class="setlist-moves">' +
         '<button type="button" data-move="up" aria-label="Move up"' + (index === 0 ? ' disabled' : '') + '>&#8593;</button>' +
         '<button type="button" data-move="down" aria-label="Move down"' + (index === slugs.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
         '<button type="button" data-move="remove" aria-label="Remove from setlist">&#10005;</button>' +
-        '</span></li>';
+        '</span>')) + '</li>';
     }).join('');
   }
 
@@ -1557,7 +1800,15 @@ const SETLIST_SCRIPT = `<script>
       var pageName = document.body.getAttribute('data-title') || 'this song';
       pageStar.setAttribute('aria-label', (onPage ? 'Remove ' : 'Add ') + pageName + (onPage ? ' from the setlist' : ' to the setlist'));
     }
-    renderPanel(slugs);
+    renderPanel(viewingShared ? sharedSlugs : slugs);
+    var copyBtn = document.getElementById('setlist-copy');
+    var printLink = document.getElementById('setlist-print');
+    var active = viewingShared ? sharedSlugs : slugs;
+    if (copyBtn) copyBtn.disabled = active.length === 0;
+    if (printLink) {
+      printLink.setAttribute('href', active.length ? printUrl(active) : 'setlist.html');
+      printLink.setAttribute('aria-disabled', active.length === 0 ? 'true' : 'false');
+    }
   }
 
   function toggleSlug(slug) {
@@ -1590,7 +1841,7 @@ const SETLIST_SCRIPT = `<script>
     if (!panel || !filterBtn) return;
     panel.hidden = !open;
     filterBtn.setAttribute('aria-pressed', String(open));
-    if (open) history.replaceState(null, '', '#setlist');
+    if (open) history.replaceState(null, '', location.pathname + location.search + '#setlist');
     else if (location.hash === '#setlist') history.replaceState(null, '', location.pathname + location.search);
   }
   if (filterBtn && panel) {
@@ -1602,7 +1853,109 @@ const SETLIST_SCRIPT = `<script>
 
   var clearBtn = document.getElementById('setlist-clear');
   if (clearBtn) {
-    clearBtn.addEventListener('click', function () { write([]); });
+    clearBtn.addEventListener('click', function () {
+      viewingShared = false;
+      write([]);
+    });
+  }
+
+  function knownSlug(slug) {
+    return !!document.querySelector('.song-list li[data-slug="' + slug.replace(/"/g, '') + '"]');
+  }
+
+  function readSharedFromUrl() {
+    var params = new URLSearchParams(window.location.search);
+    if (!params.has('setlist')) return [];
+    return parseSetlistParam(params.get('setlist')).filter(knownSlug);
+  }
+
+  function setSharedBanner(open) {
+    var banner = document.getElementById('setlist-shared');
+    var text = document.getElementById('setlist-shared-text');
+    if (!banner) return;
+    banner.hidden = !open;
+    if (open && text) {
+      text.textContent = sharedSlugs.length
+        ? ('Shared setlist with ' + sharedSlugs.length + ' song' + (sharedSlugs.length === 1 ? '' : 's') + '. Save it to keep it on this device.')
+        : 'This shared setlist link did not match any songs.';
+    }
+  }
+
+  var copyBtn = document.getElementById('setlist-copy');
+  var copyStatus = document.getElementById('setlist-copy-status');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var slugs = currentSlugs();
+      if (!slugs.length) return;
+      var url = shareUrl(slugs);
+      copyBtn.setAttribute('data-share-url', url);
+      function copied() {
+        if (copyStatus) {
+          copyStatus.hidden = false;
+          copyStatus.textContent = 'Setlist link copied.';
+        }
+        copyBtn.textContent = 'Copied';
+        setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(copied).catch(function () {
+          window.prompt('Copy this setlist link', url);
+          copied();
+        });
+      } else {
+        window.prompt('Copy this setlist link', url);
+        copied();
+      }
+    });
+  }
+
+  var importBtn = document.getElementById('setlist-import');
+  if (importBtn) {
+    importBtn.addEventListener('click', function () {
+      var local = read();
+      var merged = local.slice();
+      sharedSlugs.forEach(function (slug) {
+        if (merged.indexOf(slug) < 0) merged.push(slug);
+      });
+      viewingShared = false;
+      setSharedBanner(false);
+      write(merged);
+      if (copyStatus) {
+        copyStatus.hidden = false;
+        copyStatus.textContent = local.length
+          ? 'Shared songs added to your setlist.'
+          : 'Shared setlist saved on this device.';
+      }
+    });
+  }
+
+  var replaceBtn = document.getElementById('setlist-replace');
+  if (replaceBtn) {
+    replaceBtn.addEventListener('click', function () {
+      viewingShared = false;
+      setSharedBanner(false);
+      write(sharedSlugs.slice());
+      if (copyStatus) {
+        copyStatus.hidden = false;
+        copyStatus.textContent = 'Your setlist was replaced with the shared setlist.';
+      }
+    });
+  }
+
+  var dismissBtn = document.getElementById('setlist-dismiss-shared');
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', function () {
+      viewingShared = false;
+      setSharedBanner(false);
+      render();
+    });
+  }
+
+  sharedSlugs = readSharedFromUrl();
+  if (new URLSearchParams(window.location.search).has('setlist')) {
+    viewingShared = true;
+    setSharedBanner(true);
+    if (filterBtn && panel) setPanelOpen(true);
   }
 
   var list = document.getElementById('setlist-list');
@@ -1612,6 +1965,7 @@ const SETLIST_SCRIPT = `<script>
       if (!btn || !list.contains(btn)) return;
       var li = btn.closest('li');
       if (!li) return;
+      if (viewingShared) return;
       var slug = li.getAttribute('data-slug');
       var slugs = read();
       var index = slugs.indexOf(slug);
@@ -1979,6 +2333,90 @@ function songKey(song) {
   return String(value).trim();
 }
 
+// Nashville Number System helpers. Kept self-contained so the song-page
+// client script can stringify them without pulling in chordsheetjs.
+function parseSongKey(key) {
+  const raw = String(key || '').trim();
+  const match = /^([A-Ga-g])([#b]?)(.*)$/.exec(raw);
+  if (!match) return null;
+  const rest = match[3].trim().toLowerCase();
+  const minor = rest === 'm' || rest === 'min' || rest === 'minor';
+  if (rest && !minor) return null;
+  const NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const letter = match[1].toUpperCase();
+  let semitone = NOTE_TO_SEMITONE[letter];
+  if (match[2] === '#') semitone += 1;
+  if (match[2] === 'b') semitone -= 1;
+  return {
+    tonic: letter + match[2],
+    semitone: ((semitone % 12) + 12) % 12,
+    minor,
+    display: raw,
+  };
+}
+
+function transposeSongKey(key, delta) {
+  const parsed = parseSongKey(key);
+  if (!parsed) return String(key || '').trim();
+  const n = Number(delta) || 0;
+  if (!n) return parsed.display;
+  const SEMITONE_TO_KEY_DISPLAY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const next = SEMITONE_TO_KEY_DISPLAY[((parsed.semitone + n) % 12 + 12) % 12];
+  return parsed.minor ? `${next}m` : next;
+}
+
+function nashvilleDegreeLabel(offset, spelling) {
+  const n = ((Number(offset) % 12) + 12) % 12;
+  const sharp = String(spelling || '').includes('#');
+  const flat = String(spelling || '').includes('b');
+  if (n === 0) return '1';
+  if (n === 2) return '2';
+  if (n === 4) return '3';
+  if (n === 5) return '4';
+  if (n === 7) return '5';
+  if (n === 9) return '6';
+  if (n === 11) return '7';
+  if (n === 1) return sharp ? '♯1' : '♭2';
+  if (n === 3) return sharp ? '♯2' : '♭3';
+  if (n === 6) return flat ? '♭5' : '♯4';
+  if (n === 8) return sharp ? '♯5' : '♭6';
+  if (n === 10) return sharp ? '♯6' : '♭7';
+  return String(n);
+}
+
+function nashvilleNumberForChord(name, key) {
+  const raw = String(name || '').trim();
+  if (!raw || /^n\.?c\.?$/i.test(raw)) return raw;
+  const parsedKey = parseSongKey(key);
+  if (!parsedKey) return raw;
+  const match = /^([A-Ga-g])([#b]*)([^/]*)(?:\/([A-Ga-g][#b]*))?$/.exec(raw);
+  if (!match) return raw;
+  const NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function noteSemitone(note) {
+    const letter = note.charAt(0).toUpperCase();
+    if (!(letter in NOTE_TO_SEMITONE)) return null;
+    let semitone = NOTE_TO_SEMITONE[letter];
+    for (let i = 1; i < note.length; i += 1) {
+      const ch = note.charAt(i);
+      if (ch === '#') semitone += 1;
+      else if (ch === 'b') semitone -= 1;
+      else return null;
+    }
+    return ((semitone % 12) + 12) % 12;
+  }
+  const root = match[1].toUpperCase() + match[2];
+  const rootSemi = noteSemitone(root);
+  if (rootSemi == null) return raw;
+  const degree = nashvilleDegreeLabel((rootSemi - parsedKey.semitone + 12) % 12, root);
+  let result = degree + (match[3] || '');
+  if (match[4]) {
+    const bassSemi = noteSemitone(match[4]);
+    if (bassSemi == null) return raw;
+    result += `/${nashvilleDegreeLabel((bassSemi - parsedKey.semitone + 12) % 12, match[4])}`;
+  }
+  return result;
+}
+
 // Tab blocks ({sot}...{eot} / {start_of_tab}...{end_of_tab}) are ASCII string
 // diagrams — chordsheetjs's chord/lyric column layout would re-flow their
 // spacing and break alignment. Pull each block out before parsing (leaving a
@@ -2079,8 +2517,23 @@ function injectChordData(html, diagrams) {
   });
 }
 
-function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm }) {
+function isLongCommentText(text) {
+  const value = String(text || '').replace(/<[^>]+>/g, '').trim();
+  if (!value) return false;
+  if (value.length >= 48) return true;
+  return /^(source|note|notes|capo|difficulty|tuning)\b/i.test(value);
+}
+
+function markLongComments(html) {
+  return html.replace(/<div class="comment">([\s\S]*?)<\/div>/g, (match, inner) => {
+    if (!isLongCommentText(inner)) return match;
+    return `<div class="comment comment-note">${inner}</div>`;
+  });
+}
+
+function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm, key }) {
   const stylesheetHref = isSongPage ? '../style.css' : 'style.css';
+  const manifestHref = isSongPage ? '../manifest.webmanifest' : 'manifest.webmanifest';
   const homeHref = isSongPage ? '../index.html' : null;
   const header = isSongPage
     ? `<a class="back" href="${homeHref}">&larr; Song list</a>`
@@ -2101,12 +2554,19 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <span id="transpose-readout" aria-live="polite">0</span>
 <button id="transpose-up" type="button" aria-label="Transpose up one semitone">&plus;</button>
 <button id="transpose-reset" type="button" aria-label="Reset transpose to the original key" hidden>Reset</button>
+<button id="nashville-toggle" type="button" aria-pressed="false" aria-label="Show Nashville numbers">123</button>
 </div>`
     : '';
   const fontBarHtml = isSongPage
     ? `<div class="font-size-bar" role="group" aria-label="Song text size">
 <button id="font-smaller" type="button" aria-label="Smaller text">A&minus;</button>
 <button id="font-larger" type="button" aria-label="Larger text">A+</button>
+</div>`
+    : '';
+  const viewBarHtml = isSongPage
+    ? `<div class="view-bar" role="group" aria-label="Song view">
+<button id="performance-toggle" type="button" aria-pressed="false" aria-label="Enter performance mode">Perform</button>
+<button id="columns-toggle" type="button" aria-pressed="false" aria-label="Use two-column layout">2 col</button>
 </div>`
     : '';
   const wakeHtml = isSongPage
@@ -2123,7 +2583,7 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <button id="metronome-accent" type="button" aria-pressed="true" aria-label="Turn off beat 1 accent">Accent</button>
 </div>`
     : '';
-  const groups = [transposeBarHtml, fontBarHtml, wakeHtml, metronomeHtml, autoscrollBarHtml].filter(Boolean);
+  const groups = [transposeBarHtml, viewBarHtml, fontBarHtml, wakeHtml, metronomeHtml, autoscrollBarHtml].filter(Boolean);
   const controlInner = groups.join('<span class="control-divider"></span>');
   const controlBarsHtml = isSongPage
     ? `<div class="song-control-bars"><div class="song-control-bar" role="group" aria-label="Song controls">${controlInner}</div></div>`
@@ -2132,11 +2592,11 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
     ? `<button id="setlist-toggle" type="button" aria-pressed="false" aria-label="Add this song to the setlist">&#9734;</button>`
     : '';
   const bodyAttrs = isSongPage
-    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}"`
+    ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}" data-key="${escapeHtml(key || '')}"`
     : '';
   const songScripts = isSongPage
-    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
-    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
+    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${VIEW_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}\n${PWA_SCRIPT}`
+    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}\n${PWA_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -2144,10 +2604,13 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${desc}">
+<meta name="theme-color" content="#b68235">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${desc}">
 <link rel="icon" href="${FAVICON_HREF}">
+<link rel="manifest" href="${manifestHref}">
+<link rel="apple-touch-icon" href="${isSongPage ? '../icon-192.png' : 'icon-192.png'}">
 <link rel="stylesheet" href="${stylesheetHref}">
 <script>
 (function () {
@@ -2159,6 +2622,12 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
   if (!isNaN(fontScale)) {
     var clamped = Math.min(${FONT_SCALE_MAX}, Math.max(${FONT_SCALE_MIN}, Math.round(fontScale * 10) / 10));
     document.documentElement.style.setProperty('--song-font-scale', String(clamped));
+  }
+  if (localStorage.getItem(${JSON.stringify(PERFORMANCE_KEY)}) === '1') {
+    document.documentElement.classList.add('performance-mode');
+  }
+  if (localStorage.getItem(${JSON.stringify(COLUMNS_KEY)}) === '1') {
+    document.documentElement.classList.add('columns-2');
   }
 })();
 </script>
@@ -2174,6 +2643,7 @@ ${setlistButton}
 ${bodyHtml}
 </main>
 ${controlBarsHtml}
+<div id="offline-indicator" class="offline-indicator" hidden>Offline</div>
 <script>
 (function () {
   var root = document.documentElement;
@@ -2211,7 +2681,7 @@ function songBadgeHtml(genre, key, tags, played, tempo) {
   const playedList = played || [];
   const badges = [
     genre ? `<span class="genre-badge">${escapeHtml(genre)}</span>` : '',
-    key ? `<span class="key-badge">Key of ${escapeHtml(key)}</span>` : '',
+    key ? `<span class="key-badge" data-original-key="${escapeHtml(key)}">Key of ${escapeHtml(key)}</span>` : '',
     tempo ? `<span class="tempo-badge">${escapeHtml(String(tempo))} BPM</span>` : '',
     ...tagList.map((tag) => `<span class="tag-badge">${escapeHtml(tag)}</span>`),
     playedList.length ? `<span class="played-badge">Played ${escapeHtml(playedList.join(', '))}</span>` : '',
@@ -2318,7 +2788,16 @@ ${buildTagFilterHtml(entries)}<div class="key-filter" role="group" aria-label="F
 <button type="button" id="setlist-filter" aria-pressed="false" aria-controls="setlist-panel">Setlist <span class="n" id="setlist-count">0</span></button>
 </div>
 <section id="setlist-panel" class="setlist-panel" hidden>
-<div class="setlist-head"><h2>Setlist</h2><button type="button" id="setlist-clear">Clear</button></div>
+<div class="setlist-head"><h2>Setlist</h2><div class="setlist-actions"><button type="button" id="setlist-copy">Copy link</button><a id="setlist-print" href="setlist.html">Print / PDF</a><button type="button" id="setlist-clear">Clear</button></div></div>
+<div id="setlist-shared" class="setlist-shared" hidden>
+<p id="setlist-shared-text">Shared setlist</p>
+<div class="setlist-shared-actions">
+<button type="button" id="setlist-import">Save to my setlist</button>
+<button type="button" id="setlist-replace">Replace my setlist</button>
+<button type="button" id="setlist-dismiss-shared">Dismiss</button>
+</div>
+</div>
+<p id="setlist-copy-status" role="status" hidden></p>
 <p id="setlist-empty">Star songs to build a Sunday set. Order here is your running order.</p>
 <ol id="setlist-list"></ol>
 </section>
@@ -2333,6 +2812,153 @@ ${groupsHtml}`;
   });
 }
 
+function buildSetlistPage(entries) {
+  const catalog = {};
+  entries.forEach((entry) => {
+    catalog[entry.slug] = { title: entry.title, artist: entry.artist || '' };
+  });
+  const bodyHtml = `<div class="setlist-print-bar">
+<a href="index.html">&larr; Song list</a>
+<button type="button" id="setlist-print-now">Print / PDF</button>
+<p id="setlist-print-status" role="status">Loading setlist&hellip;</p>
+</div>
+<div id="setlist-print-root"></div>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print setlist</title>
+<meta name="description" content="Printable lead-sheet setlist.">
+<meta name="theme-color" content="#b68235">
+<link rel="icon" href="${FAVICON_HREF}">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script>
+(function () {
+  var stored = localStorage.getItem('theme');
+  if (stored === 'dark' || stored === 'light') {
+    document.documentElement.setAttribute('data-theme', stored);
+  }
+})();
+</script>
+</head>
+<body data-setlist-print="true">
+<header class="site-header">
+<a class="back" href="index.html">&larr; Song list</a>
+<button id="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
+</header>
+<main>
+${bodyHtml}
+</main>
+<div id="offline-indicator" class="offline-indicator" hidden>Offline</div>
+<script>
+${parseSetlistParam.toString()}
+(function () {
+  var CATALOG = ${JSON.stringify(catalog)};
+  var KEY = ${JSON.stringify(SETLIST_KEY)};
+  var root = document.getElementById('setlist-print-root');
+  var status = document.getElementById('setlist-print-status');
+  var printBtn = document.getElementById('setlist-print-now');
+
+  function localSetlist() {
+    try {
+      var value = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(value) ? value.filter(function (slug) { return typeof slug === 'string' && slug; }) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function requestedSlugs() {
+    var params = new URLSearchParams(window.location.search);
+    var fromUrl = params.has('setlist') ? parseSetlistParam(params.get('setlist')) : [];
+    var slugs = fromUrl.length ? fromUrl : localSetlist();
+    return slugs.filter(function (slug) { return !!CATALOG[slug]; });
+  }
+
+  function songUrl(slug) {
+    return 'songs/' + encodeURIComponent(slug) + '.html';
+  }
+
+  function renderSong(slug, html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var article = document.createElement('article');
+    article.className = 'setlist-print-song';
+    article.setAttribute('data-slug', slug);
+    var title = doc.querySelector('h1.title');
+    var subtitle = doc.querySelector('h2.subtitle');
+    var keyBadge = doc.querySelector('.key-badge');
+    var sheet = doc.querySelector('.chord-sheet');
+    if (title) article.appendChild(title.cloneNode(true));
+    if (subtitle) article.appendChild(subtitle.cloneNode(true));
+    if (keyBadge) {
+      var badges = document.createElement('p');
+      badges.className = 'song-badges';
+      badges.appendChild(keyBadge.cloneNode(true));
+      article.appendChild(badges);
+    }
+    if (sheet) article.appendChild(sheet.cloneNode(true));
+    else {
+      var missing = document.createElement('p');
+      missing.textContent = 'Could not load this song.';
+      article.appendChild(missing);
+    }
+    return article;
+  }
+
+  var slugs = requestedSlugs();
+  if (!slugs.length) {
+    status.textContent = 'No songs in this setlist.';
+    return;
+  }
+  status.textContent = 'Loading ' + slugs.length + ' song' + (slugs.length === 1 ? '' : 's') + '…';
+  Promise.all(slugs.map(function (slug) {
+    return fetch(songUrl(slug)).then(function (response) {
+      if (!response.ok) throw new Error('missing');
+      return response.text();
+    }).then(function (html) {
+      return { slug: slug, html: html };
+    }).catch(function () {
+      return { slug: slug, html: '' };
+    });
+  })).then(function (songs) {
+    songs.forEach(function (song) {
+      root.appendChild(renderSong(song.slug, song.html));
+    });
+    status.textContent = songs.length + ' song' + (songs.length === 1 ? '' : 's') + ' in setlist order.';
+  });
+
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+})();
+</script>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  var ICONS = ${JSON.stringify(THEME_TOGGLE_ICONS)};
+  function effectiveTheme() {
+    return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  }
+  function render() {
+    btn.innerHTML = effectiveTheme() === 'dark' ? ICONS.sun : ICONS.moon;
+  }
+  render();
+  btn.addEventListener('click', function () {
+    var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    render();
+  });
+})();
+</script>
+${PWA_SCRIPT}
+</body>
+</html>
+`;
+}
+
 function songNavHtml(prev, next) {
   const prevHtml = prev
     ? `<a href="${prev.slug}.html"><span class="dir">&larr; Prev</span><span class="nav-title">${escapeHtml(prev.title)}</span></a>`
@@ -2341,6 +2967,263 @@ function songNavHtml(prev, next) {
     ? `<a class="next" href="${next.slug}.html"><span class="dir">Next &rarr;</span><span class="nav-title">${escapeHtml(next.title)}</span></a>`
     : '<span></span>';
   return `<nav class="song-nav" aria-label="Song navigation">${prevHtml}${nextHtml}</nav>`;
+}
+
+const PWA_SCRIPT = `<script>
+(function () {
+  var indicator = document.getElementById('offline-indicator');
+  var fromCache = false;
+  function render() {
+    if (!indicator) return;
+    var offline = navigator.onLine === false || fromCache;
+    indicator.hidden = !offline;
+    indicator.textContent = navigator.onLine === false ? 'Offline' : 'Cached';
+  }
+  window.addEventListener('online', function () { fromCache = false; render(); });
+  window.addEventListener('offline', render);
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'from-cache') {
+        fromCache = true;
+        render();
+      }
+    });
+    var swUrl = document.body.hasAttribute('data-slug') ? '../sw.js' : './sw.js';
+    navigator.serviceWorker.register(swUrl).catch(function () {});
+  }
+  render();
+})();
+</script>`;
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) crc = CRC_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function encodePng(width, height, rgba) {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0;
+    rgba.copy(raw, rowStart + 1, y * width * 4, (y + 1) * width * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function drawAppIcon(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const radius = size * 0.22;
+  function setPixel(x, y, r, g, b, a) {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const i = (y * size + x) * 4;
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
+    rgba[i + 3] = a;
+  }
+  function inRoundedRect(x, y) {
+    const min = 0;
+    const max = size - 1;
+    const cx = Math.min(Math.max(x, min + radius), max - radius);
+    const cy = Math.min(Math.max(y, min + radius), max - radius);
+    const dx = x - cx;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= radius * radius;
+  }
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (inRoundedRect(x + 0.5, y + 0.5)) setPixel(x, y, 182, 130, 53, 255);
+      else setPixel(x, y, 0, 0, 0, 0);
+    }
+  }
+  const cream = [253, 248, 240];
+  const noteX = Math.round(size * 0.38);
+  const noteY = Math.round(size * 0.70);
+  const noteR = Math.round(size * 0.12);
+  for (let y = noteY - noteR; y <= noteY + noteR; y += 1) {
+    for (let x = noteX - Math.round(noteR * 1.25); x <= noteX + Math.round(noteR * 1.25); x += 1) {
+      const dx = (x - noteX) / 1.25;
+      const dy = y - noteY;
+      if (dx * dx + dy * dy <= noteR * noteR) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+    }
+  }
+  const stemX = Math.round(size * 0.50);
+  const stemTop = Math.round(size * 0.22);
+  const stemW = Math.max(2, Math.round(size * 0.06));
+  for (let y = stemTop; y <= noteY; y += 1) {
+    for (let x = stemX; x < stemX + stemW; x += 1) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+  }
+  for (let y = stemTop; y < stemTop + Math.round(size * 0.18); y += 1) {
+    const t = (y - stemTop) / Math.max(1, Math.round(size * 0.18));
+    const flagW = Math.round(size * 0.18 * (1 - t * 0.35));
+    for (let x = stemX; x < stemX + flagW; x += 1) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+  }
+  return encodePng(size, size, rgba);
+}
+
+function pngSize(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 24) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function buildManifest() {
+  return `${JSON.stringify({
+    name: 'Lead Sheets',
+    short_name: 'Lead Sheets',
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    theme_color: '#b68235',
+    background_color: '#f3f2f2',
+    icons: [
+      { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+  }, null, 2)}\n`;
+}
+
+function listPrecacheUrls(songSlugs) {
+  return [
+    './',
+    './index.html',
+    './setlist.html',
+    './style.css',
+    './chord-diagram-runtime.js',
+    './manifest.webmanifest',
+    './icon-192.png',
+    './icon-512.png',
+    ...songSlugs.map((slug) => `./songs/${slug}.html`),
+  ];
+}
+
+function contentHashForSite(filePaths) {
+  const hash = crypto.createHash('sha256');
+  filePaths.slice().sort().forEach((filePath) => {
+    hash.update(path.relative(OUT_DIR, filePath));
+    hash.update(fs.readFileSync(filePath));
+  });
+  return hash.digest('hex').slice(0, 12);
+}
+
+function buildServiceWorker(cacheVersion, precacheUrls) {
+  return `/* Lead Sheets offline cache ${cacheVersion} */
+const CACHE_NAME = 'lead-sheets-${cacheVersion}';
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
+const BATCH_SIZE = 40;
+
+function notifyClients(message) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+    clients.forEach(function (client) { client.postMessage(message); });
+  });
+}
+
+function precacheInBatches(cache, urls) {
+  var chain = Promise.resolve();
+  for (var i = 0; i < urls.length; i += BATCH_SIZE) {
+    (function (batch) {
+      chain = chain.then(function () {
+        return Promise.all(batch.map(function (url) {
+          return fetch(url, { cache: 'reload' }).then(function (response) {
+            if (!response.ok) throw new Error('precache failed for ' + url);
+            return cache.put(url, response);
+          });
+        }));
+      });
+    })(urls.slice(i, i + BATCH_SIZE));
+  }
+  return chain;
+}
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return precacheInBatches(cache, PRECACHE_URLS);
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key !== CACHE_NAME;
+      }).map(function (key) { return caches.delete(key); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(request, { ignoreSearch: true }).then(function (cached) {
+        var networked = fetch(request).then(function (response) {
+          if (response && response.ok) cache.put(request, response.clone());
+          return response;
+        }).catch(function () { return cached; });
+        if (cached) {
+          if (request.mode === 'navigate') notifyClients({ type: 'from-cache' });
+          return cached;
+        }
+        return networked;
+      });
+    })
+  );
+});
+`;
+}
+
+function writePwaAssets(songSlugs) {
+  fs.writeFileSync(path.join(OUT_DIR, 'icon-192.png'), drawAppIcon(192));
+  fs.writeFileSync(path.join(OUT_DIR, 'icon-512.png'), drawAppIcon(512));
+  fs.writeFileSync(path.join(OUT_DIR, 'manifest.webmanifest'), buildManifest());
+  const hashedFiles = [
+    path.join(OUT_DIR, 'index.html'),
+    path.join(OUT_DIR, 'setlist.html'),
+    path.join(OUT_DIR, 'style.css'),
+    path.join(OUT_DIR, 'chord-diagram-runtime.js'),
+    path.join(OUT_DIR, 'manifest.webmanifest'),
+    path.join(OUT_DIR, 'icon-192.png'),
+    path.join(OUT_DIR, 'icon-512.png'),
+    ...songSlugs.map((slug) => path.join(SONGS_DIR, `${slug}.html`)),
+  ];
+  const cacheVersion = contentHashForSite(hashedFiles);
+  const precacheUrls = listPrecacheUrls(songSlugs);
+  fs.writeFileSync(path.join(OUT_DIR, 'sw.js'), buildServiceWorker(cacheVersion, precacheUrls));
+  return { cacheVersion, precacheUrls };
 }
 
 function main() {
@@ -2388,7 +3271,7 @@ function main() {
     const hasChords = chordNames.length > 0;
     const diagrams = buildChordDiagrams(chordNames, definitions);
     const diagramsStrip = buildChordDiagramsStrip(originalChords, diagrams);
-    chordSheetHtml = linkChordproReferences(injectChordData(chordSheetHtml, diagrams), knownSlugs);
+    chordSheetHtml = markLongComments(linkChordproReferences(injectChordData(chordSheetHtml, diagrams), knownSlugs));
     const spotify = spotifyLinks[filename];
     const spotifyContentHtml = spotify
       ? `<a href="${escapeHtml(spotify.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.42 1.56-.299.421-1.02.599-1.559.3z"/></svg>Listen on Spotify</a><button type="button" class="spotify-play-btn" data-track-id="${escapeHtml(spotify.id)}">&#9654; Play preview</button>`
@@ -2427,11 +3310,13 @@ function main() {
         hasChords: entry.hasChords,
         slug: entry.slug,
         defaultBpm: entry.defaultBpm,
+        key: entry.key,
       })
     );
   });
 
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), buildIndexPage(entries));
+  fs.writeFileSync(path.join(OUT_DIR, 'setlist.html'), buildSetlistPage(entries));
   const diagramCatalog = buildDiagramPositionCatalog(collectTransposedChordNames([...catalogChordNames]));
   fs.writeFileSync(path.join(OUT_DIR, 'chord-diagram-runtime.js'), buildClientDiagramRuntime(diagramCatalog));
 
@@ -2442,8 +3327,10 @@ function main() {
   const formatterCss = new HtmlDivFormatter().cssString('.chord-sheet');
   fs.writeFileSync(path.join(OUT_DIR, 'style.css'), `${formatterCss}\n${CHROME_CSS}`);
   fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
+  const pwa = writePwaAssets(entries.map((entry) => entry.slug));
 
   console.log(`build-site: wrote ${entries.length} song pages + index.html to ${path.relative(ROOT, OUT_DIR)}/`);
+  console.log(`build-site: precached ${pwa.precacheUrls.length} files in lead-sheets-${pwa.cacheVersion}`);
 }
 
 if (require.main === module) main();
@@ -2461,6 +3348,10 @@ module.exports = {
   CHORD_TOOLTIP_SCRIPT,
   songBadgeHtml,
   buildIndexPage,
+  buildSetlistPage,
+  parseSetlistParam,
+  SETLIST_KEY,
+  SETLIST_SCRIPT,
   buildTagFilterHtml,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
@@ -2469,10 +3360,26 @@ module.exports = {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  NASHVILLE_SCRIPT,
+  NASHVILLE_KEY,
   transposeDisplayChordName,
+  parseSongKey,
+  transposeSongKey,
+  nashvilleNumberForChord,
+  isLongCommentText,
+  markLongComments,
+  PERFORMANCE_KEY,
+  COLUMNS_KEY,
+  VIEW_SCRIPT,
   WAKE_SCRIPT,
   METRONOME_SCRIPT,
   BPM_MIN,
   BPM_MAX,
   BPM_DEFAULT,
+  PWA_SCRIPT,
+  buildManifest,
+  drawAppIcon,
+  pngSize,
+  listPrecacheUrls,
+  buildServiceWorker,
 };

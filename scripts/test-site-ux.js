@@ -2,9 +2,9 @@
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
 // alphabetical chord-diagram card order, live-transposing diagrams,
-// wrapping of long {c:} notes, responsive song-page / tab layout, the
-// partial-tab / stacked-chord lint rules, practice notes, Screen Wake Lock,
-// and the song-page metronome.
+// Nashville numbers, wrapping of long {c:} notes, responsive song-page /
+// tab layout, the partial-tab / stacked-chord lint rules, practice notes,
+// Screen Wake Lock, and the song-page metronome.
 'use strict';
 
 const assert = require('assert');
@@ -42,6 +42,26 @@ const {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  NASHVILLE_SCRIPT,
+  NASHVILLE_KEY,
+  parseSongKey,
+  transposeSongKey,
+  nashvilleNumberForChord,
+  isLongCommentText,
+  markLongComments,
+  PERFORMANCE_KEY,
+  COLUMNS_KEY,
+  VIEW_SCRIPT,
+  parseSetlistParam,
+  SETLIST_KEY,
+  SETLIST_SCRIPT,
+  buildSetlistPage,
+  PWA_SCRIPT,
+  buildManifest,
+  drawAppIcon,
+  pngSize,
+  listPrecacheUrls,
+  buildServiceWorker,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
@@ -667,6 +687,123 @@ function testDiagramCatalogRuntime() {
   assert.ok(runtime.includes('window.LeadSheetDiagrams'));
   assert.ok(runtime.includes('"G"'));
   assert.ok(runtime.length < 400000, `diagram runtime should stay compact, got ${runtime.length} bytes`);
+}
+
+function testNashvilleHelpers() {
+  assert.deepStrictEqual(parseSongKey('G'), { tonic: 'G', semitone: 7, minor: false, display: 'G' });
+  assert.strictEqual(parseSongKey('Am').minor, true);
+  assert.strictEqual(parseSongKey('Bb').semitone, 10);
+  assert.strictEqual(parseSongKey(''), null);
+  assert.strictEqual(parseSongKey('H'), null);
+  assert.strictEqual(transposeSongKey('F', 1), 'F#');
+  assert.strictEqual(transposeSongKey('Am', 2), 'Bm');
+  assert.strictEqual(transposeSongKey('Bb', -1), 'A');
+  assert.strictEqual(nashvilleNumberForChord('G', 'G'), '1');
+  assert.strictEqual(nashvilleNumberForChord('Am', 'G'), '2m');
+  assert.strictEqual(nashvilleNumberForChord('Bm', 'G'), '3m');
+  assert.strictEqual(nashvilleNumberForChord('C', 'G'), '4');
+  assert.strictEqual(nashvilleNumberForChord('D', 'G'), '5');
+  assert.strictEqual(nashvilleNumberForChord('Em', 'G'), '6m');
+  assert.strictEqual(nashvilleNumberForChord('F#dim', 'G'), '7dim');
+  assert.strictEqual(nashvilleNumberForChord('G/B', 'G'), '1/3');
+  assert.strictEqual(nashvilleNumberForChord('F/A', 'F'), '1/3');
+  assert.strictEqual(nashvilleNumberForChord('Bb', 'F'), '4');
+  assert.strictEqual(nashvilleNumberForChord('D/F#', 'F'), '6/♯1');
+  assert.strictEqual(nashvilleNumberForChord('F', 'G'), '♭7');
+  assert.strictEqual(nashvilleNumberForChord('Eb', 'G'), '♭6');
+  assert.strictEqual(nashvilleNumberForChord('Bb', 'G'), '♭3');
+  assert.strictEqual(nashvilleNumberForChord('C#', 'G'), '♯4');
+  assert.strictEqual(nashvilleNumberForChord('G7', 'G'), '17');
+  assert.strictEqual(nashvilleNumberForChord('Cmaj7', 'G'), '4maj7');
+  assert.strictEqual(nashvilleNumberForChord('Dsus4', 'G'), '5sus4');
+  assert.strictEqual(nashvilleNumberForChord('Aadd9', 'G'), '2add9');
+  assert.strictEqual(nashvilleNumberForChord('Caug', 'G'), '4aug');
+  assert.strictEqual(nashvilleNumberForChord('Am', 'Am'), '1m');
+  assert.strictEqual(nashvilleNumberForChord('C', 'Am'), '♭3');
+  assert.strictEqual(nashvilleNumberForChord('G', 'Am'), '♭7');
+  assert.strictEqual(nashvilleNumberForChord('N.C.', 'G'), 'N.C.');
+  assert.strictEqual(nashvilleNumberForChord('G', ''), 'G');
+  assert.ok(TRANSPOSE_SCRIPT.includes('data-sounding-chord'));
+  assert.ok(TRANSPOSE_SCRIPT.includes('transposeSongKey'));
+  assert.ok(TRANSPOSE_SCRIPT.includes('window.applyNashvilleDisplay'));
+  assert.ok(NASHVILLE_SCRIPT.includes(JSON.stringify(NASHVILLE_KEY)));
+  assert.ok(NASHVILLE_SCRIPT.includes('nashvilleNumberForChord'));
+  assert.match(CHROME_CSS, /#nashville-toggle/);
+  const badge = songBadgeHtml('Hymn', 'F', [], []);
+  assert.ok(badge.includes('data-original-key="F"'));
+}
+
+function testPerformanceViewHelpers() {
+  assert.strictEqual(isLongCommentText('Verse 1'), false);
+  assert.strictEqual(isLongCommentText('Chorus'), false);
+  assert.strictEqual(isLongCommentText('Source: Ultimate Guitar chart uploaded by Chris (3 pages).'), true);
+  assert.strictEqual(isLongCommentText('Capo: 4th fret (Am shapes sound in C# minor). Words and Music by John Phillips.'), true);
+  const marked = markLongComments('<div class="comment">Verse 1</div><div class="comment">Source: a long transcription note that should hide in performance mode.</div>');
+  assert.ok(marked.includes('<div class="comment">Verse 1</div>'));
+  assert.ok(marked.includes('comment comment-note'));
+  assert.ok(VIEW_SCRIPT.includes(JSON.stringify(PERFORMANCE_KEY)));
+  assert.ok(VIEW_SCRIPT.includes(JSON.stringify(COLUMNS_KEY)));
+  assert.match(CHROME_CSS, /html\.performance-mode/);
+  assert.match(CHROME_CSS, /html\.columns-2/);
+  assert.match(CHROME_CSS, /break-inside:\s*avoid/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /html\.columns-2 \.chord-sheet \{ column-count: 1; \}/);
+}
+
+function testSetlistShareHelpers() {
+  assert.deepStrictEqual(parseSetlistParam('amazing_grace,behold_him'), ['amazing_grace', 'behold_him']);
+  assert.deepStrictEqual(parseSetlistParam(' amazing_grace, nope!, behold_him '), ['amazing_grace', 'behold_him']);
+  assert.deepStrictEqual(parseSetlistParam(''), []);
+  assert.ok(SETLIST_SCRIPT.includes('parseSetlistParam'));
+  assert.ok(SETLIST_SCRIPT.includes('setlist-copy'));
+  assert.ok(SETLIST_SCRIPT.includes('Save to my setlist') || SETLIST_SCRIPT.includes('setlist-import'));
+  const html = buildIndexPage([
+    { title: 'Amazing Grace', artist: '', genre: 'Hymn', key: 'F', slug: 'amazing_grace', tags: [], played: [] },
+    { title: 'Behold Him', artist: '', genre: 'Worship/CCM', key: 'A', slug: 'behold_him', tags: [], played: [] },
+  ]);
+  assert.ok(html.includes('id="setlist-copy"'));
+  assert.ok(html.includes('id="setlist-print"'));
+  assert.ok(html.includes('id="setlist-shared"'));
+  assert.ok(html.includes('id="setlist-import"'));
+  const printPage = buildSetlistPage([
+    { title: 'Amazing Grace', artist: '', slug: 'amazing_grace' },
+    { title: 'Behold Him', artist: '', slug: 'behold_him' },
+  ]);
+  assert.ok(printPage.includes('songs/'));
+  assert.ok(printPage.includes('setlist-print-song'));
+  assert.match(CHROME_CSS, /break-before:\s*page/);
+  assert.match(CHROME_CSS, /page-break-before:\s*always/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /\.setlist-print-bar/);
+  assert.match(printCss, /\.setlist-panel/);
+}
+
+function testPwaHelpers() {
+  const manifest = JSON.parse(buildManifest());
+  assert.strictEqual(manifest.name, 'Lead Sheets');
+  assert.strictEqual(manifest.short_name, 'Lead Sheets');
+  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.scope, './');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.strictEqual(manifest.theme_color, '#b68235');
+  assert.strictEqual(manifest.background_color, '#f3f2f2');
+  assert.deepStrictEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '512x512']);
+  assert.deepStrictEqual(pngSize(drawAppIcon(192)), { width: 192, height: 192 });
+  assert.deepStrictEqual(pngSize(drawAppIcon(512)), { width: 512, height: 512 });
+  const urls = listPrecacheUrls(['amazing_grace', 'behold_him']);
+  assert.ok(urls.includes('./index.html'));
+  assert.ok(urls.includes('./style.css'));
+  assert.ok(urls.includes('./chord-diagram-runtime.js'));
+  assert.ok(urls.includes('./manifest.webmanifest'));
+  assert.ok(urls.includes('./songs/amazing_grace.html'));
+  const sw = buildServiceWorker('abc123def456', urls);
+  assert.ok(sw.includes("CACHE_NAME = 'lead-sheets-abc123def456'"));
+  assert.ok(sw.includes('BATCH_SIZE = 40'));
+  assert.ok(sw.includes('./songs/amazing_grace.html'));
+  assert.ok(PWA_SCRIPT.includes("./sw.js"));
+  assert.ok(PWA_SCRIPT.includes("../sw.js"));
+  assert.ok(PWA_SCRIPT.includes("offline"));
+  assert.match(CHROME_CSS, /\.offline-indicator/);
 }
 
 function chromeBinary() {
@@ -1311,6 +1448,8 @@ function startSiteServer(rootDir) {
     '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
   };
   const server = http.createServer((req, res) => {
     const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
@@ -2151,6 +2290,492 @@ async function testLiveTransposingDiagrams() {
   }
 }
 
+async function testNashvilleNumbers() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const graceHtml = fs.readFileSync(path.join(siteDir, 'songs', 'amazing_grace.html'), 'utf8');
+  const noKeyHtml = fs.readFileSync(path.join(siteDir, 'songs', 'i_would_do_anything.html'), 'utf8');
+  const minorHtml = fs.readFileSync(path.join(siteDir, 'songs', 'california_dreamin.html'), 'utf8');
+  assert.ok(graceHtml.includes('id="nashville-toggle"'));
+  assert.ok(graceHtml.includes('data-key="F"'));
+  assert.ok(noKeyHtml.includes('id="nashville-toggle"'));
+  assert.ok(minorHtml.includes('data-key="Am"'));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const song = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("nashville-toggle") && !!window.LeadSheetDiagrams', 'nashville toggle');
+      await evaluate(cdp, song.sessionId, `localStorage.removeItem(${JSON.stringify(NASHVILLE_KEY)}); localStorage.removeItem('lead-sheets-transpose:amazing_grace');`);
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("nashville-toggle") && !!window.LeadSheetDiagrams', 'reloaded nashville toggle');
+
+      const initial = await evaluate(cdp, song.sessionId, `(() => {
+        const chords = [...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).map((el) => ({
+          original: el.dataset.chord,
+          shown: el.firstChild && el.firstChild.nodeValue,
+          sounding: el.getAttribute('data-sounding-chord'),
+        }));
+        return {
+          pressed: document.getElementById('nashville-toggle').getAttribute('aria-pressed'),
+          disabled: document.getElementById('nashville-toggle').disabled,
+          key: document.querySelector('.key-badge').textContent,
+          chords,
+          diagram: document.querySelector('.chord-diagram-card .chord-diagram-name') && document.querySelector('.chord-diagram-card .chord-diagram-name').textContent,
+        };
+      })()`);
+      assert.strictEqual(initial.pressed, 'false');
+      assert.strictEqual(initial.disabled, false);
+      assert.strictEqual(initial.key, 'Key of F');
+      assert.ok(initial.chords.some((chord) => chord.original === 'F' && chord.shown === 'F'));
+      assert.ok(initial.diagram);
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('nashville-toggle').click()`);
+      const numbered = await evaluate(cdp, song.sessionId, `(() => {
+        const byOriginal = {};
+        [...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).forEach((el) => {
+          byOriginal[el.dataset.chord] = {
+            shown: el.firstChild && el.firstChild.nodeValue,
+            sounding: el.getAttribute('data-sounding-chord'),
+            hasDiagram: el.classList.contains('has-diagram'),
+            tip: !!el.querySelector('.chord-tooltip'),
+          };
+        });
+        const cards = [...document.querySelectorAll('.chord-diagram-card .chord-diagram-name')].map((el) => el.textContent);
+        return {
+          pressed: document.getElementById('nashville-toggle').getAttribute('aria-pressed'),
+          stored: localStorage.getItem(${JSON.stringify(NASHVILLE_KEY)}),
+          byOriginal,
+          cards,
+        };
+      })()`);
+      assert.strictEqual(numbered.pressed, 'true');
+      assert.strictEqual(numbered.stored, '1');
+      assert.strictEqual(numbered.byOriginal.F.shown, '1');
+      assert.strictEqual(numbered.byOriginal.F.sounding, 'F');
+      assert.strictEqual(numbered.byOriginal.Bb.shown, '4');
+      assert.strictEqual(numbered.byOriginal.Dm.shown, '6m');
+      assert.strictEqual(numbered.byOriginal['F/A'].shown, '1/3');
+      assert.strictEqual(numbered.byOriginal.C.shown, '5');
+      assert.ok(numbered.cards.includes('F'), `diagram cards should keep sounding names, got ${numbered.cards.join(', ')}`);
+      assert.ok(!numbered.cards.includes('1'), 'diagram cards must not switch to Nashville numbers');
+      if (numbered.byOriginal.F.hasDiagram) {
+        assert.strictEqual(numbered.byOriginal.F.tip, true, 'inline tooltip should still resolve the sounding F chord');
+      }
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-up').click()`);
+      await waitFor(cdp, song.sessionId, `document.getElementById('transpose-readout').textContent === '+1'`, 'nashville transpose');
+      const transposed = await evaluate(cdp, song.sessionId, `(() => {
+        const fChord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild);
+        const cards = [...document.querySelectorAll('.chord-diagram-card .chord-diagram-name')].map((el) => el.textContent);
+        return {
+          key: document.querySelector('.key-badge').textContent,
+          shown: fChord.firstChild.nodeValue,
+          sounding: fChord.getAttribute('data-sounding-chord'),
+          cards,
+        };
+      })()`);
+      assert.strictEqual(transposed.key, 'Key of F#');
+      assert.strictEqual(transposed.sounding, 'F#');
+      assert.strictEqual(transposed.shown, '1', 'Nashville numbers stay relative to the transposed key');
+      assert.ok(transposed.cards.includes('F#'), `transposed diagrams should resolve F#, got ${transposed.cards.join(', ')}`);
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printed = await evaluate(cdp, song.sessionId, `(() => {
+        const fChord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild);
+        return fChord.firstChild.nodeValue;
+      })()`);
+      assert.strictEqual(printed, '1', 'print output should keep the active Nashville mode');
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'screen' }, song.sessionId);
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const persist = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      await waitFor(cdp, persist.sessionId, 'document.getElementById("nashville-toggle") && document.getElementById("nashville-toggle").getAttribute("aria-pressed") === "true"', 'nashville preference persisted');
+      const persistedShown = await evaluate(cdp, persist.sessionId, `[...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'F' && el.firstChild).firstChild.nodeValue`);
+      assert.strictEqual(persistedShown, '1');
+      await evaluate(cdp, persist.sessionId, `document.getElementById('nashville-toggle').click(); localStorage.removeItem('lead-sheets-transpose:amazing_grace');`);
+      await cdp.send('Target.closeTarget', { targetId: persist.targetId });
+
+      const minor = await openSongPage(cdp, `${origin}/songs/california_dreamin.html`, viewport, 'screen');
+      await waitFor(cdp, minor.sessionId, '!!document.getElementById("nashville-toggle")', 'minor key nashville toggle');
+      await evaluate(cdp, minor.sessionId, `localStorage.setItem(${JSON.stringify(NASHVILLE_KEY)}, '1')`);
+      await cdp.send('Page.reload', { ignoreCache: true }, minor.sessionId);
+      await waitFor(cdp, minor.sessionId, 'document.getElementById("nashville-toggle").getAttribute("aria-pressed") === "true"', 'minor nashville on');
+      const minorState = await evaluate(cdp, minor.sessionId, `(() => {
+        const names = [...new Set([...document.querySelectorAll('.chord[data-chord]')].filter((el) => el.dataset.chord && el.firstChild).map((el) => el.dataset.chord + '=' + el.firstChild.nodeValue))];
+        return { key: document.querySelector('.key-badge').textContent, names };
+      })()`);
+      assert.strictEqual(minorState.key, 'Key of Am');
+      assert.ok(minorState.names.some((entry) => entry === 'Am=1m' || entry.startsWith('Am=1m')), `expected Am to become 1m, got ${minorState.names.join(', ')}`);
+      await cdp.send('Target.closeTarget', { targetId: minor.targetId });
+
+      const missing = await openSongPage(cdp, `${origin}/songs/i_would_do_anything.html`, viewport, 'screen');
+      await waitFor(cdp, missing.sessionId, '!!document.getElementById("nashville-toggle")', 'no-key nashville toggle');
+      const disabled = await evaluate(cdp, missing.sessionId, `(() => {
+        const btn = document.getElementById('nashville-toggle');
+        const chord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord && el.firstChild);
+        return {
+          disabled: btn.disabled,
+          title: btn.title,
+          shown: chord && chord.firstChild.nodeValue,
+          original: chord && chord.dataset.chord,
+        };
+      })()`);
+      assert.strictEqual(disabled.disabled, true);
+      assert.match(disabled.title, /key/i);
+      assert.strictEqual(disabled.shown, disabled.original);
+      await cdp.send('Target.closeTarget', { targetId: missing.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testPerformanceAndColumns() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const songHtml = fs.readFileSync(path.join(siteDir, 'songs', 'california_dreamin.html'), 'utf8');
+  assert.ok(songHtml.includes('id="performance-toggle"'));
+  assert.ok(songHtml.includes('id="columns-toggle"'));
+  assert.ok(songHtml.includes('comment-note'), 'long california dreamin notes should be marked');
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+
+  try {
+    await withChrome(async (cdp) => {
+      const tablet = { width: 768, height: 1024 };
+      const song = await openSongPage(cdp, `${origin}/songs/california_dreamin.html`, tablet, 'screen');
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("performance-toggle")', 'performance toggle');
+      await evaluate(cdp, song.sessionId, `localStorage.removeItem(${JSON.stringify(PERFORMANCE_KEY)}); localStorage.removeItem(${JSON.stringify(COLUMNS_KEY)});`);
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("performance-toggle")', 'reloaded view toggles');
+
+      const before = await evaluate(cdp, song.sessionId, `(() => {
+        const tab = document.querySelector('.chord-sheet .tab');
+        const note = document.querySelector('.chord-sheet .comment-note');
+        const practice = document.querySelector('.practice-panel');
+        return {
+          tab: tab ? getComputedStyle(tab).display : null,
+          note: note ? getComputedStyle(note).display : null,
+          practice: practice ? getComputedStyle(practice).display : null,
+          columns: getComputedStyle(document.querySelector('.chord-sheet')).columnCount,
+        };
+      })()`);
+      assert.notStrictEqual(before.tab, 'none');
+      assert.notStrictEqual(before.note, 'none');
+      assert.notStrictEqual(before.practice, 'none');
+      assert.strictEqual(before.columns, 'auto');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('performance-toggle').click()`);
+      const performing = await evaluate(cdp, song.sessionId, `(() => {
+        const tab = document.querySelector('.chord-sheet .tab');
+        const note = document.querySelector('.chord-sheet .comment-note');
+        const practice = document.querySelector('.practice-panel');
+        const lyrics = document.querySelector('.chord-sheet .lyrics');
+        const chord = document.querySelector('.chord-sheet .chord');
+        return {
+          pressed: document.getElementById('performance-toggle').getAttribute('aria-pressed'),
+          stored: localStorage.getItem(${JSON.stringify(PERFORMANCE_KEY)}),
+          tab: tab ? getComputedStyle(tab).display : null,
+          note: note ? getComputedStyle(note).display : null,
+          practice: practice ? getComputedStyle(practice).display : null,
+          lyrics: lyrics ? getComputedStyle(lyrics).display : null,
+          chord: chord ? getComputedStyle(chord).display : null,
+          diagrams: document.querySelector('.chord-diagrams') ? getComputedStyle(document.querySelector('.chord-diagrams')).display : null,
+        };
+      })()`);
+      assert.strictEqual(performing.pressed, 'true');
+      assert.strictEqual(performing.stored, '1');
+      assert.strictEqual(performing.tab, 'none');
+      assert.strictEqual(performing.note, 'none');
+      assert.strictEqual(performing.practice, 'none');
+      assert.notStrictEqual(performing.lyrics, 'none');
+      assert.notStrictEqual(performing.chord, 'none');
+      if (performing.diagrams) assert.strictEqual(performing.diagrams, 'none');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('columns-toggle').click()`);
+      const twoCol = await evaluate(cdp, song.sessionId, `(() => {
+        const sheet = document.querySelector('.chord-sheet');
+        const row = document.querySelector('.chord-sheet .row:has(.lyrics)');
+        const columns = [...row.querySelectorAll('.column')].slice(0, 2).map((col) => {
+          const chord = col.querySelector('.chord');
+          const lyrics = col.querySelector('.lyrics');
+          return {
+            chordLeft: chord ? chord.getBoundingClientRect().left : null,
+            lyricLeft: lyrics ? lyrics.getBoundingClientRect().left : null,
+          };
+        });
+        return {
+          stored: localStorage.getItem(${JSON.stringify(COLUMNS_KEY)}),
+          columnCount: getComputedStyle(sheet).columnCount,
+          breakInside: getComputedStyle(row).breakInside,
+          columns,
+        };
+      })()`);
+      assert.strictEqual(twoCol.stored, '1');
+      assert.strictEqual(twoCol.columnCount, '2');
+      assert.ok(twoCol.breakInside === 'avoid' || twoCol.breakInside === 'avoid-column', `row break-inside ${twoCol.breakInside}`);
+      twoCol.columns.forEach((col) => {
+        if (col.chordLeft != null && col.lyricLeft != null) {
+          assert.ok(Math.abs(col.chordLeft - col.lyricLeft) < 2, 'chord and lyric should stay aligned in a column');
+        }
+      });
+      const overflow = await evaluate(cdp, song.sessionId, `({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        overflowingRows: [...document.querySelectorAll('.chord-sheet .row')].filter((row) => row.scrollWidth > row.clientWidth + 2).length,
+      })`);
+      assert.ok(overflow.scrollWidth <= overflow.clientWidth + 1, `2-column layout overflowed: ${overflow.scrollWidth} > ${overflow.clientWidth}`);
+      assert.strictEqual(overflow.overflowingRows, 0, '2-column rows should stay inside their column');
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 375, height: 812, deviceScaleFactor: 1, mobile: true,
+      }, song.sessionId);
+      const phone = await evaluate(cdp, song.sessionId, `getComputedStyle(document.querySelector('.chord-sheet')).columnCount`);
+      assert.strictEqual(phone, 'auto', 'phones should stay one column');
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 768, height: 1024, deviceScaleFactor: 1, mobile: false,
+      }, song.sessionId);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printed = await evaluate(cdp, song.sessionId, `({
+        columns: getComputedStyle(document.querySelector('.chord-sheet')).columnCount,
+        lyrics: getComputedStyle(document.querySelector('.chord-sheet .lyrics')).display,
+        tab: getComputedStyle(document.querySelector('.chord-sheet .tab')).display,
+      })`);
+      assert.strictEqual(printed.columns, '1', 'print should stay single-column');
+      assert.notStrictEqual(printed.lyrics, 'none');
+      assert.strictEqual(printed.tab, 'none', 'performance mode should still hide tabs in print');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const persist = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, tablet, 'screen');
+      await waitFor(cdp, persist.sessionId, 'document.documentElement.classList.contains("performance-mode") && document.documentElement.classList.contains("columns-2")', 'view preferences persisted');
+      await evaluate(cdp, persist.sessionId, `localStorage.removeItem(${JSON.stringify(PERFORMANCE_KEY)}); localStorage.removeItem(${JSON.stringify(COLUMNS_KEY)});`);
+      await cdp.send('Target.closeTarget', { targetId: persist.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testShareablePrintableSetlists() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  assert.ok(fs.existsSync(path.join(siteDir, 'setlist.html')), 'printable setlist page missing');
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const index = await openSongPage(cdp, `${origin}/index.html`, viewport, 'screen');
+      await waitFor(cdp, index.sessionId, '!!document.getElementById("setlist-filter")', 'setlist filter');
+      await evaluate(cdp, index.sessionId, `localStorage.setItem(${JSON.stringify(SETLIST_KEY)}, JSON.stringify(['amazing_grace']));`);
+      await cdp.send('Page.reload', { ignoreCache: true }, index.sessionId);
+      await waitFor(cdp, index.sessionId, 'document.getElementById("setlist-count").textContent === "1"', 'local setlist restored');
+
+      await evaluate(cdp, index.sessionId, `document.querySelector('.setlist-star[data-slug="behold_him"]').click()`);
+      await evaluate(cdp, index.sessionId, `document.getElementById('setlist-filter').click()`);
+      await waitFor(cdp, index.sessionId, '!document.getElementById("setlist-panel").hidden', 'setlist panel open');
+      await evaluate(cdp, index.sessionId, `navigator.clipboard.writeText = function () { return Promise.resolve(); };`);
+      await evaluate(cdp, index.sessionId, `document.getElementById('setlist-copy').click()`);
+      const copied = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const status = document.getElementById('setlist-copy-status'); return status && !status.hidden ? status.textContent : ''; })()`,
+        'copy feedback',
+      );
+      assert.match(copied, /copied/i);
+      const shareUrl = await evaluate(cdp, index.sessionId, `document.getElementById('setlist-copy').getAttribute('data-share-url')`);
+      assert.match(shareUrl, /[?&]setlist=amazing_grace(?:%2C|,)behold_him/);
+      const printHref = await evaluate(cdp, index.sessionId, `document.getElementById('setlist-print').getAttribute('href')`);
+      assert.match(printHref, /^setlist\.html\?setlist=/);
+      await evaluate(cdp, index.sessionId, `localStorage.setItem(${JSON.stringify(SETLIST_KEY)}, JSON.stringify(['amazing_grace']));`);
+      await cdp.send('Target.closeTarget', { targetId: index.targetId });
+
+      const shared = await openSongPage(
+        cdp,
+        `${origin}/index.html?setlist=behold_him,california_dreamin`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, shared.sessionId, '!document.getElementById("setlist-shared").hidden', 'shared setlist banner');
+      const sharedState = await evaluate(cdp, shared.sessionId, `(() => {
+        return {
+          local: JSON.parse(localStorage.getItem(${JSON.stringify(SETLIST_KEY)})),
+          banner: document.getElementById('setlist-shared-text').textContent,
+          order: [...document.querySelectorAll('#setlist-list li')].map((li) => li.getAttribute('data-slug')),
+        };
+      })()`);
+      assert.deepStrictEqual(sharedState.local, ['amazing_grace'], 'opening a shared link must not wipe the local setlist');
+      assert.deepStrictEqual(sharedState.order, ['behold_him', 'california_dreamin']);
+      assert.match(sharedState.banner, /Shared setlist/);
+
+      await evaluate(cdp, shared.sessionId, `document.getElementById('setlist-import').click()`);
+      const imported = await evaluate(cdp, shared.sessionId, `JSON.parse(localStorage.getItem(${JSON.stringify(SETLIST_KEY)}))`);
+      assert.deepStrictEqual(imported, ['amazing_grace', 'behold_him', 'california_dreamin']);
+      await cdp.send('Target.closeTarget', { targetId: shared.targetId });
+
+      const printed = await openSongPage(
+        cdp,
+        `${origin}/setlist.html?setlist=behold_him,amazing_grace`,
+        viewport,
+        'screen',
+      );
+      await waitFor(
+        cdp,
+        printed.sessionId,
+        'document.querySelectorAll(".setlist-print-song").length === 2',
+        'printable setlist songs',
+      );
+      const printState = await evaluate(cdp, printed.sessionId, `(() => {
+        const songs = [...document.querySelectorAll('.setlist-print-song')];
+        return {
+          order: songs.map((song) => song.getAttribute('data-slug')),
+          titles: songs.map((song) => song.querySelector('h1.title') && song.querySelector('h1.title').textContent),
+          sheets: songs.map((song) => !!song.querySelector('.chord-sheet')),
+          breakBefore: getComputedStyle(songs[1]).breakBefore,
+          pageBreakBefore: getComputedStyle(songs[1]).pageBreakBefore,
+        };
+      })()`);
+      assert.deepStrictEqual(printState.order, ['behold_him', 'amazing_grace']);
+      assert.deepStrictEqual(printState.titles, ['Behold Him', 'Amazing Grace']);
+      assert.deepStrictEqual(printState.sheets, [true, true]);
+      assert.ok(
+        printState.breakBefore === 'page' || printState.pageBreakBefore === 'always',
+        `expected page break between songs, got ${printState.breakBefore} / ${printState.pageBreakBefore}`,
+      );
+
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, printed.sessionId);
+      const printHidden = await evaluate(cdp, printed.sessionId, `({
+        header: getComputedStyle(document.querySelector('.site-header')).display,
+        bar: getComputedStyle(document.querySelector('.setlist-print-bar')).display,
+      })`);
+      assert.strictEqual(printHidden.header, 'none');
+      assert.strictEqual(printHidden.bar, 'none');
+      await cdp.send('Target.closeTarget', { targetId: printed.targetId });
+
+      const subpath = await openSongPage(
+        cdp,
+        `${origin}/index.html?setlist=amazing_grace`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, subpath.sessionId, '!document.getElementById("setlist-shared").hidden', 'subpath-safe shared setlist');
+      const relativePrint = await evaluate(cdp, subpath.sessionId, `document.getElementById('setlist-print').getAttribute('href')`);
+      assert.strictEqual(relativePrint, 'setlist.html?setlist=amazing_grace');
+      await cdp.send('Target.closeTarget', { targetId: subpath.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+async function testPwaOfflineMode() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const manifest = JSON.parse(fs.readFileSync(path.join(siteDir, 'manifest.webmanifest'), 'utf8'));
+  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.display, 'standalone');
+  const icon192 = fs.readFileSync(path.join(siteDir, 'icon-192.png'));
+  const icon512 = fs.readFileSync(path.join(siteDir, 'icon-512.png'));
+  assert.deepStrictEqual(pngSize(icon192), { width: 192, height: 192 });
+  assert.deepStrictEqual(pngSize(icon512), { width: 512, height: 512 });
+  const sw = fs.readFileSync(path.join(siteDir, 'sw.js'), 'utf8');
+  assert.match(sw, /CACHE_NAME = 'lead-sheets-[0-9a-f]{12}'/);
+  const songPages = fs.readdirSync(path.join(siteDir, 'songs')).filter((name) => name.endsWith('.html'));
+  assert.ok(songPages.length >= 350, `expected 350+ song pages, got ${songPages.length}`);
+  songPages.forEach((name) => {
+    assert.ok(sw.includes(`./songs/${name}`), `sw.js missing ${name}`);
+  });
+  assert.ok(sw.includes('./index.html'));
+  assert.ok(sw.includes('./chord-diagram-runtime.js'));
+  assert.ok(sw.includes('./setlist.html'));
+
+  const indexHtml = fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8');
+  const songHtml = fs.readFileSync(path.join(siteDir, 'songs', 'amazing_grace.html'), 'utf8');
+  assert.ok(indexHtml.includes('rel="manifest" href="manifest.webmanifest"'));
+  assert.ok(songHtml.includes('rel="manifest" href="../manifest.webmanifest"'));
+  assert.ok(indexHtml.includes("./sw.js"));
+  assert.ok(songHtml.includes("../sw.js"));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const index = await openSongPage(cdp, `${origin}/index.html`, viewport, 'screen');
+      await waitFor(cdp, index.sessionId, '!!document.querySelector("link[rel=manifest]")', 'index manifest link');
+      let registered = '';
+      for (let i = 0; i < 80; i += 1) {
+        registered = await evaluate(
+          cdp,
+          index.sessionId,
+          `navigator.serviceWorker.getRegistration().then((reg) => reg && reg.active ? reg.active.scriptURL : '')`,
+        );
+        if (registered) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.match(registered, /\/sw\.js$/, 'index service worker should activate after precache');
+      await evaluate(cdp, index.sessionId, `window.dispatchEvent(new Event('offline')); Object.defineProperty(navigator, 'onLine', { configurable: true, get: function () { return false; } }); window.dispatchEvent(new Event('offline'));`);
+      const offline = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const el = document.getElementById('offline-indicator'); return el && !el.hidden ? el.textContent : ''; })()`,
+        'offline indicator',
+      );
+      assert.match(offline, /Offline|Cached/);
+      await cdp.send('Target.closeTarget', { targetId: index.targetId });
+
+      const song = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      let songReg = '';
+      for (let i = 0; i < 40; i += 1) {
+        songReg = await evaluate(
+          cdp,
+          song.sessionId,
+          `navigator.serviceWorker.getRegistration().then((reg) => reg && (reg.active || reg.installing || reg.waiting) ? (reg.scope || 'registered') : '')`,
+        );
+        if (songReg) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.ok(songReg, 'song page should register the service worker');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -2163,6 +2788,10 @@ async function main() {
   testChordTooltipBehavior();
   testChordDiagramOrder();
   testDiagramCatalogRuntime();
+  testNashvilleHelpers();
+  testPerformanceViewHelpers();
+  testSetlistShareHelpers();
+  testPwaHelpers();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -2172,6 +2801,10 @@ async function main() {
   await testPracticeNotesAndFilters();
   await testWakeLockAndMetronome();
   await testLiveTransposingDiagrams();
+  await testNashvilleNumbers();
+  await testPerformanceAndColumns();
+  await testShareablePrintableSetlists();
+  await testPwaOfflineMode();
   console.log('test-site-ux: ok');
 }
 
