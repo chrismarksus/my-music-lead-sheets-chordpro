@@ -47,6 +47,11 @@ const {
   parseSongKey,
   transposeSongKey,
   nashvilleNumberForChord,
+  isLongCommentText,
+  markLongComments,
+  PERFORMANCE_KEY,
+  COLUMNS_KEY,
+  VIEW_SCRIPT,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
@@ -716,6 +721,23 @@ function testNashvilleHelpers() {
   assert.match(CHROME_CSS, /#nashville-toggle/);
   const badge = songBadgeHtml('Hymn', 'F', [], []);
   assert.ok(badge.includes('data-original-key="F"'));
+}
+
+function testPerformanceViewHelpers() {
+  assert.strictEqual(isLongCommentText('Verse 1'), false);
+  assert.strictEqual(isLongCommentText('Chorus'), false);
+  assert.strictEqual(isLongCommentText('Source: Ultimate Guitar chart uploaded by Chris (3 pages).'), true);
+  assert.strictEqual(isLongCommentText('Capo: 4th fret (Am shapes sound in C# minor). Words and Music by John Phillips.'), true);
+  const marked = markLongComments('<div class="comment">Verse 1</div><div class="comment">Source: a long transcription note that should hide in performance mode.</div>');
+  assert.ok(marked.includes('<div class="comment">Verse 1</div>'));
+  assert.ok(marked.includes('comment comment-note'));
+  assert.ok(VIEW_SCRIPT.includes(JSON.stringify(PERFORMANCE_KEY)));
+  assert.ok(VIEW_SCRIPT.includes(JSON.stringify(COLUMNS_KEY)));
+  assert.match(CHROME_CSS, /html\.performance-mode/);
+  assert.match(CHROME_CSS, /html\.columns-2/);
+  assert.match(CHROME_CSS, /break-inside:\s*avoid/);
+  const printCss = CHROME_CSS.slice(CHROME_CSS.indexOf('@media print'));
+  assert.match(printCss, /html\.columns-2 \.chord-sheet \{ column-count: 1; \}/);
 }
 
 function chromeBinary() {
@@ -2350,6 +2372,133 @@ async function testNashvilleNumbers() {
   }
 }
 
+async function testPerformanceAndColumns() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const songHtml = fs.readFileSync(path.join(siteDir, 'songs', 'california_dreamin.html'), 'utf8');
+  assert.ok(songHtml.includes('id="performance-toggle"'));
+  assert.ok(songHtml.includes('id="columns-toggle"'));
+  assert.ok(songHtml.includes('comment-note'), 'long california dreamin notes should be marked');
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+
+  try {
+    await withChrome(async (cdp) => {
+      const tablet = { width: 768, height: 1024 };
+      const song = await openSongPage(cdp, `${origin}/songs/california_dreamin.html`, tablet, 'screen');
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("performance-toggle")', 'performance toggle');
+      await evaluate(cdp, song.sessionId, `localStorage.removeItem(${JSON.stringify(PERFORMANCE_KEY)}); localStorage.removeItem(${JSON.stringify(COLUMNS_KEY)});`);
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, '!!document.getElementById("performance-toggle")', 'reloaded view toggles');
+
+      const before = await evaluate(cdp, song.sessionId, `(() => {
+        const tab = document.querySelector('.chord-sheet .tab');
+        const note = document.querySelector('.chord-sheet .comment-note');
+        const practice = document.querySelector('.practice-panel');
+        return {
+          tab: tab ? getComputedStyle(tab).display : null,
+          note: note ? getComputedStyle(note).display : null,
+          practice: practice ? getComputedStyle(practice).display : null,
+          columns: getComputedStyle(document.querySelector('.chord-sheet')).columnCount,
+        };
+      })()`);
+      assert.notStrictEqual(before.tab, 'none');
+      assert.notStrictEqual(before.note, 'none');
+      assert.notStrictEqual(before.practice, 'none');
+      assert.strictEqual(before.columns, 'auto');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('performance-toggle').click()`);
+      const performing = await evaluate(cdp, song.sessionId, `(() => {
+        const tab = document.querySelector('.chord-sheet .tab');
+        const note = document.querySelector('.chord-sheet .comment-note');
+        const practice = document.querySelector('.practice-panel');
+        const lyrics = document.querySelector('.chord-sheet .lyrics');
+        const chord = document.querySelector('.chord-sheet .chord');
+        return {
+          pressed: document.getElementById('performance-toggle').getAttribute('aria-pressed'),
+          stored: localStorage.getItem(${JSON.stringify(PERFORMANCE_KEY)}),
+          tab: tab ? getComputedStyle(tab).display : null,
+          note: note ? getComputedStyle(note).display : null,
+          practice: practice ? getComputedStyle(practice).display : null,
+          lyrics: lyrics ? getComputedStyle(lyrics).display : null,
+          chord: chord ? getComputedStyle(chord).display : null,
+          diagrams: document.querySelector('.chord-diagrams') ? getComputedStyle(document.querySelector('.chord-diagrams')).display : null,
+        };
+      })()`);
+      assert.strictEqual(performing.pressed, 'true');
+      assert.strictEqual(performing.stored, '1');
+      assert.strictEqual(performing.tab, 'none');
+      assert.strictEqual(performing.note, 'none');
+      assert.strictEqual(performing.practice, 'none');
+      assert.notStrictEqual(performing.lyrics, 'none');
+      assert.notStrictEqual(performing.chord, 'none');
+      if (performing.diagrams) assert.strictEqual(performing.diagrams, 'none');
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('columns-toggle').click()`);
+      const twoCol = await evaluate(cdp, song.sessionId, `(() => {
+        const sheet = document.querySelector('.chord-sheet');
+        const row = document.querySelector('.chord-sheet .row:has(.lyrics)');
+        const columns = [...row.querySelectorAll('.column')].slice(0, 2).map((col) => {
+          const chord = col.querySelector('.chord');
+          const lyrics = col.querySelector('.lyrics');
+          return {
+            chordLeft: chord ? chord.getBoundingClientRect().left : null,
+            lyricLeft: lyrics ? lyrics.getBoundingClientRect().left : null,
+          };
+        });
+        return {
+          stored: localStorage.getItem(${JSON.stringify(COLUMNS_KEY)}),
+          columnCount: getComputedStyle(sheet).columnCount,
+          breakInside: getComputedStyle(row).breakInside,
+          columns,
+        };
+      })()`);
+      assert.strictEqual(twoCol.stored, '1');
+      assert.strictEqual(twoCol.columnCount, '2');
+      assert.ok(twoCol.breakInside === 'avoid' || twoCol.breakInside === 'avoid-column', `row break-inside ${twoCol.breakInside}`);
+      twoCol.columns.forEach((col) => {
+        if (col.chordLeft != null && col.lyricLeft != null) {
+          assert.ok(Math.abs(col.chordLeft - col.lyricLeft) < 2, 'chord and lyric should stay aligned in a column');
+        }
+      });
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 375, height: 812, deviceScaleFactor: 1, mobile: true,
+      }, song.sessionId);
+      const phone = await evaluate(cdp, song.sessionId, `getComputedStyle(document.querySelector('.chord-sheet')).columnCount`);
+      assert.strictEqual(phone, 'auto', 'phones should stay one column');
+
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 768, height: 1024, deviceScaleFactor: 1, mobile: false,
+      }, song.sessionId);
+      await cdp.send('Emulation.setEmulatedMedia', { media: 'print' }, song.sessionId);
+      const printed = await evaluate(cdp, song.sessionId, `({
+        columns: getComputedStyle(document.querySelector('.chord-sheet')).columnCount,
+        lyrics: getComputedStyle(document.querySelector('.chord-sheet .lyrics')).display,
+        tab: getComputedStyle(document.querySelector('.chord-sheet .tab')).display,
+      })`);
+      assert.strictEqual(printed.columns, '1', 'print should stay single-column');
+      assert.notStrictEqual(printed.lyrics, 'none');
+      assert.strictEqual(printed.tab, 'none', 'performance mode should still hide tabs in print');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const persist = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, tablet, 'screen');
+      await waitFor(cdp, persist.sessionId, 'document.documentElement.classList.contains("performance-mode") && document.documentElement.classList.contains("columns-2")', 'view preferences persisted');
+      await evaluate(cdp, persist.sessionId, `localStorage.removeItem(${JSON.stringify(PERFORMANCE_KEY)}); localStorage.removeItem(${JSON.stringify(COLUMNS_KEY)});`);
+      await cdp.send('Target.closeTarget', { targetId: persist.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -2363,6 +2512,7 @@ async function main() {
   testChordDiagramOrder();
   testDiagramCatalogRuntime();
   testNashvilleHelpers();
+  testPerformanceViewHelpers();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -2373,6 +2523,7 @@ async function main() {
   await testWakeLockAndMetronome();
   await testLiveTransposingDiagrams();
   await testNashvilleNumbers();
+  await testPerformanceAndColumns();
   console.log('test-site-ux: ok');
 }
 

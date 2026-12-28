@@ -208,6 +208,12 @@ in the bottom toolbar: start/stop, BPM `-`/`+` and direct input, tap tempo, and 
 optional beat-1 accent. Keep-awake stays on across songs via `localStorage`. Per-song
 BPM tweaks are remembered the same way. Both controls hide when printing.
 
+**Perform** hides tab blocks, long `{c:}` notes, practice notes, diagrams, and other
+chrome so the page is mostly chords and lyrics. **2 col** uses a two-column layout
+on viewports 768px and wider, keeping each chord/lyric row together; phones stay
+one column. Both view choices are stored per device in `localStorage`. Print stays
+single-column.
+
 Practice notes and a per-song status (`Needs work` / `Stage-ready`) are stored in
 `localStorage` under `lead-sheets-practice`, keyed by song slug so they survive a site
 rebuild. The index can filter by that status (and by songs that already have notes),

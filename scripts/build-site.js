@@ -470,6 +470,54 @@ main.has-transpose { padding-bottom: 104px; }
 #nashville-toggle[aria-pressed="true"] {
   background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
 }
+#performance-toggle, #columns-toggle {
+  flex: none; min-width: 32px; height: 32px; padding: 0 10px; display: inline-flex;
+  align-items: center; justify-content: center; background: transparent; color: var(--muted);
+  border: 1px solid var(--divider); border-radius: 999px; font-family: var(--font-heading);
+  font-weight: 600; font-size: 12px; cursor: pointer;
+}
+#performance-toggle:hover, #columns-toggle:hover { border-color: var(--accent); color: var(--accent-text); }
+#performance-toggle[aria-pressed="true"], #columns-toggle[aria-pressed="true"] {
+  background: rgba(182, 130, 53, 0.16); border-color: var(--accent); color: var(--accent-text);
+}
+.view-bar { display: flex; flex: none; align-items: center; gap: 8px; }
+html.performance-mode .chord-sheet .tab,
+html.performance-mode .chord-sheet .comment-note,
+html.performance-mode .practice-panel,
+html.performance-mode .spotify-link,
+html.performance-mode .spotify-embed,
+html.performance-mode .chord-diagrams,
+html.performance-mode .chord-diagrams-note,
+html.performance-mode .song-nav,
+html.performance-mode .genre-badge,
+html.performance-mode .tag-badge,
+html.performance-mode .played-badge,
+html.performance-mode .tempo-badge {
+  display: none !important;
+}
+html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
+@media (min-width: 768px) {
+  html.columns-2 body[data-slug] main {
+    width: min(100%, 76rem);
+    max-width: min(100%, 76rem);
+  }
+  html.columns-2 .chord-sheet {
+    column-count: 2;
+    column-gap: 28px;
+    overflow-x: visible;
+  }
+  html.columns-2 .chord-sheet .paragraph,
+  html.columns-2 .chord-sheet .row,
+  html.columns-2 .chord-sheet .tab {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  html.columns-2 .chord-sheet .row {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
 #transpose-reset { background: transparent; color: var(--muted); border: 1px solid var(--divider); font-size: 12px; padding: 0 10px; }
 #font-smaller, #font-larger { background: transparent; color: var(--text); border: 1px solid var(--divider); font-size: 14px; padding: 0 10px; }
 #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent {
@@ -494,7 +542,7 @@ main.has-transpose { padding-bottom: 104px; }
 .metronome-pulse.is-beat { background: var(--accent); }
 .metronome-pulse.is-accent { background: var(--accent-text); box-shadow: 0 0 0 4px rgba(182, 130, 53, 0.22); }
 #transpose-readout { font-family: var(--font-heading); font-weight: 600; font-size: 14px; color: var(--muted); min-width: 26px; text-align: center; }
-.font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar { display: flex; flex: none; align-items: center; gap: 8px; }
+.font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar, .view-bar { display: flex; flex: none; align-items: center; gap: 8px; }
 .spotify-link:not(:has(a)):not(:has(.capo-fret-pill:not([hidden]))) { display: none; }
 
 @media (max-width: 420px) {
@@ -505,8 +553,8 @@ main.has-transpose { padding-bottom: 104px; }
   .song-list .artist { max-width: 38%; }
   .song-control-bars { bottom: 12px; }
   .song-control-bar { padding: 6px 12px 6px 6px; gap: 8px; }
-  .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar { gap: 6px; }
-  #nashville-toggle, #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
+  .autoscroll-bar, .transpose-bar, .font-size-bar, .metronome-bar, .view-bar { gap: 6px; }
+  #nashville-toggle, #performance-toggle, #columns-toggle, #wake-lock-toggle, #metronome-toggle, #metronome-tap, #metronome-accent { padding: 0 8px; }
   #metronome-bpm { width: 42px; }
   #autoscroll-speed-range { width: 68px; }
   .chord-sheet .tab-block { font-size: 11px; padding: 10px 12px; }
@@ -532,6 +580,8 @@ main.has-transpose { padding-bottom: 104px; }
   .chord-sheet .chord-tooltip { display: none !important; }
   .chord-diagrams, .chord-diagram-card { opacity: 1; }
   .chord-diagrams-note.is-visible { display: block; }
+  html.columns-2 .chord-sheet { column-count: 1; }
+  html.performance-mode .chord-diagrams, html.performance-mode .chord-diagrams-note { display: none !important; }
   @page { margin: 1.2cm; }
 }
 `;
@@ -1225,6 +1275,53 @@ ${transposeDisplayChordName.toString()}
   });
 
   applyNashvilleDisplay();
+})();
+</script>`;
+
+const PERFORMANCE_KEY = 'lead-sheets-performance';
+const COLUMNS_KEY = 'lead-sheets-columns';
+
+const VIEW_SCRIPT = `<script>
+(function () {
+  var performanceBtn = document.getElementById('performance-toggle');
+  var columnsBtn = document.getElementById('columns-toggle');
+  if (!performanceBtn && !columnsBtn) return;
+  var PERFORMANCE_KEY = ${JSON.stringify(PERFORMANCE_KEY)};
+  var COLUMNS_KEY = ${JSON.stringify(COLUMNS_KEY)};
+  var root = document.documentElement;
+
+  function apply() {
+    var performanceOn = localStorage.getItem(PERFORMANCE_KEY) === '1';
+    var columnsOn = localStorage.getItem(COLUMNS_KEY) === '1';
+    root.classList.toggle('performance-mode', performanceOn);
+    root.classList.toggle('columns-2', columnsOn);
+    if (performanceBtn) {
+      performanceBtn.setAttribute('aria-pressed', String(performanceOn));
+      performanceBtn.setAttribute('aria-label', performanceOn ? 'Exit performance mode' : 'Enter performance mode');
+    }
+    if (columnsBtn) {
+      columnsBtn.setAttribute('aria-pressed', String(columnsOn));
+      columnsBtn.setAttribute('aria-label', columnsOn ? 'Use one-column layout' : 'Use two-column layout');
+    }
+  }
+
+  if (performanceBtn) {
+    performanceBtn.addEventListener('click', function () {
+      var next = localStorage.getItem(PERFORMANCE_KEY) !== '1';
+      if (next) localStorage.setItem(PERFORMANCE_KEY, '1');
+      else localStorage.removeItem(PERFORMANCE_KEY);
+      apply();
+    });
+  }
+  if (columnsBtn) {
+    columnsBtn.addEventListener('click', function () {
+      var next = localStorage.getItem(COLUMNS_KEY) !== '1';
+      if (next) localStorage.setItem(COLUMNS_KEY, '1');
+      else localStorage.removeItem(COLUMNS_KEY);
+      apply();
+    });
+  }
+  apply();
 })();
 </script>`;
 
@@ -2252,6 +2349,20 @@ function injectChordData(html, diagrams) {
   });
 }
 
+function isLongCommentText(text) {
+  const value = String(text || '').replace(/<[^>]+>/g, '').trim();
+  if (!value) return false;
+  if (value.length >= 48) return true;
+  return /^(source|note|notes|capo|difficulty|tuning)\b/i.test(value);
+}
+
+function markLongComments(html) {
+  return html.replace(/<div class="comment">([\s\S]*?)<\/div>/g, (match, inner) => {
+    if (!isLongCommentText(inner)) return match;
+    return `<div class="comment comment-note">${inner}</div>`;
+  });
+}
+
 function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm, key }) {
   const stylesheetHref = isSongPage ? '../style.css' : 'style.css';
   const homeHref = isSongPage ? '../index.html' : null;
@@ -2283,6 +2394,12 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <button id="font-larger" type="button" aria-label="Larger text">A+</button>
 </div>`
     : '';
+  const viewBarHtml = isSongPage
+    ? `<div class="view-bar" role="group" aria-label="Song view">
+<button id="performance-toggle" type="button" aria-pressed="false" aria-label="Enter performance mode">Perform</button>
+<button id="columns-toggle" type="button" aria-pressed="false" aria-label="Use two-column layout">2 col</button>
+</div>`
+    : '';
   const wakeHtml = isSongPage
     ? `<button id="wake-lock-toggle" type="button" hidden aria-pressed="false" title="Keep the screen awake while this song is open">Keep awake</button>`
     : '';
@@ -2297,7 +2414,7 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <button id="metronome-accent" type="button" aria-pressed="true" aria-label="Turn off beat 1 accent">Accent</button>
 </div>`
     : '';
-  const groups = [transposeBarHtml, fontBarHtml, wakeHtml, metronomeHtml, autoscrollBarHtml].filter(Boolean);
+  const groups = [transposeBarHtml, viewBarHtml, fontBarHtml, wakeHtml, metronomeHtml, autoscrollBarHtml].filter(Boolean);
   const controlInner = groups.join('<span class="control-divider"></span>');
   const controlBarsHtml = isSongPage
     ? `<div class="song-control-bars"><div class="song-control-bar" role="group" aria-label="Song controls">${controlInner}</div></div>`
@@ -2309,7 +2426,7 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
     ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}" data-key="${escapeHtml(key || '')}"`
     : '';
   const songScripts = isSongPage
-    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
+    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${VIEW_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
     : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
@@ -2333,6 +2450,12 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
   if (!isNaN(fontScale)) {
     var clamped = Math.min(${FONT_SCALE_MAX}, Math.max(${FONT_SCALE_MIN}, Math.round(fontScale * 10) / 10));
     document.documentElement.style.setProperty('--song-font-scale', String(clamped));
+  }
+  if (localStorage.getItem(${JSON.stringify(PERFORMANCE_KEY)}) === '1') {
+    document.documentElement.classList.add('performance-mode');
+  }
+  if (localStorage.getItem(${JSON.stringify(COLUMNS_KEY)}) === '1') {
+    document.documentElement.classList.add('columns-2');
   }
 })();
 </script>
@@ -2562,7 +2685,7 @@ function main() {
     const hasChords = chordNames.length > 0;
     const diagrams = buildChordDiagrams(chordNames, definitions);
     const diagramsStrip = buildChordDiagramsStrip(originalChords, diagrams);
-    chordSheetHtml = linkChordproReferences(injectChordData(chordSheetHtml, diagrams), knownSlugs);
+    chordSheetHtml = markLongComments(linkChordproReferences(injectChordData(chordSheetHtml, diagrams), knownSlugs));
     const spotify = spotifyLinks[filename];
     const spotifyContentHtml = spotify
       ? `<a href="${escapeHtml(spotify.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.42 1.56-.299.421-1.02.599-1.559.3z"/></svg>Listen on Spotify</a><button type="button" class="spotify-play-btn" data-track-id="${escapeHtml(spotify.id)}">&#9654; Play preview</button>`
@@ -2650,6 +2773,11 @@ module.exports = {
   parseSongKey,
   transposeSongKey,
   nashvilleNumberForChord,
+  isLongCommentText,
+  markLongComments,
+  PERFORMANCE_KEY,
+  COLUMNS_KEY,
+  VIEW_SCRIPT,
   WAKE_SCRIPT,
   METRONOME_SCRIPT,
   BPM_MIN,
