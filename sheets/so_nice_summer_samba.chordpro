@@ -1,0 +1,124 @@
+{t:So Nice (Summer Samba)}
+{st:Marcos Valle and Paulo Sergio Valle}
+{key:F}
+{meta: genre Jazz/Standards}
+{meta: tags Lessons}
+
+{c:Handwritten lead sheet, English words by Norman Gimbel. Key signature: 1 flat (Bb). Time signature written as cut time.}
+{c:Melody transcribed from the handwritten treble staff into guitar tab at true guitar octave (written pitch sounds one octave lower on guitar). Rhythm is approximate; note pitches follow the staff.}
+
+{define: Em7b5 base-fret 1 frets x 1 2 0 3 0}
+{define: D7b9 base-fret 3 frets x 5 4 5 4 x}
+{define: Dm11 base-fret 1 frets x 1 1 3 2 1}
+{c:Bottom diagrams: Em7b5 = x 1 2 0 3 0; D7b9 drawn at the 3rd fret (arrows marked 3rd fret and 5th fret) = x 5 4 5 4 x; Dm11 (9) dots read as x 1 1 3 2 1 — the A-string and D-string dots at fret 1 look joined, and this shape does not spell a plain Dm11, so check the diagram against the page.}
+
+{c:Verse}
+[F]Some[F]one to hold me tight [F]that won't be ver[F]y nice [Bm7]someone to love me right
+{sot}
+e|-----------------|-----------------|-----------------|
+B|-----------------|-----------------|-----------------|
+G|---------1---0---|---------1---0---|---------1---0---|
+D|---2--3----------|---2--3----------|---2--3----------|
+A|-3---------------|-3---------------|-3---------------|
+E|-----------------|-----------------|-----------------|
+{eot}
+{c:Tab bars 1-3: C E F G Ab G, three times.}
+
+[E7]That would be ver[E7]y nice [Bbmaj7]someone to un[Bbmaj7]derstand [Bb6]each little drop in me
+{sot}
+e|-------------------|-----------------|-----------------|
+B|-------------------|-1---1-------3---|-3---1-------1---|
+G|-------------------|------2---1------|---3-----3-------|
+D|-----0--2--3--1--2-|-----------------|-----------------|
+A|-4-----------------|-----------------|-----------------|
+E|-------------------|-----------------|-----------------|
+{eot}
+{c:Sheet writes BbM7 and EbM7; stored as Bbmaj7 and Ebmaj7. E7 bar starts on C# (sharp written). Bb6 bar: the flat before the 5th note looks like Cb5, written here as B-string fret 0; check that accidental.}
+
+[Eb9]Someone to take my [Eb9]hand [Bb6]to be a team with [Bb6]me [Am7]so [Am7]nice
+{sot}
+e|-----------------|-------------------|-----------------|
+B|-----------------|-------------------|-1---------------|
+G|---------1---0---|---------2--1---0--|-----------------|
+D|---2--3----------|---2--3------------|-----------------|
+A|-2---------------|-2-----------------|-----------3-----|
+E|-----------------|-------------------|-----------------|
+{eot}
+{c:Eb9 and Bb6 bars start on Cb (flat written on the ledger-line C). Am7: quarter rest, F5, then C4 tied into the next system.}
+
+{c:Bridge}
+[D7b9]Life would be so [Gm7]nice [Em7b5]if one day [A7#5]I'll [Dm11]find [G7]someone who would
+{sot}
+e|-1---------------|-----------------|-----------------|------------------|
+B|---3--1----------|-----------------|-----------------|------------------|
+G|---------3-------|-0---------------|-2---3---1---0---|-2-------2--1--0--|
+D|-----------------|-----------------|-----------------|------------------|
+A|-3---------------|-----------------|-----------------|------------------|
+E|-----------------|-----------------|-----------------|------------------|
+{eot}
+{c:Tied C4 from the previous bar, then F5 D5 C5 Bb4; Gm7 whole-note G tied. Em7b5 / A7#5 bar: A4, then a natural sign, then flats — read as A D C Bb. Dm11 whole-note A; G7: A A Ab G.}
+
+[Gm7]Take my hand and sam[Gm7]ba through [Db9]life [C9]with me [F]someone to cling to me
+{sot}
+e|-----------------|-----------------|-----------------|
+B|-----------------|-----------------|-----------------|
+G|-0--0--0--0--1--0|-0---0-------0---|---------1---0---|
+D|-----------------|-----------------|-----------------|
+A|-----------------|-----------------|-3---------------|
+E|-----------------|-----------------|-----------------|
+{eot}
+{c:Db9: two eighth notes, read as G G. C9: quarter-note G and a half rest.}
+
+[F]Stay with me right or [F]wrong [Bm7]someone to sing to [Bm7]me [E7]some little samba [E7]song
+{sot}
+e|-------------------|-----------------|-------------------|
+B|-------------------|-----------------|-------------------|
+G|-0---0---1---0-----|---2--1---0------|-------0--0--1--0--|
+D|---2--3------------|-2--3------------|-----2--3----------|
+A|-3-----------------|-----------------|-4-----------------|
+E|-------------------|-----------------|-------------------|
+{eot}
+{c:First bar continues F. E7 bar starts on C#.}
+
+[Ebmaj7]Someone to touch my [Ebmaj7]heart [Bb6]then give her heart to [Bb6]me [Eb9]someone who's ready [Eb9]to
+{sot}
+e|-----------------|-------------------|-----------------|
+B|-----------------|-------3-------1---|-----------------|
+G|---------2--1--0-|---3-------3-------|---------1---0---|
+D|---2--3----------|-0-----------------|---2--3----------|
+A|-3---------------|-------------------|-2---------------|
+E|-----------------|-------------------|-----------------|
+{eot}
+{c:EbM7 bar read as C F G A Ab G. Bb6 bar read as D Bb C D C C, with a flat written before the 5th note. Eb9 bar starts on Cb and continues on the next system.}
+
+[Eb9]give love a start with [Eb9]me [Am7]oh [Am7]yes [D7b9]that would be [D7b9]so [Gm7]nice [C7b9]
+{sot}
+e|-------------------|-----------------|-----------------|-------------------|
+B|-------------------|-1---------------|-1---3--1--------|-------------------|
+G|---------2--1---0--|-----------------|-----------3--2--|-0-------|-0-------|
+D|---1--2--3---------|-----------------|-----------------|---------|---------|
+A|-3-----------------|-----------------|-----------3-----|---------|---------|
+E|-------------------|-----------------|-----------------|---------|---------|
+{eot}
+{c:Continuation of the Eb9 bar, starting on Bb (flat written). Am7: quarter rest, F5, C4 tied to C4. D7b9: descending figure read as F5 D5 C5 Bb4, ending on C4. Gm7 and C7b9 are whole notes on G.}
+
+[F]Should it be you and [F]me [Bb9]I could [Bb9]see it would be [F]nice [Gm7] [C7b9]
+{sot}
+e|-------------------|-----------------|-----------|
+B|-------------------|-----------------|-----------|
+G|-0--1--0--0--2--0--|-2--1--0-----0---|---------0-|
+D|-------------------|-----------------|-3-------|-|
+A|-------------------|-----------------|---------|-|
+E|-------------------|-----------------|---------|-|
+{eot}
+{c:F bar: G, then a flat, G G, then a sharp, then G — read as G Ab G G A G. Bb9 bar read as A Ab G, then a sharp and a natural, ending on G. First ending: F, Gm7, C7b9, lyric "nice", half-note F. Second ending: F6, lyric "nice", half note then quarter note, read as F and G.}
+
+[F6]Nice
+{sot}
+e|---------|
+B|---------|
+G|---------|
+D|-3---0---|
+A|---------|
+E|---------|
+{eot}

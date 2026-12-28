@@ -1,6 +1,6 @@
 # Song Index
 
-338 songs. Generated from each file's `{t:}`/`{st:}` directives.
+349 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -18,6 +18,7 @@
 | And I Love Her | John Lennon and Paul McCartney | [and_i_love_her-beatles.chordpro](sheets/and_i_love_her-beatles.chordpro) |
 | Angels Dancing |  | [angels_dancing.chordpro](sheets/angels_dancing.chordpro) |
 | Angels From the Realms of Glory |  | [angels_from_realms.chordpro](sheets/angels_from_realms.chordpro) |
+| Angie | Rolling Stones | [angie-rolling_stones.chordpro](sheets/angie-rolling_stones.chordpro) |
 | Annie's Song | John Denver | [annies_song-john_denver.chordpro](sheets/annies_song-john_denver.chordpro) |
 | Another Brick In The Wall, Part 2 | Pink Floyd | [another_brick_in_the_wall-pink_floyd.chordpro](sheets/another_brick_in_the_wall-pink_floyd.chordpro) |
 | Another Drink |  | [another_drink.chordpro](sheets/another_drink.chordpro) |
@@ -54,7 +55,7 @@
 | Break Dividing Walls |  | [break_dividing_walls.chordpro](sheets/break_dividing_walls.chordpro) |
 | Breathe |  | [breathe.chordpro](sheets/breathe.chordpro) |
 | Breezin' | George Benson | [breezin-george_benson.chordpro](sheets/breezin-george_benson.chordpro) |
-| California Dreamin' | John Phillips | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
+| California Dreamin' | The Mamas & the Papas (John Phillips) | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
 | Cares Chorus |  | [cares_chorus.chordpro](sheets/cares_chorus.chordpro) |
 | Cecilia | Paul Simon | [cecilia-paul_simon.chordpro](sheets/cecilia-paul_simon.chordpro) |
 | Come and Fill Me Up |  | [come_and_fill_me_up.chordpro](sheets/come_and_fill_me_up.chordpro) |
@@ -78,6 +79,7 @@
 | Do They Know Its Christmas | Barenaked Ladies | [do_they_know_its_christmas-barenaked_ladies.chordpro](sheets/do_they_know_its_christmas-barenaked_ladies.chordpro) |
 | Down In My Heart | George Cooke | [down_in_my_heart-george_cooke.chordpro](sheets/down_in_my_heart-george_cooke.chordpro) |
 | Down On The Corner | Creedence Clearwater Revival | [down_on_the_corner-creedence_clearwater_revival.chordpro](sheets/down_on_the_corner-creedence_clearwater_revival.chordpro) |
+| Doxology (Praise God From Whom All Blessings Flow) | Thomas Ken & Louis Bourgeois | [doxology.chordpro](sheets/doxology.chordpro) |
 | Draw Me Close | Michael W. Smith | [draw_me_close.chordpro](sheets/draw_me_close.chordpro) |
 | Emmanuel | Isaiah 7:14 | [o_come_emmanuel.chordpro](sheets/o_come_emmanuel.chordpro) |
 | Eternity |  | [eternity.chordpro](sheets/eternity.chordpro) |
@@ -106,12 +108,14 @@
 | Greensleeves | Traditional | [greensleeves.chordpro](sheets/greensleeves.chordpro) |
 | Hail To The King |  | [hail_to_the_king.chordpro](sheets/hail_to_the_king.chordpro) |
 | Hands of Kindness |  | [hands_of_kindness.chordpro](sheets/hands_of_kindness.chordpro) |
+| Handyman | James Taylor | [handyman-james_taylor.chordpro](sheets/handyman-james_taylor.chordpro) |
 | Happy Day | Ben Cantelon & Tim Hughes | [happy_day-tim_hughes.chordpro](sheets/happy_day-tim_hughes.chordpro) |
 | Hark, the Herald Angels Sing |  | [hark_the_herald.chordpro](sheets/hark_the_herald.chordpro) |
 | Have Thine Own Way, Lord |  | [have_thine_own_way.chordpro](sheets/have_thine_own_way.chordpro) |
 | He Is Lord |  | [he_is_lord.chordpro](sheets/he_is_lord.chordpro) |
 | He Knows My Name | Tommy Walker | [he_know_my_name.chordpro](sheets/he_know_my_name.chordpro) |
 | Help Us Our God | Psalm 79:9 | [help_us_our_god.chordpro](sheets/help_us_our_god.chordpro) |
+| Here Comes the Sun | The Beatles (George Harrison) | [here_comes_the_sun-beatles.chordpro](sheets/here_comes_the_sun-beatles.chordpro) |
 | Here I Am to Worship | Chris Tomlin | [here_i_am_to_worship.chordpro](sheets/here_i_am_to_worship.chordpro) |
 | Here I Am to Worship |  | [here_i_am_to_worship2.chordpro](sheets/here_i_am_to_worship2.chordpro) |
 | Here I Am to Worship | Tim Hughes | [here_i_am_to_worship3.chordpro](sheets/here_i_am_to_worship3.chordpro) |
@@ -146,6 +150,7 @@
 | I Need Thee Every Hour | Robert Lowry and Annie Hawks | [need_thee_every_hour.chordpro](sheets/need_thee_every_hour.chordpro) |
 | I Remember |  | [i_remember.chordpro](sheets/i_remember.chordpro) |
 | I Surrender All |  | [i_surrender_all.chordpro](sheets/i_surrender_all.chordpro) |
+| I Will Be Here | Steven Curtis Chapman | [i_will_be_here-steven_curtis_chapman.chordpro](sheets/i_will_be_here-steven_curtis_chapman.chordpro) |
 | I Will Come |  | [i_well_come.chordpro](sheets/i_well_come.chordpro) |
 | I Will Lift My Hands |  | [i_will_lift_my_hands.chordpro](sheets/i_will_lift_my_hands.chordpro) |
 | I Will Offer Up My Life |  | [i_will_offer_up_my_life.chordpro](sheets/i_will_offer_up_my_life.chordpro) |
@@ -169,6 +174,7 @@
 | Jesus Lead On |  | [jesus_lead_on.chordpro](sheets/jesus_lead_on.chordpro) |
 | Jesus You're Everything |  | [jesus_youre_everything.chordpro](sheets/jesus_youre_everything.chordpro) |
 | Jesus' Blood |  | [jesus_blood.chordpro](sheets/jesus_blood.chordpro) |
+| Joy to the World | George Handel & Isaac Watts | [joy_to_the_world.chordpro](sheets/joy_to_the_world.chordpro) |
 | Joy to the World |  | [to_the_world.chordpro](sheets/to_the_world.chordpro) |
 | Joy to the World | Isaac Watts | [to_the_world_ii.chordpro](sheets/to_the_world_ii.chordpro) |
 | Jump in the Line (Shake, Senora) | Harry Belafonte | [jump_in_the_line-harry_belafonte.chordpro](sheets/jump_in_the_line-harry_belafonte.chordpro) |
@@ -187,7 +193,7 @@
 | Let Your Glory Fall |  | [let_your_glory_fall.chordpro](sheets/let_your_glory_fall.chordpro) |
 | Let's All Go Up to Zion |  | [lets_all_go_up_to_zion.chordpro](sheets/lets_all_go_up_to_zion.chordpro) |
 | Let's Worship |  | [lets_worship.chordpro](sheets/lets_worship.chordpro) |
-| Light of the World |  | [joy_to_the_world.chordpro](sheets/joy_to_the_world.chordpro) |
+| Light of the World |  | [light_of_the_world-michael_j_pritzl.chordpro](sheets/light_of_the_world-michael_j_pritzl.chordpro) |
 | Light the Fire |  | [light_the_fire.chordpro](sheets/light_the_fire.chordpro) |
 | Light the Fire Again |  | [light_the_fire_again2.chordpro](sheets/light_the_fire_again2.chordpro) |
 | Little Red Riding Hood | Sam The Sham | [little_red_riding_hood-sam_the_sham.chordpro](sheets/little_red_riding_hood-sam_the_sham.chordpro) |
@@ -213,6 +219,7 @@
 | More Love, More Power |  | [more_love_more_power.chordpro](sheets/more_love_more_power.chordpro) |
 | More Precious |  | [more_precious.chordpro](sheets/more_precious.chordpro) |
 | Mr Tambourine Man | Bob Dylan | [mr_tambourine_man-bob_dylan.chordpro](sheets/mr_tambourine_man-bob_dylan.chordpro) |
+| My Girl | The Temptations | [my_girl-the_temptations.chordpro](sheets/my_girl-the_temptations.chordpro) |
 | My Tribute |  | [my_tribute.chordpro](sheets/my_tribute.chordpro) |
 | Near the Cross |  | [near_the_cross.chordpro](sheets/near_the_cross.chordpro) |
 | No Other |  | [no_other.chordpro](sheets/no_other.chordpro) |
@@ -263,7 +270,8 @@
 | Shout to the North |  | [shout_to_the_north.chordpro](sheets/shout_to_the_north.chordpro) |
 | Show Your Power |  | [show_your_power.chordpro](sheets/show_your_power.chordpro) |
 | Side By Side | Harry Woods | [side_by_side-harry_woods.chordpro](sheets/side_by_side-harry_woods.chordpro) |
-| Silent Night |  | [silent_night.chordpro](sheets/silent_night.chordpro) |
+| Silent Night | Franz Gruber & Joseph Mohr | [silent_night.chordpro](sheets/silent_night.chordpro) |
+| So Nice (Summer Samba) | Marcos Valle and Paulo Sergio Valle | [so_nice_summer_samba.chordpro](sheets/so_nice_summer_samba.chordpro) |
 | Something | The Beatles | [something-beatles.chordpro](sheets/something-beatles.chordpro) |
 | Spirit of the Sovereign Lord |  | [spirit_of_sovereign.chordpro](sheets/spirit_of_sovereign.chordpro) |
 | Stay |  | [stay.chordpro](sheets/stay.chordpro) |
@@ -293,11 +301,13 @@
 | Therefore We Lift Our Hearts In Praise |  | [therefore_we_lift.chordpro](sheets/therefore_we_lift.chordpro) |
 | Theyll Know We Are Christians | Jars Of Clay | [theyll_know_we_are_christians-jars_of_clay.chordpro](sheets/theyll_know_we_are_christians-jars_of_clay.chordpro) |
 | Throne of Grace |  | [throne_of_grace.chordpro](sheets/throne_of_grace.chordpro) |
+| Till There Was You | The Beatles | [till_there_was_you-the_beatles.chordpro](sheets/till_there_was_you-the_beatles.chordpro) |
 | Time After Time | Cyndi Lauper | [time_after_time-cyndi_lauper.chordpro](sheets/time_after_time-cyndi_lauper.chordpro) |
 | To God Be the Glory! |  | [to_god_be_the_glory.chordpro](sheets/to_god_be_the_glory.chordpro) |
 | To Him Who Sits on the Throne |  | [to_him_who_sits.chordpro](sheets/to_him_who_sits.chordpro) |
 | Trading My Sorrows |  | [trading_my_sorrows.chordpro](sheets/trading_my_sorrows.chordpro) |
 | True Love |  | [true_love.chordpro](sheets/true_love.chordpro) |
+| Turn Your Eyes Upon Jesus | Helen H. Lemmel | [turn_your_eyes_upon_jesus.chordpro](sheets/turn_your_eyes_upon_jesus.chordpro) |
 | Undone |  | [ne.chordpro](sheets/ne.chordpro) |
 | Wanted Dead Or Alive (EASY) | Bon Jovi | [wanted_dead_or_alive-bon_jovi.chordpro](sheets/wanted_dead_or_alive-bon_jovi.chordpro) |
 | Wanted Dead Or Alive (HARD) | Bon Jovi | [wanted_dead_or_alive-bon_jovi-hard.chordpro](sheets/wanted_dead_or_alive-bon_jovi-hard.chordpro) |
@@ -309,6 +319,7 @@
 | We Three Kings Of Orient Are | John Henry Hopkins Jr. | [we_three_kings_of_orient_are.chordpro](sheets/we_three_kings_of_orient_are.chordpro) |
 | We Will Dance |  | [we_will_dance.chordpro](sheets/we_will_dance.chordpro) |
 | We Will Ride |  | [we_will_ride.chordpro](sheets/we_will_ride.chordpro) |
+| We Wish You a Merry Christmas | Traditional | [we_wish_you_a_merry_christmas.chordpro](sheets/we_wish_you_a_merry_christmas.chordpro) |
 | We've Come to Praise You |  | [weve_come_to_praise.chordpro](sheets/weve_come_to_praise.chordpro) |
 | What Child Is This? |  | [what_child_is_this.chordpro](sheets/what_child_is_this.chordpro) |
 | What Child Is This? | William Chatterton Dix \| Trad. English Folk Melody "Greensleeves" | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |

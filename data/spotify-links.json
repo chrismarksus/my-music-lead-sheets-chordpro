@@ -77,6 +77,19 @@
       "id": "5BZshzyuOfIGxmVt6RK7vn"
     }
   },
+  "angie-rolling_stones.chordpro": {
+    "title": "Angie",
+    "artist": "Rolling Stones",
+    "confidence": "high",
+    "track": {
+      "name": "Angie",
+      "artists": [
+        "The Rolling Stones"
+      ],
+      "url": "https://open.spotify.com/track/3HUu1CMhFdOuAl4W7ifM3b",
+      "id": "3HUu1CMhFdOuAl4W7ifM3b"
+    }
+  },
   "annies_song-john_denver.chordpro": {
     "title": "Annie's Song",
     "artist": "John Denver",
@@ -501,6 +514,20 @@
       "id": "2gE95JskwQ1pCACTpGe1Db"
     }
   },
+  "doxology.chordpro": {
+    "title": "Doxology (Praise God From Whom All Blessings Flow)",
+    "artist": "Thomas Ken & Louis Bourgeois",
+    "confidence": "high",
+    "track": {
+      "name": "Doxology - Live",
+      "artists": [
+        "The Worship Initiative",
+        "Shane & Shane"
+      ],
+      "url": "https://open.spotify.com/track/1NQwN52wCqGKY7rTI0zF4h",
+      "id": "1NQwN52wCqGKY7rTI0zF4h"
+    }
+  },
   "draw_me_close.chordpro": {
     "title": "Draw Me Close",
     "artist": "Michael W. Smith",
@@ -676,6 +703,19 @@
       "id": "3v7pSudS0HMbDyyErb6nVM"
     }
   },
+  "handyman-james_taylor.chordpro": {
+    "title": "Handyman",
+    "artist": "James Taylor",
+    "confidence": "high",
+    "track": {
+      "name": "Handy Man",
+      "artists": [
+        "James Taylor"
+      ],
+      "url": "https://open.spotify.com/track/2EpnNkbXGQGtPRy8NVOqTj",
+      "id": "2EpnNkbXGQGtPRy8NVOqTj"
+    }
+  },
   "happy_day-tim_hughes.chordpro": {
     "title": "Happy Day",
     "artist": "Ben Cantelon & Tim Hughes",
@@ -726,6 +766,19 @@
       ],
       "url": "https://open.spotify.com/track/0nSrUpDjFouhaQB7dOi0h7",
       "id": "0nSrUpDjFouhaQB7dOi0h7"
+    }
+  },
+  "here_comes_the_sun-beatles.chordpro": {
+    "title": "Here Comes the Sun",
+    "artist": "The Beatles (George Harrison)",
+    "confidence": "high",
+    "track": {
+      "name": "Here Comes The Sun - 2019 Mix",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/3CPFHaVEHkkH26hAEPgMMp",
+      "id": "3CPFHaVEHkkH26hAEPgMMp"
     }
   },
   "here_i_am_to_worship.chordpro": {
@@ -932,6 +985,19 @@
       "id": "1ps8TbbeErHj1DHAi4CcSo"
     }
   },
+  "i_will_be_here-steven_curtis_chapman.chordpro": {
+    "title": "I Will Be Here",
+    "artist": "Steven Curtis Chapman",
+    "confidence": "high",
+    "track": {
+      "name": "I Will Be Here",
+      "artists": [
+        "Steven Curtis Chapman"
+      ],
+      "url": "https://open.spotify.com/track/3qKYYfGKGsEQxKO9bFbbg7",
+      "id": "3qKYYfGKGsEQxKO9bFbbg7"
+    }
+  },
   "if_i_had_a_million_dollars-barenaked_ladies.chordpro": {
     "title": "If I Had a Million Dollars",
     "artist": "Barenaked Ladies",
@@ -987,7 +1053,15 @@
   "its_good_to_be_king-tom_petty.chordpro": {
     "title": "Its Good To Be King",
     "artist": "Tom Petty",
-    "confidence": "error"
+    "confidence": "high",
+    "track": {
+      "name": "It's Good To Be King",
+      "artists": [
+        "Tom Petty"
+      ],
+      "url": "https://open.spotify.com/track/1c0flvMImhKMuiZIc0VzEb",
+      "id": "1c0flvMImhKMuiZIc0VzEb"
+    }
   },
   "jambalaya_on_the_bayou-hank_williams.chordpro": {
     "title": "Jambalaya (On the Bayou)",
@@ -1013,6 +1087,19 @@
       ],
       "url": "https://open.spotify.com/track/7tNRgEkvJC7OzGlj4Eh0fu",
       "id": "7tNRgEkvJC7OzGlj4Eh0fu"
+    }
+  },
+  "joy_to_the_world.chordpro": {
+    "title": "Joy to the World",
+    "artist": "George Handel & Isaac Watts",
+    "confidence": "high",
+    "track": {
+      "name": "Joy To The World",
+      "artists": [
+        "Nat King Cole"
+      ],
+      "url": "https://open.spotify.com/track/5jjsm4Jjq8xjDaue3rW9Go",
+      "id": "5jjsm4Jjq8xjDaue3rW9Go"
     }
   },
   "jump_in_the_line-harry_belafonte.chordpro": {
@@ -1172,6 +1259,19 @@
       ],
       "url": "https://open.spotify.com/track/3RkQ3UwOyPqpIiIvGVewuU",
       "id": "3RkQ3UwOyPqpIiIvGVewuU"
+    }
+  },
+  "my_girl-the_temptations.chordpro": {
+    "title": "My Girl",
+    "artist": "The Temptations",
+    "confidence": "high",
+    "track": {
+      "name": "My Girl",
+      "artists": [
+        "The Temptations"
+      ],
+      "url": "https://open.spotify.com/track/7kehxTzXeVSVi5g3t9dCjv",
+      "id": "7kehxTzXeVSVi5g3t9dCjv"
     }
   },
   "need_thee_every_hour.chordpro": {
@@ -1437,6 +1537,32 @@
       "id": "6GLm49BXDZ7YMCPnnTCcFM"
     }
   },
+  "silent_night.chordpro": {
+    "title": "Silent Night",
+    "artist": "Franz Gruber & Joseph Mohr",
+    "confidence": "high",
+    "track": {
+      "name": "Silent Night",
+      "artists": [
+        "Bing Crosby"
+      ],
+      "url": "https://open.spotify.com/track/0pmpkd3VYDda0TZSygiW0d",
+      "id": "0pmpkd3VYDda0TZSygiW0d"
+    }
+  },
+  "so_nice_summer_samba.chordpro": {
+    "title": "So Nice (Summer Samba)",
+    "artist": "Marcos Valle and Paulo Sergio Valle",
+    "confidence": "high",
+    "track": {
+      "name": "So Nice (Summer Samba)",
+      "artists": [
+        "Marcos Valle"
+      ],
+      "url": "https://open.spotify.com/track/5NHxh9cKCTP8UGXvlZsQGd",
+      "id": "5NHxh9cKCTP8UGXvlZsQGd"
+    }
+  },
   "something-beatles.chordpro": {
     "title": "Something",
     "artist": "The Beatles",
@@ -1541,6 +1667,19 @@
       "id": "43G19uYdIqMqoH7QlDDcom"
     }
   },
+  "till_there_was_you-the_beatles.chordpro": {
+    "title": "Till There Was You",
+    "artist": "The Beatles",
+    "confidence": "high",
+    "track": {
+      "name": "Till There Was You",
+      "artists": [
+        "The Beatles"
+      ],
+      "url": "https://open.spotify.com/track/55vFOe6L0nOFAbxl2HwsVJ",
+      "id": "55vFOe6L0nOFAbxl2HwsVJ"
+    }
+  },
   "time_after_time-cyndi_lauper.chordpro": {
     "title": "Time After Time",
     "artist": "Cyndi Lauper",
@@ -1568,6 +1707,19 @@
       ],
       "url": "https://open.spotify.com/track/6IivQfJgsYcadJbkJ4iMfe",
       "id": "6IivQfJgsYcadJbkJ4iMfe"
+    }
+  },
+  "turn_your_eyes_upon_jesus.chordpro": {
+    "title": "Turn Your Eyes Upon Jesus",
+    "artist": "Helen H. Lemmel",
+    "confidence": "high",
+    "track": {
+      "name": "Turn Your Eyes Upon Jesus",
+      "artists": [
+        "Alan Jackson"
+      ],
+      "url": "https://open.spotify.com/track/0LkK4ePBHSZ86gIwMYgYbO",
+      "id": "0LkK4ePBHSZ86gIwMYgYbO"
     }
   },
   "violets_strength_1e.chordpro": {
@@ -1662,6 +1814,19 @@
       ],
       "url": "https://open.spotify.com/track/5sMZbf7oEQCfjoY5Rpp6Pq",
       "id": "5sMZbf7oEQCfjoY5Rpp6Pq"
+    }
+  },
+  "we_wish_you_a_merry_christmas.chordpro": {
+    "title": "We Wish You a Merry Christmas",
+    "artist": "Traditional",
+    "confidence": "high",
+    "track": {
+      "name": "We Wish You a Merry Christmas",
+      "artists": [
+        "Peter, Paul and Mary"
+      ],
+      "url": "https://open.spotify.com/track/29oNjpiuxL49fC0vi0rE3q",
+      "id": "29oNjpiuxL49fC0vi0rE3q"
     }
   },
   "what_it_takes-aerosmith.chordpro": {
