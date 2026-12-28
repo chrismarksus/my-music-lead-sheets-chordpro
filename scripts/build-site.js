@@ -19,6 +19,8 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const zlib = require('zlib');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
 const {
   buildChordDiagrams,
@@ -594,7 +596,14 @@ html.performance-mode .song-badges:not(:has(.key-badge)) { display: none; }
   .chord-diagrams-note.is-visible { display: block; }
   html.columns-2 .chord-sheet { column-count: 1; }
   html.performance-mode .chord-diagrams, html.performance-mode .chord-diagrams-note { display: none !important; }
+  .offline-indicator { display: none !important; }
   @page { margin: 1.2cm; }
+}
+.offline-indicator {
+  position: fixed; right: 14px; bottom: 78px; z-index: 25;
+  font-family: var(--font-heading); font-weight: 600; font-size: 12px; letter-spacing: 0.04em;
+  color: var(--accent-text); background: var(--surface); border: 1px solid var(--accent);
+  border-radius: 999px; padding: 5px 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 `;
 
@@ -2514,6 +2523,7 @@ function markLongComments(html) {
 
 function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, defaultBpm, key }) {
   const stylesheetHref = isSongPage ? '../style.css' : 'style.css';
+  const manifestHref = isSongPage ? '../manifest.webmanifest' : 'manifest.webmanifest';
   const homeHref = isSongPage ? '../index.html' : null;
   const header = isSongPage
     ? `<a class="back" href="${homeHref}">&larr; Song list</a>`
@@ -2575,8 +2585,8 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
     ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}" data-key="${escapeHtml(key || '')}"`
     : '';
   const songScripts = isSongPage
-    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${VIEW_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
-    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
+    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${NASHVILLE_SCRIPT}\n${VIEW_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}\n${PWA_SCRIPT}`
+    : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}\n${PWA_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -2584,10 +2594,13 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${desc}">
+<meta name="theme-color" content="#b68235">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${escapeHtml(title)}">
 <meta property="og:description" content="${desc}">
 <link rel="icon" href="${FAVICON_HREF}">
+<link rel="manifest" href="${manifestHref}">
+<link rel="apple-touch-icon" href="${isSongPage ? '../icon-192.png' : 'icon-192.png'}">
 <link rel="stylesheet" href="${stylesheetHref}">
 <script>
 (function () {
@@ -2620,6 +2633,7 @@ ${setlistButton}
 ${bodyHtml}
 </main>
 ${controlBarsHtml}
+<div id="offline-indicator" class="offline-indicator" hidden>Offline</div>
 <script>
 (function () {
   var root = document.documentElement;
@@ -2806,7 +2820,10 @@ function buildSetlistPage(entries) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Print setlist</title>
 <meta name="description" content="Printable lead-sheet setlist.">
+<meta name="theme-color" content="#b68235">
 <link rel="icon" href="${FAVICON_HREF}">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 <script>
 (function () {
@@ -2825,6 +2842,7 @@ function buildSetlistPage(entries) {
 <main>
 ${bodyHtml}
 </main>
+<div id="offline-indicator" class="offline-indicator" hidden>Offline</div>
 <script>
 ${parseSetlistParam.toString()}
 (function () {
@@ -2925,6 +2943,7 @@ ${parseSetlistParam.toString()}
   });
 })();
 </script>
+${PWA_SCRIPT}
 </body>
 </html>
 `;
@@ -2938,6 +2957,263 @@ function songNavHtml(prev, next) {
     ? `<a class="next" href="${next.slug}.html"><span class="dir">Next &rarr;</span><span class="nav-title">${escapeHtml(next.title)}</span></a>`
     : '<span></span>';
   return `<nav class="song-nav" aria-label="Song navigation">${prevHtml}${nextHtml}</nav>`;
+}
+
+const PWA_SCRIPT = `<script>
+(function () {
+  var indicator = document.getElementById('offline-indicator');
+  var fromCache = false;
+  function render() {
+    if (!indicator) return;
+    var offline = navigator.onLine === false || fromCache;
+    indicator.hidden = !offline;
+    indicator.textContent = navigator.onLine === false ? 'Offline' : 'Cached';
+  }
+  window.addEventListener('online', function () { fromCache = false; render(); });
+  window.addEventListener('offline', render);
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener('message', function (event) {
+      if (event.data && event.data.type === 'from-cache') {
+        fromCache = true;
+        render();
+      }
+    });
+    var swUrl = document.body.hasAttribute('data-slug') ? '../sw.js' : './sw.js';
+    navigator.serviceWorker.register(swUrl).catch(function () {});
+  }
+  render();
+})();
+</script>`;
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(buf) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < buf.length; i += 1) crc = CRC_TABLE[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const typeBuf = Buffer.from(type, 'ascii');
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function encodePng(width, height, rgba) {
+  const raw = Buffer.alloc((width * 4 + 1) * height);
+  for (let y = 0; y < height; y += 1) {
+    const rowStart = y * (width * 4 + 1);
+    raw[rowStart] = 0;
+    rgba.copy(raw, rowStart + 1, y * width * 4, (y + 1) * width * 4);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', zlib.deflateSync(raw)),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+function drawAppIcon(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const radius = size * 0.22;
+  function setPixel(x, y, r, g, b, a) {
+    if (x < 0 || y < 0 || x >= size || y >= size) return;
+    const i = (y * size + x) * 4;
+    rgba[i] = r;
+    rgba[i + 1] = g;
+    rgba[i + 2] = b;
+    rgba[i + 3] = a;
+  }
+  function inRoundedRect(x, y) {
+    const min = 0;
+    const max = size - 1;
+    const cx = Math.min(Math.max(x, min + radius), max - radius);
+    const cy = Math.min(Math.max(y, min + radius), max - radius);
+    const dx = x - cx;
+    const dy = y - cy;
+    return dx * dx + dy * dy <= radius * radius;
+  }
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      if (inRoundedRect(x + 0.5, y + 0.5)) setPixel(x, y, 182, 130, 53, 255);
+      else setPixel(x, y, 0, 0, 0, 0);
+    }
+  }
+  const cream = [253, 248, 240];
+  const noteX = Math.round(size * 0.38);
+  const noteY = Math.round(size * 0.70);
+  const noteR = Math.round(size * 0.12);
+  for (let y = noteY - noteR; y <= noteY + noteR; y += 1) {
+    for (let x = noteX - Math.round(noteR * 1.25); x <= noteX + Math.round(noteR * 1.25); x += 1) {
+      const dx = (x - noteX) / 1.25;
+      const dy = y - noteY;
+      if (dx * dx + dy * dy <= noteR * noteR) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+    }
+  }
+  const stemX = Math.round(size * 0.50);
+  const stemTop = Math.round(size * 0.22);
+  const stemW = Math.max(2, Math.round(size * 0.06));
+  for (let y = stemTop; y <= noteY; y += 1) {
+    for (let x = stemX; x < stemX + stemW; x += 1) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+  }
+  for (let y = stemTop; y < stemTop + Math.round(size * 0.18); y += 1) {
+    const t = (y - stemTop) / Math.max(1, Math.round(size * 0.18));
+    const flagW = Math.round(size * 0.18 * (1 - t * 0.35));
+    for (let x = stemX; x < stemX + flagW; x += 1) setPixel(x, y, cream[0], cream[1], cream[2], 255);
+  }
+  return encodePng(size, size, rgba);
+}
+
+function pngSize(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 24) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function buildManifest() {
+  return `${JSON.stringify({
+    name: 'Lead Sheets',
+    short_name: 'Lead Sheets',
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    theme_color: '#b68235',
+    background_color: '#f3f2f2',
+    icons: [
+      { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+  }, null, 2)}\n`;
+}
+
+function listPrecacheUrls(songSlugs) {
+  return [
+    './',
+    './index.html',
+    './setlist.html',
+    './style.css',
+    './chord-diagram-runtime.js',
+    './manifest.webmanifest',
+    './icon-192.png',
+    './icon-512.png',
+    ...songSlugs.map((slug) => `./songs/${slug}.html`),
+  ];
+}
+
+function contentHashForSite(filePaths) {
+  const hash = crypto.createHash('sha256');
+  filePaths.slice().sort().forEach((filePath) => {
+    hash.update(path.relative(OUT_DIR, filePath));
+    hash.update(fs.readFileSync(filePath));
+  });
+  return hash.digest('hex').slice(0, 12);
+}
+
+function buildServiceWorker(cacheVersion, precacheUrls) {
+  return `/* Lead Sheets offline cache ${cacheVersion} */
+const CACHE_NAME = 'lead-sheets-${cacheVersion}';
+const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
+const BATCH_SIZE = 40;
+
+function notifyClients(message) {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+    clients.forEach(function (client) { client.postMessage(message); });
+  });
+}
+
+function precacheInBatches(cache, urls) {
+  var chain = Promise.resolve();
+  for (var i = 0; i < urls.length; i += BATCH_SIZE) {
+    (function (batch) {
+      chain = chain.then(function () {
+        return Promise.all(batch.map(function (url) {
+          return fetch(url, { cache: 'reload' }).then(function (response) {
+            if (!response.ok) throw new Error('precache failed for ' + url);
+            return cache.put(url, response);
+          });
+        }));
+      });
+    })(urls.slice(i, i + BATCH_SIZE));
+  }
+  return chain;
+}
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return precacheInBatches(cache, PRECACHE_URLS);
+    }).then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key !== CACHE_NAME;
+      }).map(function (key) { return caches.delete(key); }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') return;
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return cache.match(request, { ignoreSearch: true }).then(function (cached) {
+        var networked = fetch(request).then(function (response) {
+          if (response && response.ok) cache.put(request, response.clone());
+          return response;
+        }).catch(function () { return cached; });
+        if (cached) {
+          if (request.mode === 'navigate') notifyClients({ type: 'from-cache' });
+          return cached;
+        }
+        return networked;
+      });
+    })
+  );
+});
+`;
+}
+
+function writePwaAssets(songSlugs) {
+  fs.writeFileSync(path.join(OUT_DIR, 'icon-192.png'), drawAppIcon(192));
+  fs.writeFileSync(path.join(OUT_DIR, 'icon-512.png'), drawAppIcon(512));
+  fs.writeFileSync(path.join(OUT_DIR, 'manifest.webmanifest'), buildManifest());
+  const hashedFiles = [
+    path.join(OUT_DIR, 'index.html'),
+    path.join(OUT_DIR, 'setlist.html'),
+    path.join(OUT_DIR, 'style.css'),
+    path.join(OUT_DIR, 'chord-diagram-runtime.js'),
+    path.join(OUT_DIR, 'manifest.webmanifest'),
+    path.join(OUT_DIR, 'icon-192.png'),
+    path.join(OUT_DIR, 'icon-512.png'),
+    ...songSlugs.map((slug) => path.join(SONGS_DIR, `${slug}.html`)),
+  ];
+  const cacheVersion = contentHashForSite(hashedFiles);
+  const precacheUrls = listPrecacheUrls(songSlugs);
+  fs.writeFileSync(path.join(OUT_DIR, 'sw.js'), buildServiceWorker(cacheVersion, precacheUrls));
+  return { cacheVersion, precacheUrls };
 }
 
 function main() {
@@ -3041,8 +3317,10 @@ function main() {
   const formatterCss = new HtmlDivFormatter().cssString('.chord-sheet');
   fs.writeFileSync(path.join(OUT_DIR, 'style.css'), `${formatterCss}\n${CHROME_CSS}`);
   fs.writeFileSync(path.join(OUT_DIR, '.nojekyll'), '');
+  const pwa = writePwaAssets(entries.map((entry) => entry.slug));
 
   console.log(`build-site: wrote ${entries.length} song pages + index.html to ${path.relative(ROOT, OUT_DIR)}/`);
+  console.log(`build-site: precached ${pwa.precacheUrls.length} files in lead-sheets-${pwa.cacheVersion}`);
 }
 
 if (require.main === module) main();
@@ -3088,4 +3366,10 @@ module.exports = {
   BPM_MIN,
   BPM_MAX,
   BPM_DEFAULT,
+  PWA_SCRIPT,
+  buildManifest,
+  drawAppIcon,
+  pngSize,
+  listPrecacheUrls,
+  buildServiceWorker,
 };

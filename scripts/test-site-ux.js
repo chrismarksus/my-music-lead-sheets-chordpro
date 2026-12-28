@@ -56,6 +56,12 @@ const {
   SETLIST_KEY,
   SETLIST_SCRIPT,
   buildSetlistPage,
+  PWA_SCRIPT,
+  buildManifest,
+  drawAppIcon,
+  pngSize,
+  listPrecacheUrls,
+  buildServiceWorker,
   PRACTICE_KEY,
   PRACTICE_PANEL_HTML,
   PRACTICE_SCRIPT,
@@ -772,6 +778,34 @@ function testSetlistShareHelpers() {
   assert.match(printCss, /\.setlist-panel/);
 }
 
+function testPwaHelpers() {
+  const manifest = JSON.parse(buildManifest());
+  assert.strictEqual(manifest.name, 'Lead Sheets');
+  assert.strictEqual(manifest.short_name, 'Lead Sheets');
+  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.scope, './');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.strictEqual(manifest.theme_color, '#b68235');
+  assert.strictEqual(manifest.background_color, '#f3f2f2');
+  assert.deepStrictEqual(manifest.icons.map((icon) => icon.sizes), ['192x192', '512x512']);
+  assert.deepStrictEqual(pngSize(drawAppIcon(192)), { width: 192, height: 192 });
+  assert.deepStrictEqual(pngSize(drawAppIcon(512)), { width: 512, height: 512 });
+  const urls = listPrecacheUrls(['amazing_grace', 'behold_him']);
+  assert.ok(urls.includes('./index.html'));
+  assert.ok(urls.includes('./style.css'));
+  assert.ok(urls.includes('./chord-diagram-runtime.js'));
+  assert.ok(urls.includes('./manifest.webmanifest'));
+  assert.ok(urls.includes('./songs/amazing_grace.html'));
+  const sw = buildServiceWorker('abc123def456', urls);
+  assert.ok(sw.includes("CACHE_NAME = 'lead-sheets-abc123def456'"));
+  assert.ok(sw.includes('BATCH_SIZE = 40'));
+  assert.ok(sw.includes('./songs/amazing_grace.html'));
+  assert.ok(PWA_SCRIPT.includes("./sw.js"));
+  assert.ok(PWA_SCRIPT.includes("../sw.js"));
+  assert.ok(PWA_SCRIPT.includes("offline"));
+  assert.match(CHROME_CSS, /\.offline-indicator/);
+}
+
 function chromeBinary() {
   const candidates = [
     process.env.CHROME_PATH,
@@ -1414,6 +1448,8 @@ function startSiteServer(rootDir) {
     '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.webmanifest': 'application/manifest+json; charset=utf-8',
   };
   const server = http.createServer((req, res) => {
     const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
@@ -2651,6 +2687,88 @@ async function testShareablePrintableSetlists() {
   }
 }
 
+async function testPwaOfflineMode() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const manifest = JSON.parse(fs.readFileSync(path.join(siteDir, 'manifest.webmanifest'), 'utf8'));
+  assert.strictEqual(manifest.start_url, './');
+  assert.strictEqual(manifest.display, 'standalone');
+  const icon192 = fs.readFileSync(path.join(siteDir, 'icon-192.png'));
+  const icon512 = fs.readFileSync(path.join(siteDir, 'icon-512.png'));
+  assert.deepStrictEqual(pngSize(icon192), { width: 192, height: 192 });
+  assert.deepStrictEqual(pngSize(icon512), { width: 512, height: 512 });
+  const sw = fs.readFileSync(path.join(siteDir, 'sw.js'), 'utf8');
+  assert.match(sw, /CACHE_NAME = 'lead-sheets-[0-9a-f]{12}'/);
+  const songPages = fs.readdirSync(path.join(siteDir, 'songs')).filter((name) => name.endsWith('.html'));
+  assert.ok(songPages.length >= 350, `expected 350+ song pages, got ${songPages.length}`);
+  songPages.forEach((name) => {
+    assert.ok(sw.includes(`./songs/${name}`), `sw.js missing ${name}`);
+  });
+  assert.ok(sw.includes('./index.html'));
+  assert.ok(sw.includes('./chord-diagram-runtime.js'));
+  assert.ok(sw.includes('./setlist.html'));
+
+  const indexHtml = fs.readFileSync(path.join(siteDir, 'index.html'), 'utf8');
+  const songHtml = fs.readFileSync(path.join(siteDir, 'songs', 'amazing_grace.html'), 'utf8');
+  assert.ok(indexHtml.includes('rel="manifest" href="manifest.webmanifest"'));
+  assert.ok(songHtml.includes('rel="manifest" href="../manifest.webmanifest"'));
+  assert.ok(indexHtml.includes("./sw.js"));
+  assert.ok(songHtml.includes("../sw.js"));
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+  const viewport = { width: 1100, height: 900 };
+
+  try {
+    await withChrome(async (cdp) => {
+      const index = await openSongPage(cdp, `${origin}/index.html`, viewport, 'screen');
+      await waitFor(cdp, index.sessionId, '!!document.querySelector("link[rel=manifest]")', 'index manifest link');
+      let registered = '';
+      for (let i = 0; i < 80; i += 1) {
+        registered = await evaluate(
+          cdp,
+          index.sessionId,
+          `navigator.serviceWorker.getRegistration().then((reg) => reg && reg.active ? reg.active.scriptURL : '')`,
+        );
+        if (registered) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.match(registered, /\/sw\.js$/, 'index service worker should activate after precache');
+      await evaluate(cdp, index.sessionId, `window.dispatchEvent(new Event('offline')); Object.defineProperty(navigator, 'onLine', { configurable: true, get: function () { return false; } }); window.dispatchEvent(new Event('offline'));`);
+      const offline = await waitFor(
+        cdp,
+        index.sessionId,
+        `(() => { const el = document.getElementById('offline-indicator'); return el && !el.hidden ? el.textContent : ''; })()`,
+        'offline indicator',
+      );
+      assert.match(offline, /Offline|Cached/);
+      await cdp.send('Target.closeTarget', { targetId: index.targetId });
+
+      const song = await openSongPage(cdp, `${origin}/songs/amazing_grace.html`, viewport, 'screen');
+      let songReg = '';
+      for (let i = 0; i < 40; i += 1) {
+        songReg = await evaluate(
+          cdp,
+          song.sessionId,
+          `navigator.serviceWorker.getRegistration().then((reg) => reg && (reg.active || reg.installing || reg.waiting) ? (reg.scope || 'registered') : '')`,
+        );
+        if (songReg) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      assert.ok(songReg, 'song page should register the service worker');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -2666,6 +2784,7 @@ async function main() {
   testNashvilleHelpers();
   testPerformanceViewHelpers();
   testSetlistShareHelpers();
+  testPwaHelpers();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -2678,6 +2797,7 @@ async function main() {
   await testNashvilleNumbers();
   await testPerformanceAndColumns();
   await testShareablePrintableSetlists();
+  await testPwaOfflineMode();
   console.log('test-site-ux: ok');
 }
 

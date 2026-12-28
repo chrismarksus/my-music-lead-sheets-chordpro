@@ -226,6 +226,13 @@ set without overwriting the device setlist until **Save to my setlist** or **Rep
 my setlist**. **Print / PDF** opens `setlist.html`, which loads each song in order
 with a page break between songs.
 
+The built site is an installable PWA. `manifest.webmanifest`, `icon-192.png`,
+`icon-512.png`, and `sw.js` are generated into `_site/` with relative paths so
+GitHub Pages project URLs keep working. The service worker precaches every song
+page plus the shared CSS/JS, and a content-hashed cache name drops the previous
+cache after a redeploy. An Offline / Cached pill appears when the browser is
+offline or a navigation is served from that cache.
+
 ### Chord diagrams
 
 [`scripts/chord-diagrams.js`](scripts/chord-diagrams.js) resolves each chord name a song
