@@ -1,6 +1,6 @@
 # Song Index
 
-349 songs. Generated from each file's `{t:}`/`{st:}` directives.
+350 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
@@ -58,6 +58,7 @@
 | California Dreamin' | The Mamas & the Papas (John Phillips) | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
 | Cares Chorus |  | [cares_chorus.chordpro](sheets/cares_chorus.chordpro) |
 | Cecilia | Paul Simon | [cecilia-paul_simon.chordpro](sheets/cecilia-paul_simon.chordpro) |
+| Cigarette Daydreams | Cage The Elephant | [cigarette_daydreams-cage_the_elephant.chordpro](sheets/cigarette_daydreams-cage_the_elephant.chordpro) |
 | Come and Fill Me Up |  | [come_and_fill_me_up.chordpro](sheets/come_and_fill_me_up.chordpro) |
 | Come and Fill Me Up | A Strangely Dominant Version | [come_jazzy_and_fill.chordpro](sheets/come_jazzy_and_fill.chordpro) |
 | Come and Fill This Place |  | [come_and_fill_this_place.chordpro](sheets/come_and_fill_this_place.chordpro) |
