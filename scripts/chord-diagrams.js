@@ -583,6 +583,102 @@ function buildChordDiagrams(chordNames, definitions) {
   return diagrams;
 }
 
+// Display-spelling transpose used by the song-page transpose controls and by
+// the shared diagram catalog. Keep this self-contained so build-site.js can
+// stringify it into the client script without pulling in chordsheetjs.
+function transposeDisplayChordName(name, delta) {
+  if (!delta) return name;
+  const SEMITONE_TO_KEY_DISPLAY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const NOTE_TO_SEMITONE_DISPLAY = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function displayNoteToSemitone(note) {
+    if (!note) return null;
+    const letter = note.charAt(0).toUpperCase();
+    if (!(letter in NOTE_TO_SEMITONE_DISPLAY)) return null;
+    let semitone = NOTE_TO_SEMITONE_DISPLAY[letter];
+    for (let i = 1; i < note.length; i += 1) {
+      const ch = note.charAt(i);
+      if (ch === '#') semitone += 1;
+      else if (ch === 'b') semitone -= 1;
+      else return null;
+    }
+    return ((semitone % 12) + 12) % 12;
+  }
+  const match = /^([A-Ga-g])([#b]*)([^/]*)(?:\/([A-Ga-g][#b]*))?$/.exec(String(name).trim());
+  if (!match) return name;
+  const root = match[1].toUpperCase() + match[2];
+  if (displayNoteToSemitone(root) === null) return name;
+  if (match[4] && displayNoteToSemitone(match[4]) === null) return name;
+  const newRootSemitone = displayNoteToSemitone(root);
+  const newRoot = SEMITONE_TO_KEY_DISPLAY[((newRootSemitone + delta) % 12 + 12) % 12];
+  let result = newRoot + (match[3] || '');
+  if (match[4]) {
+    const bassSemitone = displayNoteToSemitone(match[4]);
+    result += `/${SEMITONE_TO_KEY_DISPLAY[((bassSemitone + delta) % 12 + 12) % 12]}`;
+  }
+  return result;
+}
+
+function serializeDiagramPosition(position) {
+  if (!position) return null;
+  if (position.compound) {
+    return { compound: position.compound.map((part) => serializeDiagramPosition(part)) };
+  }
+  return {
+    frets: position.frets,
+    fingers: position.fingers || [],
+    baseFret: position.baseFret,
+    barres: position.barres || [],
+    fretCount: position.fretCount || FRET_COUNT,
+  };
+}
+
+// Compact generic-voicing catalog for every chord name that can appear after
+// transposing the collection. Custom {define:} fingerings stay baked into
+// each song page and are restored when transpose returns to 0.
+function buildDiagramPositionCatalog(chordNames) {
+  const catalog = {};
+  (chordNames || []).forEach((name) => {
+    if (!name || catalog[name]) return;
+    const position = resolveChordPosition(name);
+    if (!position) return;
+    catalog[name] = serializeDiagramPosition(position);
+  });
+  return catalog;
+}
+
+function collectTransposedChordNames(chordNames) {
+  const names = new Set();
+  (chordNames || []).forEach((name) => {
+    if (!name) return;
+    for (let delta = -11; delta <= 11; delta += 1) {
+      names.add(transposeDisplayChordName(name, delta));
+    }
+  });
+  return [...names];
+}
+
+function buildClientDiagramRuntime(catalog) {
+  return `(function () {
+  var CATALOG = ${JSON.stringify(catalog || {})};
+  var STRING_COUNT = ${STRING_COUNT};
+  var NECK_LEFT = ${NECK_LEFT};
+  var NECK_RIGHT = ${NECK_RIGHT};
+  var NECK_TOP = ${NECK_TOP};
+  var FRET_COUNT = ${FRET_COUNT};
+  var FRET_HEIGHT = ${FRET_HEIGHT};
+  var DOT_RADIUS = ${DOT_RADIUS};
+  ${stringX.toString()}
+  ${fretY.toString()}
+  ${renderChordDiagramSvg.toString()}
+  function svgFor(name) {
+    var position = CATALOG[name];
+    return position ? renderChordDiagramSvg(position) : '';
+  }
+  window.LeadSheetDiagrams = { svgFor: svgFor };
+})();
+`;
+}
+
 module.exports = {
   buildChordDiagrams,
   resolveChordPosition,
@@ -593,6 +689,11 @@ module.exports = {
   parseDefineDirective,
   parseDefinesFromSheet,
   positionFromAbsoluteFrets,
+  transposeDisplayChordName,
+  serializeDiagramPosition,
+  buildDiagramPositionCatalog,
+  collectTransposedChordNames,
+  buildClientDiagramRuntime,
   // Exported for scripts/detect-keys.js, which needs the same note-name -> pitch-class
   // mapping to compare chord roots against candidate keys.
   noteToSemitone,
