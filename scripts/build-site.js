@@ -20,7 +20,14 @@
 const fs = require('fs');
 const path = require('path');
 const { ChordProParser, HtmlDivFormatter } = require('chordsheetjs');
-const { buildChordDiagrams, parseDefinesFromSheet } = require('./chord-diagrams');
+const {
+  buildChordDiagrams,
+  parseDefinesFromSheet,
+  transposeDisplayChordName,
+  collectTransposedChordNames,
+  buildDiagramPositionCatalog,
+  buildClientDiagramRuntime,
+} = require('./chord-diagrams');
 const { readSheetMeta, readSongTempo } = require('./lint');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -321,15 +328,20 @@ h2.subtitle { font-family: var(--font-body); font-style: italic; font-weight: 40
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-.chord-diagrams { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 6px; transition: opacity 0.15s; }
+.chord-diagrams { display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 6px; }
 .chord-diagrams-note { display: none; color: var(--muted); font-size: 12px; font-style: italic; margin: 0 0 22px; }
-body.transpose-active .chord-diagrams { opacity: 0.35; }
-body.transpose-active .chord-diagrams-note { display: block; }
+.chord-diagrams-note.is-visible { display: block; }
 .chord-diagram-card {
   display: flex; flex-direction: column; align-items: center; gap: 4px; width: 62px;
   padding: 8px 4px 6px; border: 1px solid var(--divider); border-radius: 6px; background: var(--surface);
 }
+.chord-diagram-card.is-missing { opacity: 0.78; }
 .chord-diagram-card .chord-diagram-name { font-family: var(--font-heading); font-weight: 600; font-size: 13px; color: var(--accent-text); }
+.chord-diagram-missing {
+  display: flex; align-items: center; justify-content: center; width: 54px; height: 72px;
+  border: 1px dashed var(--divider); border-radius: 4px; color: var(--muted);
+  font-family: var(--font-body); font-size: 11px; text-align: center; line-height: 1.2; padding: 4px;
+}
 svg.chord-diagram { display: block; width: 54px; height: auto; overflow: visible; }
 .chord-diagram-compound { display: flex; gap: 4px; }
 .chord-diagram-card:has(.chord-diagram-compound) { width: auto; flex-direction: row; align-items: flex-end; }
@@ -478,8 +490,6 @@ main.has-transpose { padding-bottom: 104px; }
 #transpose-readout { font-family: var(--font-heading); font-weight: 600; font-size: 14px; color: var(--muted); min-width: 26px; text-align: center; }
 .font-size-bar, .transpose-bar, .autoscroll-bar, .metronome-bar { display: flex; flex: none; align-items: center; gap: 8px; }
 .spotify-link:not(:has(a)):not(:has(.capo-fret-pill:not([hidden]))) { display: none; }
-body.transpose-active .chord-sheet .chord.has-diagram { cursor: default; text-decoration: none; }
-body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
 
 @media (max-width: 420px) {
   main { padding: 18px 14px 56px; }
@@ -514,6 +524,8 @@ body.transpose-active .chord-sheet .chord-tooltip { display: none !important; }
     max-width: 100%; overflow-x: auto; font-size: 9pt;
   }
   .chord-sheet .chord-tooltip { display: none !important; }
+  .chord-diagrams, .chord-diagram-card { opacity: 1; }
+  .chord-diagrams-note.is-visible { display: block; }
   @page { margin: 1.2cm; }
 }
 `;
@@ -640,8 +652,7 @@ const SEARCH_SCRIPT = `<script>
 // Inline display and hover or focus selectors are not used, because a
 // touch-capable browser can stick those and leave several fixed popups up.
 function installChordTooltips(doc, win) {
-  var chords = Array.prototype.slice.call(doc.querySelectorAll('.chord.has-diagram'));
-  if (!chords.length) return;
+  var bound = [];
   var active = null;
   var mode = null;
   var lastPointerType = 'mouse';
@@ -676,7 +687,7 @@ function installChordTooltips(doc, win) {
   }
 
   function open(el, nextMode) {
-    if (!el || doc.body.classList.contains('transpose-active')) return;
+    if (!el || !el.classList.contains('has-diagram')) return;
     if (active && active !== el) active.classList.remove('tooltip-open');
     if (active === el && mode === 'pinned' && nextMode !== 'pinned') {
       place(el);
@@ -703,7 +714,9 @@ function installChordTooltips(doc, win) {
     closeAll();
   }
 
-  chords.forEach(function (el) {
+  function bindChord(el) {
+    if (!el || bound.indexOf(el) !== -1) return;
+    bound.push(el);
     el.addEventListener('pointerenter', function (e) {
       notePointer(e);
       if (!hoverAllowed(e)) return;
@@ -727,11 +740,20 @@ function installChordTooltips(doc, win) {
     });
     el.addEventListener('click', function (e) {
       if (e && e.stopPropagation) e.stopPropagation();
-      if (doc.body.classList.contains('transpose-active')) return;
       if (active === el && mode === 'pinned') closeAll();
       else open(el, 'pinned');
     });
-  });
+  }
+
+  function refreshChordTooltips() {
+    var chords = Array.prototype.slice.call(doc.querySelectorAll('.chord.has-diagram'));
+    chords.forEach(bindChord);
+    if (active && !active.classList.contains('has-diagram')) closeAll();
+  }
+
+  refreshChordTooltips();
+  win.refreshChordTooltips = refreshChordTooltips;
+  win.closeChordTooltips = closeAll;
 
   function outside(e) {
     if (!active) return;
@@ -913,12 +935,13 @@ function capoFretForOffset(offset) {
 // from already-mutated text, so repeated +/- clicks never compound rounding
 // or parsing error). The offset is remembered per song in localStorage; Reset
 // returns it to 0 and clears that memory. Chords this can't parse are left
-// exactly as rendered. Diagram tooltips are baked in at build time for the
-// original key only, so they're suppressed via the body.transpose-active CSS
-// rule (see CHROME_CSS) whenever offset !== 0, rather than risk showing a
-// now-wrong fretboard.
+// exactly as rendered. Diagram cards and inline tooltips are re-resolved from
+// the shared catalog in chord-diagram-runtime.js so they stay accurate at
+// every transpose step. Offset 0 restores the original baked-in diagrams,
+// including any custom {define:} voicings from that song.
 const TRANSPOSE_SCRIPT = `<script>
 ${capoFretForOffset.toString()}
+${transposeDisplayChordName.toString()}
 (function () {
   var bar = document.querySelector('.transpose-bar');
   if (!bar) return;
@@ -929,69 +952,167 @@ ${capoFretForOffset.toString()}
   var readout = document.getElementById('transpose-readout');
   var capoFretValue = document.getElementById('capo-fret-value');
   var capoPill = document.getElementById('capo-fret-pill');
-
-  // Keep in sync with SEMITONE_TO_KEY / NOTE_TO_SEMITONE in scripts/chord-diagrams.js.
-  var SEMITONE_TO_KEY = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
-  var NOTE_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   var MIN_OFFSET = -11, MAX_OFFSET = 11;
   var slug = document.body.getAttribute('data-slug') || '';
   var storageKey = slug ? ('lead-sheets-transpose:' + slug) : '';
   var storedOffset = storageKey ? parseInt(localStorage.getItem(storageKey), 10) : 0;
   var offset = 0;
   if (!isNaN(storedOffset)) offset = Math.max(MIN_OFFSET, Math.min(MAX_OFFSET, storedOffset));
+  var originalStrip = document.querySelector('.chord-diagrams');
+  var originalNote = document.querySelector('.chord-diagrams-note');
+  var originalStripHtml = originalStrip ? originalStrip.outerHTML : '';
+  var originalNoteHtml = originalNote ? originalNote.outerHTML : '';
+  var originalHadStrip = !!originalStrip;
+  var originalChordState = chordEls.map(function (el) {
+    var tip = el.querySelector('.chord-tooltip');
+    return {
+      hasDiagram: el.classList.contains('has-diagram'),
+      tabindex: el.getAttribute('tabindex'),
+      tipHtml: tip ? tip.innerHTML : '',
+    };
+  });
 
-  function noteToSemitone(note) {
-    if (!note) return null;
-    var letter = note.charAt(0).toUpperCase();
-    if (!(letter in NOTE_TO_SEMITONE)) return null;
-    var semitone = NOTE_TO_SEMITONE[letter];
-    for (var i = 1; i < note.length; i++) {
-      var ch = note.charAt(i);
-      if (ch === '#') semitone += 1;
-      else if (ch === 'b') semitone -= 1;
-      else return null;
+  function compareChordDiagramNames(a, b) {
+    var byName = a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' });
+    return byName !== 0 ? byName : a.localeCompare(b);
+  }
+
+  function svgFor(name) {
+    return window.LeadSheetDiagrams && window.LeadSheetDiagrams.svgFor
+      ? window.LeadSheetDiagrams.svgFor(name)
+      : '';
+  }
+
+  function displayedChordName(el) {
+    if (el.firstChild && el.firstChild.nodeType === 3) return el.firstChild.nodeValue;
+    return el.dataset.chord || '';
+  }
+
+  function setChordTooltip(el, svg) {
+    var tip = el.querySelector('.chord-tooltip');
+    if (svg) {
+      el.classList.add('has-diagram');
+      el.setAttribute('tabindex', '0');
+      if (!tip) {
+        tip = document.createElement('span');
+        tip.className = 'chord-tooltip';
+        el.appendChild(tip);
+      }
+      tip.innerHTML = svg;
+    } else {
+      el.classList.remove('has-diagram');
+      el.classList.remove('tooltip-open');
+      if (el.getAttribute('tabindex') === '0') el.removeAttribute('tabindex');
+      if (tip) tip.parentNode.removeChild(tip);
     }
-    return ((semitone % 12) + 12) % 12;
   }
 
-  // "F#m7/A" -> { root: "F#", suffix: "m7", bass: "A" }; null if root/bass unparseable.
-  var CHORD_RE = /^([A-Ga-g])([#b]*)([^\\/]*)(?:\\/([A-Ga-g][#b]*))?$/;
-  function parseChord(name) {
-    var m = CHORD_RE.exec(name.trim());
-    if (!m) return null;
-    var root = m[1].toUpperCase() + m[2];
-    if (noteToSemitone(root) === null) return null;
-    if (m[4] && noteToSemitone(m[4]) === null) return null;
-    return { root: root, suffix: m[3] || '', bass: m[4] || null };
-  }
-
-  function transposeNote(note, delta) {
-    var s = noteToSemitone(note);
-    if (s === null) return null;
-    return SEMITONE_TO_KEY[((s + delta) % 12 + 12) % 12];
-  }
-
-  function transposeChordName(name, delta) {
-    if (delta === 0) return name;
-    var parsed = parseChord(name);
-    if (!parsed) return name;
-    var newRoot = transposeNote(parsed.root, delta);
-    if (newRoot === null) return name;
-    var result = newRoot + parsed.suffix;
-    if (parsed.bass) {
-      var newBass = transposeNote(parsed.bass, delta);
-      if (newBass === null) return name; // bail whole chord rather than half-transpose it
-      result += '/' + newBass;
+  function ensureDiagramChrome() {
+    var strip = document.querySelector('.chord-diagrams');
+    var note = document.querySelector('.chord-diagrams-note');
+    var sheet = document.querySelector('.chord-sheet');
+    if (!strip && sheet && sheet.parentNode) {
+      strip = document.createElement('div');
+      strip.className = 'chord-diagrams';
+      sheet.parentNode.insertBefore(strip, sheet);
     }
-    return result;
+    if (!note && strip && strip.parentNode) {
+      note = document.createElement('p');
+      note.className = 'chord-diagrams-note';
+      strip.parentNode.insertBefore(note, strip.nextSibling);
+    }
+    return { strip: strip, note: note };
+  }
+
+  function restoreOriginalDiagrams() {
+    var strip = document.querySelector('.chord-diagrams');
+    var note = document.querySelector('.chord-diagrams-note');
+    if (originalHadStrip) {
+      if (strip) strip.outerHTML = originalStripHtml;
+      else if (originalStripHtml) {
+        var sheet = document.querySelector('.chord-sheet');
+        if (sheet) sheet.insertAdjacentHTML('beforebegin', originalStripHtml);
+      }
+      note = document.querySelector('.chord-diagrams-note');
+      if (originalNoteHtml) {
+        if (note) note.outerHTML = originalNoteHtml;
+        else {
+          var restoredStrip = document.querySelector('.chord-diagrams');
+          if (restoredStrip) restoredStrip.insertAdjacentHTML('afterend', originalNoteHtml);
+        }
+      } else if (note) {
+        note.parentNode.removeChild(note);
+      }
+    } else {
+      if (strip) strip.parentNode.removeChild(strip);
+      if (note) note.parentNode.removeChild(note);
+    }
+    chordEls.forEach(function (el, i) {
+      var state = originalChordState[i];
+      setChordTooltip(el, state.hasDiagram ? state.tipHtml : '');
+      if (state.tabindex == null) el.removeAttribute('tabindex');
+      else el.setAttribute('tabindex', state.tabindex);
+    });
+  }
+
+  function renderTransposedDiagrams() {
+    var chrome = ensureDiagramChrome();
+    if (!chrome.strip) return;
+    var unique = [];
+    var seen = {};
+    chordEls.forEach(function (el) {
+      var name = displayedChordName(el);
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      unique.push(name);
+    });
+    unique.sort(compareChordDiagramNames);
+    var missing = [];
+    chrome.strip.innerHTML = '';
+    unique.forEach(function (name) {
+      var svg = svgFor(name);
+      var card = document.createElement('div');
+      card.className = 'chord-diagram-card' + (svg ? '' : ' is-missing');
+      var label = document.createElement('span');
+      label.className = 'chord-diagram-name';
+      label.textContent = name;
+      card.appendChild(label);
+      if (svg) card.insertAdjacentHTML('beforeend', svg);
+      else {
+        missing.push(name);
+        var placeholder = document.createElement('span');
+        placeholder.className = 'chord-diagram-missing';
+        placeholder.textContent = 'No diagram';
+        card.appendChild(placeholder);
+      }
+      chrome.strip.appendChild(card);
+    });
+    if (chrome.note) {
+      if (missing.length) {
+        chrome.note.textContent = missing.length === 1
+          ? ('No diagram for ' + missing[0] + '.')
+          : ('No diagram for ' + missing.join(', ') + '.');
+        chrome.note.classList.add('is-visible');
+      } else {
+        chrome.note.textContent = '';
+        chrome.note.classList.remove('is-visible');
+      }
+    }
+    chordEls.forEach(function (el) {
+      setChordTooltip(el, svgFor(displayedChordName(el)));
+    });
   }
 
   function render() {
+    if (window.closeChordTooltips) window.closeChordTooltips();
     chordEls.forEach(function (el) {
       if (el.firstChild && el.firstChild.nodeType === 3) {
-        el.firstChild.nodeValue = transposeChordName(el.dataset.chord, offset);
+        el.firstChild.nodeValue = transposeDisplayChordName(el.dataset.chord, offset);
       }
     });
+    if (offset === 0) restoreOriginalDiagrams();
+    else renderTransposedDiagrams();
+    if (window.refreshChordTooltips) window.refreshChordTooltips();
     document.body.classList.toggle('transpose-active', offset !== 0);
     readout.textContent = (offset > 0 ? '+' : '') + offset;
     var fret = capoFretForOffset(offset);
@@ -1925,8 +2046,8 @@ function compareChordDiagramNames(a, b) {
 }
 
 // Unique chord names that have a resolved diagram, sorted for the song-page
-// strip. Transpose only rewrites lyric-sheet chord text (diagrams stay in the
-// original key), so this is the single render path for the card grid.
+// strip. Client-side transpose re-renders this same alphabetical card grid
+// for the displayed chord names.
 function sortedDiagramChordNames(chordNames, diagrams) {
   return [...new Set(chordNames)]
     .filter((name) => diagrams[name])
@@ -1941,7 +2062,7 @@ function buildChordDiagramsStrip(chordNames, diagrams) {
     )
     .join('\n');
   if (!cards) return '';
-  return `<div class="chord-diagrams">\n${cards}\n</div><p class="chord-diagrams-note">Diagrams shown are for the original key.</p>`;
+  return `<div class="chord-diagrams">\n${cards}\n</div><p class="chord-diagrams-note"></p>`;
 }
 
 // Adds data-chord="OriginalName" to every rendered <div class="chord">Name</div>
@@ -2014,7 +2135,7 @@ function pageShell({ title, bodyHtml, isSongPage, description, hasChords, slug, 
     ? ` data-slug="${escapeHtml(slug || '')}" data-title="${escapeHtml(title)}" data-default-bpm="${clampBpm(defaultBpm)}"`
     : '';
   const songScripts = isSongPage
-    ? `${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
+    ? `${hasChords ? '<script src="../chord-diagram-runtime.js"></script>\n' : ''}${CHORD_TOOLTIP_SCRIPT}\n${SPOTIFY_EMBED_SCRIPT}\n${TRANSPOSE_SCRIPT}\n${FONT_SCRIPT}\n${WAKE_SCRIPT}\n${METRONOME_SCRIPT}\n${AUTOSCROLL_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`
     : `${SEARCH_SCRIPT}\n${SETLIST_SCRIPT}\n${PRACTICE_SCRIPT}`;
   return `<!doctype html>
 <html lang="en">
@@ -2230,6 +2351,7 @@ function main() {
   const knownSlugs = new Set(files.map(slugFor));
   const spotifyLinks = loadSpotifyLinks();
   const entries = [];
+  const catalogChordNames = new Set();
 
   files.forEach((filename) => {
     const rawContent = fs.readFileSync(path.join(SHEETS_DIR, filename), 'utf8');
@@ -2262,6 +2384,7 @@ function main() {
       .map((match) => match[1])
       .filter(Boolean);
     const chordNames = [...new Set([...originalChords, ...renderedNames])];
+    chordNames.forEach((name) => catalogChordNames.add(name));
     const hasChords = chordNames.length > 0;
     const diagrams = buildChordDiagrams(chordNames, definitions);
     const diagramsStrip = buildChordDiagramsStrip(originalChords, diagrams);
@@ -2309,6 +2432,8 @@ function main() {
   });
 
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), buildIndexPage(entries));
+  const diagramCatalog = buildDiagramPositionCatalog(collectTransposedChordNames([...catalogChordNames]));
+  fs.writeFileSync(path.join(OUT_DIR, 'chord-diagram-runtime.js'), buildClientDiagramRuntime(diagramCatalog));
 
   // formatterCss first, CHROME_CSS second: our selectors are equally specific
   // to the formatter's own defaults, so ours must come last in the cascade
@@ -2344,6 +2469,7 @@ module.exports = {
   sortedDiagramChordNames,
   buildChordDiagramsStrip,
   TRANSPOSE_SCRIPT,
+  transposeDisplayChordName,
   WAKE_SCRIPT,
   METRONOME_SCRIPT,
   BPM_MIN,

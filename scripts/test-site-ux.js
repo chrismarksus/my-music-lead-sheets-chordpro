@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Checks the site-UX helpers: capo math, chord-spelling aliases, {define}
 // parsing, alternate-arrangement links, bridge paragraph classes,
-// alphabetical chord-diagram card order, wrapping of long {c:} notes,
-// responsive song-page / tab layout, the partial-tab / stacked-chord
-// lint rules, practice notes, Screen Wake Lock, and the song-page metronome.
+// alphabetical chord-diagram card order, live-transposing diagrams,
+// wrapping of long {c:} notes, responsive song-page / tab layout, the
+// partial-tab / stacked-chord lint rules, practice notes, Screen Wake Lock,
+// and the song-page metronome.
 'use strict';
 
 const assert = require('assert');
@@ -19,6 +20,11 @@ const {
   parseDefineDirective,
   buildChordDiagrams,
   suffixToDb,
+  transposeDisplayChordName,
+  collectTransposedChordNames,
+  buildDiagramPositionCatalog,
+  buildClientDiagramRuntime,
+  renderChordDiagramSvg,
 } = require('./chord-diagrams');
 const {
   capoFretForOffset,
@@ -577,7 +583,7 @@ function testChordTooltipBehavior() {
   body.classList.add('transpose-active');
   emit(bm, 'click');
   emit(bm, 'pointerenter', { pointerType: 'mouse' });
-  assert.deepStrictEqual(openNames(chords), ['D']);
+  assert.deepStrictEqual(openNames(chords), ['Bm7'], 'transpose must keep inline chord tooltips available');
 }
 
 function diagramCardNames(html) {
@@ -628,16 +634,39 @@ function testChordDiagramOrder() {
     'expected at least one song whose appearance order differs from alphabetical order',
   );
 
-  // Client-side transpose rewrites lyric-sheet chord text only. Diagram cards
-  // stay in the original key, so their alphabetical order is unchanged after
-  // transpose / capo. If a later change re-renders the strip, it must keep
-  // using sortedDiagramChordNames / compareChordDiagramNames.
+  // Client-side transpose re-renders the diagram strip for the displayed
+  // chord names, so it must keep the same alphabetical compare used at build.
   assert.ok(TRANSPOSE_SCRIPT.includes('.chord[data-chord]'));
-  assert.ok(
-    !TRANSPOSE_SCRIPT.includes('.chord-diagrams') && !TRANSPOSE_SCRIPT.includes('chord-diagram-card'),
-    'transpose must not rebuild diagram cards without the shared alphabetical sort',
-  );
+  assert.ok(TRANSPOSE_SCRIPT.includes('.chord-diagrams'));
+  assert.ok(TRANSPOSE_SCRIPT.includes('chord-diagram-card'));
+  assert.ok(TRANSPOSE_SCRIPT.includes("localeCompare(b, 'en', { numeric: true, sensitivity: 'base' })"));
   assert.ok(TRANSPOSE_SCRIPT.includes("document.body.classList.toggle('transpose-active', offset !== 0)"));
+  assert.ok(!CHROME_CSS.includes('body.transpose-active .chord-diagrams { opacity: 0.35; }'));
+  assert.ok(!CHROME_CSS.includes('body.transpose-active .chord-sheet .chord-tooltip'));
+}
+
+function testDiagramCatalogRuntime() {
+  assert.strictEqual(transposeDisplayChordName('G', 1), 'Ab');
+  assert.strictEqual(transposeDisplayChordName('A/C#', -1), 'Ab/C');
+  assert.strictEqual(transposeDisplayChordName('F#m7', 2), 'Abm7');
+  assert.strictEqual(transposeDisplayChordName('N.C.', 1), 'N.C.');
+
+  const names = collectTransposedChordNames(['G', 'C', 'A2#5', 'D-Dsus']);
+  assert.ok(names.includes('Ab'));
+  assert.ok(names.includes('F'));
+  const catalog = buildDiagramPositionCatalog(names);
+  assert.ok(catalog.G);
+  assert.ok(catalog.Ab);
+  assert.ok(!catalog['A2#5']);
+  assert.strictEqual(
+    renderChordDiagramSvg(catalog.G),
+    buildChordDiagrams(['G'], []).G,
+    'catalog SVG must match the build-time renderer',
+  );
+  const runtime = buildClientDiagramRuntime(catalog);
+  assert.ok(runtime.includes('window.LeadSheetDiagrams'));
+  assert.ok(runtime.includes('"G"'));
+  assert.ok(runtime.length < 400000, `diagram runtime should stay compact, got ${runtime.length} bytes`);
 }
 
 function chromeBinary() {
@@ -805,7 +834,8 @@ async function evaluate(cdp, sessionId, expression) {
     awaitPromise: true,
   }, sessionId);
   if (result.exceptionDetails) {
-    throw new Error(result.exceptionDetails.text || 'page evaluation failed');
+    const detail = result.exceptionDetails.exception && result.exceptionDetails.exception.description;
+    throw new Error(detail || result.exceptionDetails.text || 'page evaluation failed');
   }
   return result.result.value;
 }
@@ -1925,6 +1955,202 @@ async function testWakeLockAndMetronome() {
   }
 }
 
+function normalizeDiagramSvg(svg) {
+  return String(svg || '')
+    .replace(/\s*\/>/g, '>')
+    .replace(/><\/(path|circle|line|rect|text)>/g, '>');
+}
+
+const DIAGRAM_STATE_JS = `(() => {
+  const names = [...document.querySelectorAll('.chord-diagram-name')].map((el) => el.textContent);
+  const cards = [...document.querySelectorAll('.chord-diagram-card')].map((card) => ({
+    name: card.querySelector('.chord-diagram-name').textContent,
+    missing: card.classList.contains('is-missing'),
+    svg: card.querySelector('svg.chord-diagram') ? card.querySelector('svg.chord-diagram').outerHTML : '',
+    placeholder: card.querySelector('.chord-diagram-missing') ? card.querySelector('.chord-diagram-missing').textContent : '',
+  }));
+  const strip = document.querySelector('.chord-diagrams');
+  const note = document.querySelector('.chord-diagrams-note');
+  const firstChord = document.querySelector('.chord[data-chord]');
+  const tooltipChord = document.querySelector('.chord.has-diagram[data-chord]');
+  return {
+    names,
+    cards,
+    opacity: strip ? getComputedStyle(strip).opacity : null,
+    noteVisible: !!(note && note.classList.contains('is-visible')),
+    noteText: note ? note.textContent : '',
+    capoHidden: document.getElementById('capo-fret-pill') ? document.getElementById('capo-fret-pill').hidden : true,
+    capoFret: document.getElementById('capo-fret-value') ? document.getElementById('capo-fret-value').textContent : '',
+    readout: document.getElementById('transpose-readout') ? document.getElementById('transpose-readout').textContent : '',
+    firstChord: firstChord ? { original: firstChord.dataset.chord, shown: firstChord.firstChild && firstChord.firstChild.nodeValue } : null,
+    tooltip: tooltipChord ? {
+      original: tooltipChord.dataset.chord,
+      shown: tooltipChord.firstChild && tooltipChord.firstChild.nodeValue,
+      svg: tooltipChord.querySelector('.chord-tooltip') ? tooltipChord.querySelector('.chord-tooltip').innerHTML : '',
+      hasDiagram: tooltipChord.classList.contains('has-diagram'),
+    } : null,
+  };
+})()`;
+
+async function testLiveTransposingDiagrams() {
+  const build = spawnSync(process.execPath, [path.join(__dirname, 'build-site.js')], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  assert.strictEqual(build.status, 0, build.stderr || build.stdout || 'build-site failed');
+
+  const siteDir = path.join(ROOT, '_site');
+  const runtimeFile = path.join(siteDir, 'chord-diagram-runtime.js');
+  assert.ok(fs.existsSync(runtimeFile), 'shared chord diagram runtime missing');
+  const cigarettesFile = path.join(siteDir, 'songs', 'cigarette_daydreams-cage_the_elephant.html');
+  const fallbackFile = path.join(siteDir, 'songs', 'i_would_do_anything.html');
+  assert.ok(fs.existsSync(cigarettesFile), 'cigarette daydreams page missing');
+  assert.ok(fs.existsSync(fallbackFile), 'i_would_do_anything page missing');
+  const cigarettesHtml = fs.readFileSync(cigarettesFile, 'utf8');
+  assert.ok(cigarettesHtml.includes('chord-diagram-runtime.js'));
+
+  const customD = buildChordDiagrams(['D'], parseDefinesFromSheet(
+    fs.readFileSync(path.join(SHEETS, 'cigarette_daydreams-cage_the_elephant.chordpro'), 'utf8'),
+  )).D;
+  const genericD = buildChordDiagrams(['D'], []).D;
+  assert.notStrictEqual(customD, genericD, 'cigarette daydreams D should keep its custom {define:} voicing');
+
+  const server = await startSiteServer(siteDir);
+  const { port } = server.address();
+  const origin = `http://127.0.0.1:${port}`;
+
+  try {
+    await withChrome(async (cdp) => {
+      const viewport = { width: 1100, height: 900 };
+      const song = await openSongPage(
+        cdp,
+        `${origin}/songs/cigarette_daydreams-cage_the_elephant.html`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, song.sessionId, '!!document.querySelector(".chord-diagrams") && !!window.LeadSheetDiagrams', 'original diagram strip');
+      await evaluate(cdp, song.sessionId, `localStorage.removeItem('lead-sheets-transpose:cigarette_daydreams-cage_the_elephant')`);
+      await cdp.send('Page.reload', { ignoreCache: true }, song.sessionId);
+      await waitFor(cdp, song.sessionId, '!!document.querySelector(".chord-diagrams") && !!window.LeadSheetDiagrams', 'reloaded diagram strip');
+
+      const original = await evaluate(cdp, song.sessionId, DIAGRAM_STATE_JS);
+      assertAlphabetical(original.names, 'cigarette daydreams original');
+      assert.strictEqual(original.opacity, '1');
+      assert.strictEqual(original.noteVisible, false);
+      const originalD = original.cards.find((card) => card.name === 'D');
+      assert.ok(originalD && originalD.svg, 'original D diagram missing');
+      assert.strictEqual(
+        normalizeDiagramSvg(originalD.svg),
+        normalizeDiagramSvg(customD),
+        'original D card should use the sheet {define:} voicing',
+      );
+      assert.notStrictEqual(
+        normalizeDiagramSvg(originalD.svg),
+        normalizeDiagramSvg(genericD),
+        'original D card should not fall back to the generic D voicing',
+      );
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-up').click()`);
+      await waitFor(cdp, song.sessionId, `document.getElementById('transpose-readout').textContent === '+1'`, 'transpose up');
+      const up = await evaluate(cdp, song.sessionId, DIAGRAM_STATE_JS);
+      assert.strictEqual(up.opacity, '1', 'transposed diagrams must stay fully opaque');
+      assert.ok(!up.names.includes('D'), 'transpose up should replace original D');
+      assert.ok(up.names.includes('Eb'), `expected transposed Eb in ${up.names.join(', ')}`);
+      assertAlphabetical(up.names, 'cigarette daydreams +1');
+      const upEb = up.cards.find((card) => card.name === 'Eb');
+      assert.ok(upEb && upEb.svg, 'transposed Eb diagram missing');
+      assert.notStrictEqual(
+        normalizeDiagramSvg(upEb.svg),
+        normalizeDiagramSvg(originalD.svg),
+        'transposed diagram SVG should change with the chord name',
+      );
+      assert.strictEqual(up.capoHidden, true, 'upward transpose should not show a capo pill');
+
+      const tooltipUp = await evaluate(cdp, song.sessionId, `(() => {
+        const chord = [...document.querySelectorAll('.chord.has-diagram[data-chord]')].find((el) => el.dataset.chord === 'D');
+        if (!chord) return null;
+        chord.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }));
+        chord.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const tip = chord.querySelector('.chord-tooltip');
+        const card = [...document.querySelectorAll('.chord-diagram-card')].find((el) => el.querySelector('.chord-diagram-name').textContent === chord.firstChild.nodeValue);
+        return {
+          shown: chord.firstChild.nodeValue,
+          open: chord.classList.contains('tooltip-open'),
+          tipSvg: tip ? tip.innerHTML : '',
+          cardSvg: card && card.querySelector('svg.chord-diagram') ? card.querySelector('svg.chord-diagram').outerHTML : '',
+        };
+      })()`);
+      assert.ok(tooltipUp, 'expected a D chord with a diagram');
+      assert.strictEqual(tooltipUp.shown, 'Eb');
+      assert.ok(tooltipUp.tipSvg.includes('chord-diagram'), 'transposed tooltip should include a diagram SVG');
+      assert.strictEqual(
+        normalizeDiagramSvg(tooltipUp.tipSvg),
+        normalizeDiagramSvg(tooltipUp.cardSvg),
+        'inline tooltip should match the transposed strip diagram',
+      );
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-reset').click()`);
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-down').click()`);
+      await waitFor(cdp, song.sessionId, `document.getElementById('transpose-readout').textContent === '-1'`, 'transpose down');
+      const down = await evaluate(cdp, song.sessionId, DIAGRAM_STATE_JS);
+      assert.strictEqual(down.opacity, '1');
+      assert.ok(down.names.includes('C#'), `expected transposed C# in ${down.names.join(', ')}`);
+      assertAlphabetical(down.names, 'cigarette daydreams -1');
+      assert.strictEqual(down.capoHidden, false, 'downward transpose should show the capo pill');
+      assert.strictEqual(down.capoFret, '1');
+      const displayed = await evaluate(cdp, song.sessionId, `[...new Set([...document.querySelectorAll('.chord[data-chord]')].map((el) => (el.firstChild && el.firstChild.nodeType === 3) ? el.firstChild.nodeValue : '').filter(Boolean))]`);
+      down.cards.filter((card) => !card.missing).forEach((card) => {
+        assert.ok(displayed.includes(card.name), `diagram ${card.name} should match a displayed chord name`);
+      });
+
+      await evaluate(cdp, song.sessionId, `document.getElementById('transpose-reset').click()`);
+      await waitFor(cdp, song.sessionId, `document.getElementById('transpose-readout').textContent === '0'`, 'transpose reset');
+      const reset = await evaluate(cdp, song.sessionId, DIAGRAM_STATE_JS);
+      assert.deepStrictEqual(reset.names, original.names);
+      const resetD = reset.cards.find((card) => card.name === 'D');
+      assert.strictEqual(
+        normalizeDiagramSvg(resetD.svg),
+        normalizeDiagramSvg(originalD.svg),
+        'reset must restore the original custom D voicing',
+      );
+      assert.strictEqual(reset.opacity, '1');
+      await cdp.send('Target.closeTarget', { targetId: song.targetId });
+
+      const fallback = await openSongPage(
+        cdp,
+        `${origin}/songs/i_would_do_anything.html`,
+        viewport,
+        'screen',
+      );
+      await waitFor(cdp, fallback.sessionId, '!!document.querySelector(".chord-diagrams") && !!window.LeadSheetDiagrams', 'fallback song diagrams');
+      await evaluate(cdp, fallback.sessionId, `localStorage.removeItem('lead-sheets-transpose:i_would_do_anything')`);
+      await cdp.send('Page.reload', { ignoreCache: true }, fallback.sessionId);
+      await waitFor(cdp, fallback.sessionId, '!!document.querySelector(".chord-diagrams") && !!window.LeadSheetDiagrams', 'reloaded fallback diagrams');
+      await evaluate(cdp, fallback.sessionId, `document.getElementById('transpose-up').click()`);
+      await waitFor(cdp, fallback.sessionId, `document.getElementById('transpose-readout').textContent === '+1'`, 'fallback transpose');
+      const missing = await evaluate(cdp, fallback.sessionId, DIAGRAM_STATE_JS);
+      assert.strictEqual(missing.opacity, '1');
+      assertAlphabetical(missing.names, 'i_would_do_anything +1');
+      const missingCard = missing.cards.find((card) => card.name === 'Bb2#5');
+      assert.ok(missingCard, `expected Bb2#5 fallback card, got ${missing.names.join(', ')}`);
+      assert.strictEqual(missingCard.missing, true);
+      assert.strictEqual(missingCard.placeholder, 'No diagram');
+      assert.strictEqual(missing.noteVisible, true);
+      assert.match(missing.noteText, /Bb2#5/);
+      const unresolvedTooltip = await evaluate(cdp, fallback.sessionId, `(() => {
+        const chord = [...document.querySelectorAll('.chord[data-chord]')].find((el) => el.dataset.chord === 'A2#5');
+        return chord ? { hasDiagram: chord.classList.contains('has-diagram'), tip: !!chord.querySelector('.chord-tooltip') } : null;
+      })()`);
+      assert.ok(unresolvedTooltip);
+      assert.strictEqual(unresolvedTooltip.hasDiagram, false);
+      assert.strictEqual(unresolvedTooltip.tip, false);
+      await cdp.send('Target.closeTarget', { targetId: fallback.targetId });
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
 async function main() {
   testCapo();
   testSuffixAliases();
@@ -1936,6 +2162,7 @@ async function main() {
   testChordTooltipCss();
   testChordTooltipBehavior();
   testChordDiagramOrder();
+  testDiagramCatalogRuntime();
   testPartialTabAndStackedChordLint();
   testBlackbirdSixStringTab();
   testPracticeMarkup();
@@ -1944,6 +2171,7 @@ async function main() {
   await testResponsiveSongAndTabLayout();
   await testPracticeNotesAndFilters();
   await testWakeLockAndMetronome();
+  await testLiveTransposingDiagrams();
   console.log('test-site-ux: ok');
 }
 

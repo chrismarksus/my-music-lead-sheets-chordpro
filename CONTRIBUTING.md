@@ -225,10 +225,19 @@ renders it as an inline SVG. `build-site.js` uses this to add, per song page:
 - a hover/focus/tap tooltip on every chord occurrence in the lyrics, showing that chord's
   diagram
 
+Transposing a song re-resolves both the strip and the inline tooltips for the displayed
+chord names, still sorted alphabetically. Resetting transpose to `0` restores the original
+diagrams, including any custom `{define:}` voicings from that sheet. A downward transpose
+still shows the capo-fret pill; the diagrams follow the chord shapes named on the page.
+If a transposed chord has no dictionary voicing, that card shows a short "No diagram"
+placeholder instead of dimming the whole strip.
+
 Chord names that don't resolve — exotic alterations, malformed annotations, anything outside
-`chords-db`'s vocabulary — are silently skipped (no diagram, no tooltip); this is intentional,
-not a bug to chase. `chords-db` is a devDependency used only at build time, like
-`chordsheetjs`; nothing from it ships to `_site/` beyond the generated SVG markup.
+`chords-db`'s vocabulary — are silently skipped on the original-key page (no diagram, no
+tooltip); this is intentional, not a bug to chase. `chords-db` is a devDependency used only
+at build time, like `chordsheetjs`. The generated site ships a compact shared
+`chord-diagram-runtime.js` catalog (generic voicings for names that can appear after
+transpose) rather than the full database.
 
 ```
 npm run build-site
