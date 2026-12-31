@@ -229,18 +229,23 @@ function testTagsAndPlayed() {
   assert.deepStrictEqual(tagCasingErrors('behold_him.chordpro', '{meta: tags lbc}\n', canon), []);
 
   const repoCanon = canonicalTagSpellings(listSongFiles());
-  assert.deepStrictEqual(repoCanon.get('lbc'), { spelling: 'LBC', filename: 'behold_him.chordpro' });
+  assert.deepStrictEqual(repoCanon.get('lbc'), { spelling: 'LBC', filename: 'all_creatures.chordpro' });
   [
     'behold_him.chordpro',
     'go_tell_it_on_the_mountain.chordpro',
     'to_the_world_ii.chordpro',
     'we_three_kings_of_orient_are.chordpro',
-    'what_child_is_this_ii.chordpro',
   ].forEach((name) => {
     const sheet = fs.readFileSync(path.join(SHEETS, name), 'utf8');
     assert.ok(sheet.includes('{meta: tags LBC}\n{meta: played 2026-12-20}\n'), name);
     assert.deepStrictEqual(lintFile(name).filter((message) => /tags|played/i.test(message)), [], name);
   });
+  const whatChildIi = fs.readFileSync(path.join(SHEETS, 'what_child_is_this_ii.chordpro'), 'utf8');
+  assert.ok(whatChildIi.includes('{meta: tags LBC}\n{meta: played 2024-12-08, 2026-12-20}\n'));
+  assert.deepStrictEqual(
+    lintFile('what_child_is_this_ii.chordpro').filter((message) => /tags|played/i.test(message)),
+    [],
+  );
   assert.deepStrictEqual(
     lintFile('amazing_grace.chordpro').filter((message) => /tags|played/i.test(message)),
     [],
