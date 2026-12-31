@@ -283,7 +283,7 @@
 | Take Me Home |  | [take_me_home.chordpro](sheets/take_me_home.chordpro) |
 | Take Me Home, Country Roads | John Denver | [take_me_home_country_roads-john_denver.chordpro](sheets/take_me_home_country_roads-john_denver.chordpro) |
 | Take Me In |  | [take_me_in.chordpro](sheets/take_me_in.chordpro) |
-| Take My Life |  | [take_my_life.chordpro](sheets/take_my_life.chordpro) |
+| Take My Life |  | [take_my_life_holiness.chordpro](sheets/take_my_life_holiness.chordpro) |
 | Thank You for Saving Me |  | [thank_you_for_saving_me.chordpro](sheets/thank_you_for_saving_me.chordpro) |
 | Thank You, Lord |  | [thank_you_lord.chordpro](sheets/thank_you_lord.chordpro) |
 | The Blood of Jesus |  | [the_blood_of_jesus.chordpro](sheets/the_blood_of_jesus.chordpro) |
@@ -336,7 +336,7 @@
 | Wonderwall | Oasis | [wonderwall-oasis.chordpro](sheets/wonderwall-oasis.chordpro) |
 | Yahweh |  | [yahweh.chordpro](sheets/yahweh.chordpro) |
 | You |  | [you.chordpro](sheets/you.chordpro) |
-| You Alone |  | [in_christ_alone.chordpro](sheets/in_christ_alone.chordpro) |
+| You Alone |  | [you_alone.chordpro](sheets/you_alone.chordpro) |
 | You Are God |  | [you_are_god.chordpro](sheets/you_are_god.chordpro) |
 | You Are In Control |  | [you_are_in_control.chordpro](sheets/you_are_in_control.chordpro) |
 | You Are Lord |  | [you_are_lord.chordpro](sheets/you_are_lord.chordpro) |
