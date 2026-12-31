@@ -1,12 +1,13 @@
 # Song Index
 
-350 songs. Generated from each file's `{t:}`/`{st:}` directives.
+364 songs. Generated from each file's `{t:}`/`{st:}` directives.
 
 | Title | Artist / Notes | File |
 |---|---|---|
 | A Nightingale Sang in Berkeley Square | Eric Maschwitz & Manning Sherwin | [a_nightingale_sang_in_berkeley_square.chordpro](sheets/a_nightingale_sang_in_berkeley_square.chordpro) |
 | A Whiter Shade of Pale | Keith Reid and Gary Brooker (Procol Harum) | [whiter_shade_of_pale-procul_harum.chordpro](sheets/whiter_shade_of_pale-procul_harum.chordpro) |
 | All Creatures Of Our God And King |  | [all_creatures.chordpro](sheets/all_creatures.chordpro) |
+| All Glory Be To Christ | Dustin Kensrue | [all_glory_be_to_christ.chordpro](sheets/all_glory_be_to_christ.chordpro) |
 | All Heaven Declares |  | [all_heaven_declares.chordpro](sheets/all_heaven_declares.chordpro) |
 | All I have to do is dream | Everly Brothers | [all_i_have_to_do_is_dream-everly_brothers.chordpro](sheets/all_i_have_to_do_is_dream-everly_brothers.chordpro) |
 | All That I Need |  | [all_that_i_need.chordpro](sheets/all_that_i_need.chordpro) |
@@ -26,6 +27,7 @@
 | Arky Arky | Traditional | [arky_arky.chordpro](sheets/arky_arky.chordpro) |
 | Arms of Love |  | [arms_of_love.chordpro](sheets/arms_of_love.chordpro) |
 | Arms of My Father |  | [arms_of_my_father.chordpro](sheets/arms_of_my_father.chordpro) |
+| As For Me And My House | Michael Cochren \| Bryan Fowler \| Keith Getty \| Kristyn Getty | [as_for_me_and_my_house.chordpro](sheets/as_for_me_and_my_house.chordpro) |
 | As The Deer 2 |  | [as_the_deer_2.chordpro](sheets/as_the_deer_2.chordpro) |
 | Ashokan Farewell | Jay Ungar | [ashokan_farewell-jay_ungar.chordpro](sheets/ashokan_farewell-jay_ungar.chordpro) |
 | At the Cross | Chris Tomlin | [at_the_cross.chordpro](sheets/at_the_cross.chordpro) |
@@ -58,6 +60,7 @@
 | California Dreamin' | The Mamas & the Papas (John Phillips) | [california_dreamin.chordpro](sheets/california_dreamin.chordpro) |
 | Cares Chorus |  | [cares_chorus.chordpro](sheets/cares_chorus.chordpro) |
 | Cecilia | Paul Simon | [cecilia-paul_simon.chordpro](sheets/cecilia-paul_simon.chordpro) |
+| Christ The Sure And Steady Anchor | Matthew Boswell \| Matthew Papa | [christ_the_sure_and_steady_anchor.chordpro](sheets/christ_the_sure_and_steady_anchor.chordpro) |
 | Cigarette Daydreams | Cage The Elephant | [cigarette_daydreams-cage_the_elephant.chordpro](sheets/cigarette_daydreams-cage_the_elephant.chordpro) |
 | Come and Fill Me Up |  | [come_and_fill_me_up.chordpro](sheets/come_and_fill_me_up.chordpro) |
 | Come and Fill Me Up | A Strangely Dominant Version | [come_jazzy_and_fill.chordpro](sheets/come_jazzy_and_fill.chordpro) |
@@ -115,7 +118,9 @@
 | Have Thine Own Way, Lord |  | [have_thine_own_way.chordpro](sheets/have_thine_own_way.chordpro) |
 | He Is Lord |  | [he_is_lord.chordpro](sheets/he_is_lord.chordpro) |
 | He Knows My Name | Tommy Walker | [he_know_my_name.chordpro](sheets/he_know_my_name.chordpro) |
+| He Will Hold Me Fast | Ada Habershon and Matthew Merker | [he_will_hold_me_fast.chordpro](sheets/he_will_hold_me_fast.chordpro) |
 | Help Us Our God | Psalm 79:9 | [help_us_our_god.chordpro](sheets/help_us_our_god.chordpro) |
+| Help Us See Christ | Matthew Carpenter \| Bob Kauflin | [help_us_see_christ.chordpro](sheets/help_us_see_christ.chordpro) |
 | Here Comes the Sun | The Beatles (George Harrison) | [here_comes_the_sun-beatles.chordpro](sheets/here_comes_the_sun-beatles.chordpro) |
 | Here I Am to Worship | Chris Tomlin | [here_i_am_to_worship.chordpro](sheets/here_i_am_to_worship.chordpro) |
 | Here I Am to Worship |  | [here_i_am_to_worship2.chordpro](sheets/here_i_am_to_worship2.chordpro) |
@@ -173,6 +178,7 @@
 | Jambalaya (On the Bayou) | Hank Williams | [jambalaya_on_the_bayou-hank_williams.chordpro](sheets/jambalaya_on_the_bayou-hank_williams.chordpro) |
 | Jessica | The Allman Brothers Band | [jessica-allman_brothers_band.chordpro](sheets/jessica-allman_brothers_band.chordpro) |
 | Jesus Lead On |  | [jesus_lead_on.chordpro](sheets/jesus_lead_on.chordpro) |
+| Jesus Thank You | Pat Sczebel | [jesus_thank_you.chordpro](sheets/jesus_thank_you.chordpro) |
 | Jesus You're Everything |  | [jesus_youre_everything.chordpro](sheets/jesus_youre_everything.chordpro) |
 | Jesus' Blood |  | [jesus_blood.chordpro](sheets/jesus_blood.chordpro) |
 | Joy to the World | George Handel & Isaac Watts | [joy_to_the_world.chordpro](sheets/joy_to_the_world.chordpro) |
@@ -240,6 +246,7 @@
 | Once Again |  | [once_again.chordpro](sheets/once_again.chordpro) |
 | One Hope |  | [one_hope.chordpro](sheets/one_hope.chordpro) |
 | One Voice |  | [one_voice.chordpro](sheets/one_voice.chordpro) |
+| Only A Holy God | Michael Farren \| Jonny Robinson \| Dustin Smith \| Rich Thompson | [only_a_holy_god.chordpro](sheets/only_a_holy_god.chordpro) |
 | Only the Blood |  | [only_the_blood.chordpro](sheets/only_the_blood.chordpro) |
 | Open The Eyes of My Heart Lord |  | [open_the_eyes_of_my_heart.chordpro](sheets/open_the_eyes_of_my_heart.chordpro) |
 | Operator (That's Not the Way It Feels) | Jim Croce | [operator-jim_croce.chordpro](sheets/operator-jim_croce.chordpro) |
@@ -272,8 +279,10 @@
 | Show Your Power |  | [show_your_power.chordpro](sheets/show_your_power.chordpro) |
 | Side By Side | Harry Woods | [side_by_side-harry_woods.chordpro](sheets/side_by_side-harry_woods.chordpro) |
 | Silent Night | Franz Gruber & Joseph Mohr | [silent_night.chordpro](sheets/silent_night.chordpro) |
+| Sing | David Zimmer \| Nathan Stiff | [sing.chordpro](sheets/sing.chordpro) |
 | So Nice (Summer Samba) | Marcos Valle and Paulo Sergio Valle | [so_nice_summer_samba.chordpro](sheets/so_nice_summer_samba.chordpro) |
 | Something | The Beatles | [something-beatles.chordpro](sheets/something-beatles.chordpro) |
+| Speak O Lord | Keith Getty and Stuart Townend | [speak_o_lord.chordpro](sheets/speak_o_lord.chordpro) |
 | Spirit of the Sovereign Lord |  | [spirit_of_sovereign.chordpro](sheets/spirit_of_sovereign.chordpro) |
 | Stay |  | [stay.chordpro](sheets/stay.chordpro) |
 | Step by Step |  | [step_by_step.chordpro](sheets/step_by_step.chordpro) |
@@ -284,11 +293,13 @@
 | Take Me Home, Country Roads | John Denver | [take_me_home_country_roads-john_denver.chordpro](sheets/take_me_home_country_roads-john_denver.chordpro) |
 | Take Me In |  | [take_me_in.chordpro](sheets/take_me_in.chordpro) |
 | Take My Life |  | [take_my_life_holiness.chordpro](sheets/take_my_life_holiness.chordpro) |
+| Take My Life And Let It Be (Hendon) | Frances Ridley Havergal \| Henri Abraham Cesar Malan | [take_my_life_and_let_it_be.chordpro](sheets/take_my_life_and_let_it_be.chordpro) |
 | Thank You for Saving Me |  | [thank_you_for_saving_me.chordpro](sheets/thank_you_for_saving_me.chordpro) |
 | Thank You, Lord |  | [thank_you_lord.chordpro](sheets/thank_you_lord.chordpro) |
 | The Blood of Jesus |  | [the_blood_of_jesus.chordpro](sheets/the_blood_of_jesus.chordpro) |
 | The Heart Of Worship | Matt Redman | [heart_of_worship-matt_redman.chordpro](sheets/heart_of_worship-matt_redman.chordpro) |
 | The Heart of Worship | Matt Redman | [the_heart_of_worship.chordpro](sheets/the_heart_of_worship.chordpro) |
+| The Lord Almighty Reigns | Keith Getty \| Kristyn Getty \| Matt Boswell \| Matt Papa | [the_lord_almighty_reigns.chordpro](sheets/the_lord_almighty_reigns.chordpro) |
 | The Lord Reigns |  | [the_lord_reigns.chordpro](sheets/the_lord_reigns.chordpro) |
 | The Needle And The Damage Done | Neil Young | [the_needle_and_the_damage_done-young_neil.chordpro](sheets/the_needle_and_the_damage_done-young_neil.chordpro) |
 | The Old Apartment | Barenaked Ladies | [the_old_apartment-barenaked_ladies.chordpro](sheets/the_old_apartment-barenaked_ladies.chordpro) |
@@ -301,6 +312,7 @@
 | There She Goes | Sixpence None the Richer | [there_she_goes-sixpence_none_the_richer.chordpro](sheets/there_she_goes-sixpence_none_the_richer.chordpro) |
 | Therefore We Lift Our Hearts In Praise |  | [therefore_we_lift.chordpro](sheets/therefore_we_lift.chordpro) |
 | Theyll Know We Are Christians | Jars Of Clay | [theyll_know_we_are_christians-jars_of_clay.chordpro](sheets/theyll_know_we_are_christians-jars_of_clay.chordpro) |
+| This Is The Day | Jonny Robinson \| Rich Thompson \| Tiarne Tranter | [this_is_the_day.chordpro](sheets/this_is_the_day.chordpro) |
 | Throne of Grace |  | [throne_of_grace.chordpro](sheets/throne_of_grace.chordpro) |
 | Till There Was You | The Beatles | [till_there_was_you-the_beatles.chordpro](sheets/till_there_was_you-the_beatles.chordpro) |
 | Time After Time | Cyndi Lauper | [time_after_time-cyndi_lauper.chordpro](sheets/time_after_time-cyndi_lauper.chordpro) |
@@ -322,6 +334,7 @@
 | We Will Ride |  | [we_will_ride.chordpro](sheets/we_will_ride.chordpro) |
 | We Wish You a Merry Christmas | Traditional | [we_wish_you_a_merry_christmas.chordpro](sheets/we_wish_you_a_merry_christmas.chordpro) |
 | We've Come to Praise You |  | [weve_come_to_praise.chordpro](sheets/weve_come_to_praise.chordpro) |
+| What A Beautiful Name | Ben Fielding and Brooke Ligertwood | [what_a_beautiful_name.chordpro](sheets/what_a_beautiful_name.chordpro) |
 | What Child Is This? |  | [what_child_is_this.chordpro](sheets/what_child_is_this.chordpro) |
 | What Child Is This? | William Chatterton Dix \| Trad. English Folk Melody "Greensleeves" | [what_child_is_this_ii.chordpro](sheets/what_child_is_this_ii.chordpro) |
 | What it takes | Aerosmith | [what_it_takes-aerosmith.chordpro](sheets/what_it_takes-aerosmith.chordpro) |
@@ -353,4 +366,5 @@
 | Your Love Is Extravagant |  | [your_love_is_extravagant.chordpro](sheets/your_love_is_extravagant.chordpro) |
 | Your Love Surrounds Me |  | [your_love_surrounds.chordpro](sheets/your_love_surrounds.chordpro) |
 | Your Wonderful Love |  | [your_wonderful_love.chordpro](sheets/your_wonderful_love.chordpro) |
+| Your Words Are Wonderful (Psalm 119) | Nathan Stiff, David Zimmer, and Ben Shive | [your_words_are_wonderful.chordpro](sheets/your_words_are_wonderful.chordpro) |
 | Zombie | The Cranberries | [zombie-the_cranberries.chordpro](sheets/zombie-the_cranberries.chordpro) |
